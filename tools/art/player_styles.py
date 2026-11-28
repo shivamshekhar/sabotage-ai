@@ -13,7 +13,7 @@ from PIL import ImageChops, ImageFilter
 
 _BOUND = ("S", "W", "H", "mk", "poly", "ell", "rr", "to_l", "put", "strokes", "curve_pts", "blank", "cut", "components",
           "HAIR", "HAIR_SHADE", "HAIR_DARK", "HAIR_LIGHT", "SKIN", "STRAP", "STRAP_DARK", "STEEL_DARK", "GLOVE", "GLOVE_DARK", "SHIRT_DARK", "SHIRT_LIGHT", "PANTS_SHADE", "SOLE",
-          "CYAN_LIGHT", "WRIST_FROM", "WRIST_TO", "JAW_BELOW_EYES", "torso_long", "detail_torso")
+          "CYAN_LIGHT", "level_eyes", "tilt", "WRIST_FROM", "WRIST_TO", "JAW_BELOW_EYES", "torso_long", "detail_torso")
 
 
 def bind(module):
@@ -255,11 +255,15 @@ def hair_swept(p):
 # ----------------------------------------------------------------------------------------------------------------------
 # face gear (the goggles slot)
 # ----------------------------------------------------------------------------------------------------------------------
+# SHADES_MIN_HALF: the least half the distance (px) between the centres of the two sunglass lenses (each 14.4 wide, so they never overlap).
+SHADES_MIN_HALF = 8.6
+
+
 def face_shades(p):
     """Dark sunglasses: two wide lenses with a bridge and arms, and a glint on each. None if the frame has no face."""
     if not (p.face and len(p.eye_centres) >= 2):
         return None
-    (lx, ly), (rx, ry) = p.eye_centres[0], p.eye_centres[-1]
+    (lx, ly), (rx, ry), _ = level_eyes(p, SHADES_MIN_HALF)
     c = blank()
     for ex, ey in ((lx, ly), (rx, ry)):
         _rect(c, (ex - 8.4, ey - 5.6, ex + 8.4, ey + 5.8), 3.2, STRAP_DARK)
@@ -267,7 +271,7 @@ def face_shades(p):
         put(c, strokes([[(ex - 5.6, ey - 2.4), (ex - 1.8, ey - 3.4)]], 0.9), CYAN_LIGHT, alpha=0.85)
     put(c, strokes([[(lx + 8.0, ly - 1.8), (rx - 8.0, ry - 1.8)]], 1.2), STRAP_DARK)
     put(c, strokes([[(lx - 8.0, ly - 1.0), (lx - 12.5, ly - 2.0)], [(rx + 8.0, ry - 1.0), (rx + 11.5, ry - 2.0)]], 1.0), STRAP_DARK)
-    return c
+    return tilt(c, p, SHADES_MIN_HALF)
 
 
 def face_mask_and_band(p):

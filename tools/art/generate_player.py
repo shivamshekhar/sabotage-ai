@@ -22,6 +22,7 @@ Usage (from the repo root; needs Pillow, numpy, opencv):
     and prints where the gun's muzzle is, to copy into PlayerSprite.GUN_MUZZLE when the shoot pose changes.
 """
 import hashlib
+import math
 import json
 import os
 import sys
@@ -580,11 +581,31 @@ def detail_goggles(c, p):
     put(c, strokes([[(cx - 1.6, bottom + 6.0), (cx + 1.6, bottom + 6.0)]], 1.4), STEEL_DARK)
 
 
+# GLASSES_MIN_HALF: the least half the distance (px) between the centres of the round lenses: a little more than a lens (radius 6.4), so they never overlap.
+GLASSES_MIN_HALF = 7.2
+
+
+def level_eyes(p, min_half=0.0):
+    """Where eyewear sits as one rigid piece: ((lx, ly), (rx, ry), tilt), the two eyes on a level line through the middle of the real ones (as far apart as they are), and the
+    angle (degrees, clockwise on screen) of the real eye line. `min_half`: the least half the distance between the lenses may be (a face seen at an angle has eyes
+    close together, and lenses must not overlap). Draw the eyewear on the level points, then tilt() it, so both lenses stay on one straight line and turn together."""
+    (lx, ly), (rx, ry) = p.eye_centres[0], p.eye_centres[-1]
+    mx, my = (lx + rx) / 2, (ly + ry) / 2
+    half = max(min_half, math.hypot(rx - lx, ry - ly) / 2)
+    return (mx - half, my), (mx + half, my), math.degrees(math.atan2(ry - ly, rx - lx))
+
+
+def tilt(layer, p, min_half=0.0):
+    """The picture `layer`, drawn on level_eyes(p)'s level points, turned about the middle of the eyes by the tilt of the eye line."""
+    (lx, ly), (rx, _), angle = level_eyes(p, min_half)
+    return layer.rotate(-angle, resample=Image.BICUBIC, center=((lx + rx) / 2 * S, ly * S))
+
+
 def goggles_worn(p):
     """The other eyewear, on the face: round glasses and a visor, each a picture (a dict style -> picture); empty if the frame has no face."""
     if not (p.face and len(p.eye_centres) >= 2):
         return {}
-    (lx, ly), (rx, ry) = p.eye_centres[0], p.eye_centres[-1]
+    (lx, ly), (rx, ry), _ = level_eyes(p, GLASSES_MIN_HALF)
     glasses = blank()
     for ex, ey in ((lx, ly), (rx, ry)):
         rim, hole = mk(W, H), mk(W, H)
@@ -603,7 +624,7 @@ def goggles_worn(p):
     put(visor, inner, (30, 60, 92), alpha=0.5)
     put(visor, inner, CYAN, alpha=0.32)
     put(visor, strokes([[(lx - 5.5, ly - 2.6), (lx + 2.0, ly - 3.2)]], 0.9), CYAN_LIGHT, alpha=0.95)
-    return {"glasses": glasses, "visor": visor}
+    return {"glasses": tilt(glasses, p, GLASSES_MIN_HALF), "visor": tilt(visor, p)}
 
 
 def detail_belt(c, p):

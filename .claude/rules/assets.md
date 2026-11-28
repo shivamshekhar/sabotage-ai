@@ -11,3 +11,9 @@
 - **Licence.** The project's own assets are All Rights Reserved and the code is GPLv3 (see `LICENSE-ASSETS.md`). Anything that is not our own work (a pack,
   a recording, a font) must be CC0 or similarly free, credited in the folder's `CREDITS.md`/`License.txt` and listed in the table of `LICENSE-ASSETS.md`.
 - New tile pictures: run `python tools/sync_editor.py` so the level editor offers them (see levels.md).
+- **After running a generator, re-import and look at the result in the game's own renderer.** Godot loads the imported copy, not the PNG: run
+  `godot --headless --path . --import` and tell the user to restart the game (a phone/web build needs a new build). Do not call a picture fixed from a Python preview
+  alone: compose it through `OutfitComposer.compose()` (or the real scene) in a `tmp/` script and view that.
+- **Things worn on the body move as one piece.** Eyewear and other face gear are drawn level and tilted as a whole (`level_eyes()`/`tilt()` in
+  `tools/art/generate_player.py`), never placed on each eye separately: in a tilted pose the eyes are at different heights and the lenses come out bent.
+  Check every pose (jump, fall, hurt, action, shoot, wave), not only the standing ones.

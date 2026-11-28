@@ -73,3 +73,5 @@ look of that hair, edit the template and run the generator (the other poses foll
 - A brand-new slot (a cape, say) also needs its place in `CharacterPoses.PARTS`, `WardrobeCatalog.SLOTS` and the generator.
 
 See also [art.md](art.md) (the generators) and [gameplay.md](gameplay.md) (the wardrobe screen).
+
+Eyewear (glasses, shades, visor) is one rigid piece: `level_eyes()`/`tilt()` in `generate_player.py` draw it on a level line between the eyes and turn it as a whole by the angle of the real eye line, so both lenses stay on one straight line and tilt together with the face. A minimum spacing (`GLASSES_MIN_HALF`, `SHADES_MIN_HALF`) stops the lenses overlapping when the eyes are close together (a face seen at an angle).
