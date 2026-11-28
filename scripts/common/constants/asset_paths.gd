@@ -17,6 +17,7 @@ const CAPTCHA := ASSETS + "ui/captcha/"                 # the captcha minigame's
 const CHARACTERS := ASSETS + "characters/"                # one folder per art style (see SpriteLibrary.CHARACTER_STYLES), then one per character
 const HERO_LAYERS := CHARACTERS + "saboteur/player/"        # the hero's parts, a folder per part (head/, torso/, ...) holding one picture per pose (see OutfitComposer)
 const PROJECTILES := ASSETS + "projectiles/pixel_art/"
+const ENERGY_BLAST := ASSETS + "projectiles/energy_blast/"     # the martial-arts energy blast in flight and its burst (see HomingBlast)
 const MUSIC := ASSETS + "audio/music/"
 const SFX := ASSETS + "audio/sfx/"                      # the short sound effects (see Sfx)
 const TITLE_LOGO := ASSETS + "ui/title/logo.png"        # the title screen's logo
@@ -62,6 +63,11 @@ static func effect(name: String) -> Texture2D:
 ## The frame `index` (0-based) of an effect whose pictures are numbered from 1 ("explosion_1" ...).
 static func effect_frame(name: String, index: int) -> Texture2D:
 	return effect("%s_%d" % [name, index + 1])
+
+
+## A picture of the energy blast by name ("blast_fly_1", "blast_hit_3").
+static func energy_blast(name: String) -> Texture2D:
+	return texture(ENERGY_BLAST + name + ".png")
 
 
 ## A picture from the mech's folder by name ("body", "link", "flame_2").

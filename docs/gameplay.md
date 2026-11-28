@@ -1,14 +1,14 @@
 ﻿# Gameplay and controls
 
-| Action                                                      | Keyboard (PC, the defaults) | Phone                     |
-| ----------------------------------------------------------- | --------------------------- | ------------------------- |
-| Move                                                        | Left / Right arrows         | D-pad left / right        |
-| Jump                                                        | **Space**, **W**, or Up     | **B** button, or D-pad up |
-| Climb up / down a ladder                                    | Up / Down arrows            | D-pad up / down           |
-| Use (a computer)                                            | E                           | **Y** button              |
-| Light attack: throw an object; in the mech the laser (hold) | **Q**                       | **A** button              |
-| Heavy attack: the EMP gun on foot, the missile in the mech  | **S**                       | **X** button              |
-| Start the game (title screen)                               | **Enter**                   | tap anywhere              |
+| Action                                                                               | Keyboard (PC, the defaults) | Phone                     |
+| ------------------------------------------------------------------------------------ | --------------------------- | ------------------------- |
+| Move                                                                                 | Left / Right arrows         | D-pad left / right        |
+| Jump                                                                                 | **Space**, **W**, or Up     | **B** button, or D-pad up |
+| Climb up / down a ladder                                                             | Up / Down arrows            | D-pad up / down           |
+| Use (a computer)                                                                     | E                           | **Y** button              |
+| Light attack: what the outfit's torso does (see below); in the mech the laser (hold) | **Q**                       | **A** button              |
+| Heavy attack: the EMP gun on foot, the missile in the mech                           | **S**                       | **X** button              |
+| Start the game (title screen)                                                        | **Enter**                   | tap anywhere              |
 
 The PC keys can be changed in the settings (title screen, SETTINGS: click a key, press the new one); on a phone the settings list what the buttons (X, Y, A, B) do. Heavy attack on foot fires the **EMP gun**: the player takes the gun out (the `shoot` picture of the hero, with the gun drawn in the fist, made by `tools/art/generate_player.py` and shown by `PlayerSprite`, which also makes the figure vibrate a little with the recoil) and [`EmpGun`](../scripts/player/emp_gun.gd) keeps firing a stream of electricity
 ([`ElectricArc`](../scripts/common/effects/electric_arc.gd): a bolt of lightning made of straight, jagged pieces that strikes a new path every 0.05 s, with hard forks, a soft glow that lights the level round it and sparks where it hits; in the martial-arts outfit, which has no gun (its `wave` pose has both hands held round a ball of energy), the stream is a wide wave of energy, [`EnergyBeam`](../scripts/common/effects/energy_beam.gd), that hits what it covers) straight ahead **for as long as the button is held**, like the mech's laser: **560 px** reach, stopped by a wall,
@@ -46,6 +46,19 @@ CANCEL as the default, and leaving means the score and what was carried start ov
 A level ends at an **exit door** ([scripts/level/exit_door.gd](../scripts/level/exit_door.gd), art by `tools/art/generate_door.py`; the map's `E`): a heavy data-center sliding door, 2 tiles wide and 3 tall,
 standing on the exit's tile. The leaves slide apart and the lamp turns green as the player comes near; reaching the doorway, the player walks to its middle by themselves (their controls do nothing
 and nothing can hurt them, `Player.walk_to()`), fades into the dark corridor, the door closes, and only then is the level finished (`Level.goal_reached`).
+
+**The light attack follows the torso** the hero wears ([LightAttack](../scripts/player/light_attack.gd); an outfit put together piece by piece follows its torso too):
+
+| Torso                                    | Light attack                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| original t-shirt, tank top, long sleeves | a random everyday object (below)                                                                                                                                                                                                                                                                                                                                        |
+| martial-arts gi                          | a **homing energy blast** ([HomingBlast](../scripts/player/homing_blast.gd)): chases the nearest enemy ahead and curves in on it like the mech's missile ([Homing](../scripts/common/util/homing.gd)); does **half** a thrown object's damage (**5**); it looks like a ball of cyan energy with a tail of streaks, flies at **516 px/s**, and ends in a burst of specks |
+| shinobi vest (ninja)                     | a **shuriken**                                                                                                                                                                                                                                                                                                                                                          |
+| leather vest (rocker)                    | one of four **electric guitars** (red, purple flying V, black, green) or a **vinyl disc**                                                                                                                                                                                                                                                                               |
+| smock (painter)                          | a **painting**, a **paintbrush** or a **palette**                                                                                                                                                                                                                                                                                                                       |
+| aloha shirt (tropical)                   | a **soap bubble** ([Bubble](../scripts/player/bubble.gd)) blown from a **toy gun** held in the hand in the throwing poses: it is blown from the toy gun's nozzle, drifts straight ahead for 380 px (it does not fall), hurts the first enemy it meets (**10**), then floats up for a second and pops                                                                    |
+
+The thrown objects fly as below. A shot costs the same energy and has the same cooldown whatever it is. `tools/tests/light_attack_test.gd` checks every row.
 
 **Combat.** The light attack throws a random everyday object (a famous painting, a cat photo, a
 paintbrush, a vinyl record...: things the AI can't make) in an arc, like a thrown stone

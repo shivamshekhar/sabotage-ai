@@ -66,6 +66,9 @@ const BLINK_LOW := 0.2
 const GUN_FRAME := Vector2(128.0, 110.0)
 const GUN_MUZZLE := Vector2(115.2, 71.7)
 
+# TOY_GUN_MUZZLE: the same for the toy bubble gun in the picture of the throw's release (action2): the middle of its wand ring, where a bubble is blown from (the generator prints it).
+const TOY_GUN_MUZZLE := Vector2(111.1, 71.1)
+
 ## Which character this sprite shows; defaults to CHARACTER. AIBro sets it to "zombie".
 var character := CHARACTER
 
@@ -159,6 +162,11 @@ func gun_shown() -> bool:
 ## Where the EMP gun's muzzle is in the world, as the gun points now (see set_gun()).
 func gun_muzzle() -> Vector2:
 	return to_global(Vector2(float(_gun_facing) * (GUN_MUZZLE.x - GUN_FRAME.x / 2.0), GUN_MUZZLE.y - GUN_FRAME.y / 2.0))
+
+
+## Where the toy gun's wand ring is in the world while the hero throws (the release picture), the way the hero faces (`facing`: 1 right, -1 left): bubbles are blown from there.
+func toy_gun_muzzle(facing: int) -> Vector2:
+	return to_global(Vector2(float(facing) * (TOY_GUN_MUZZLE.x - GUN_FRAME.x / 2.0), TOY_GUN_MUZZLE.y - GUN_FRAME.y / 2.0))
 
 
 ## Blink animation: pulse the sprite's alpha for `duration` seconds, then restore it.

@@ -139,11 +139,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_speed = minf(TOP_SPEED, _speed + ACCEL * delta)
 	_animate_flame()
-	var target = _homing_target()
 	var heading := velocity.angle()
+	var target: Variant = Homing.nearest_enemy(get_tree(), global_position, heading, HOMING_RANGE, HOMING_CONE)
 	if target != null:
-		var want: float = (target - global_position).angle()
-		heading += clampf(angle_difference(heading, want), -TURN_RATE * delta, TURN_RATE * delta)
+		heading = Homing.steer(heading, global_position, target, TURN_RATE, delta)
 	velocity = Vector2.from_angle(heading) * _speed
 	rotation = heading
 	var from := global_position
@@ -160,20 +159,6 @@ func _physics_process(delta: float) -> void:
 		_explode()
 		return
 	global_position = to
-
-
-## The middle of the nearest enemy ahead of the missile within HOMING_RANGE, or null.
-func _homing_target() -> Variant:
-	var best: Variant = null
-	var best_d := HOMING_RANGE
-	for e in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var c := (e.hurtbox() as Rect2).get_center()
-		var d := global_position.distance_to(c)
-		var ahead := (c - global_position).normalized().dot(velocity.normalized())
-		if d < best_d and ahead > HOMING_CONE:
-			best_d = d
-			best = c
-	return best
 
 
 func _explode() -> void:

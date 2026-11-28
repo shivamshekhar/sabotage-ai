@@ -9,6 +9,9 @@ static var _images := {}      # path of a part's picture -> its Image (never cha
 static var _recolored := {}   # "path|colour id" -> that picture recoloured (never changed): changing one piece of an outfit then only recolours that piece
 static var _warmer: WarmUp    # the jobs that are making poses in advance now, if any
 
+# TOY_GUN_POSES: the poses of a throw, in which an outfit with the toy bubble gun holds it.
+const TOY_GUN_POSES: Array[String] = ["action1", "action2"]
+
 # RECOLOR_CACHE_LIMIT: how many recoloured pictures are kept (about 56 KB each); when there are more, all are forgotten and made again as they are needed. An outfit has about eight.
 const RECOLOR_CACHE_LIMIT := 600
 
@@ -48,6 +51,8 @@ static func compose(outfit: Outfit, pose: String) -> Image:
 ## The picture of one part of `pose` as `outfit` wears it, or null if the outfit has no such part (no goggles, bald) or the pose has none (the back of the head has no goggles).
 ## The image must not be changed: it may be the kept original.
 static func part_image(outfit: Outfit, pose: String, part: StringName) -> Image:
+	if part == &"gun" and not _gun_shown(outfit, pose):
+		return null
 	var changeable := WardrobeCatalog.SLOTS.has(part)
 	var source_pose := CharacterPoses.part_pose(WardrobeCatalog.pose_for(outfit.style(&"torso"), pose), part)
 	var style: StringName = &""
@@ -72,6 +77,14 @@ static func part_image(outfit: Outfit, pose: String, part: StringName) -> Image:
 			_recolored[key] = copy
 		picture = _recolored[key]
 	return picture
+
+
+## True if the gun part is drawn in `pose` for `outfit`: the EMP gun (or the ball of energy) in the shooting poses, the toy gun in the throwing poses for an outfit that holds it
+## (see LightAttack.holds_toy_gun()). No other pose has a gun.
+static func _gun_shown(outfit: Outfit, pose: String) -> bool:
+	if pose == "shoot" or pose == "wave":
+		return true
+	return TOY_GUN_POSES.has(pose) and LightAttack.holds_toy_gun(outfit)
 
 
 ## The path of a part's picture: <part>/<style>/player_<pose>_<part>.png for a part with styles (`style` is the style's folder), <part>/player_<pose>_<part>.png for one

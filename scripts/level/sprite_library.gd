@@ -85,13 +85,16 @@ const PROJECTILE_DIR := AssetPaths.PROJECTILES
 
 # PROJECTILES: every throwable object and the group folder it lives in. The generator
 # (tools/art/generate_projectiles.py) writes these files. To add one, draw it there, then list it here.
-# The player picks a random one for each throw (see Projectile).
+# Which ones are thrown depends on the outfit's torso (see LightAttack); "bubble" is not thrown, it is what the toy gun blows (see Bubble).
 const PROJECTILES := {
 	"mona_lisa": "paintings", "starry_night": "paintings", "great_wave": "paintings",
 	"pearl_earring": "paintings", "the_scream": "paintings", "vitruvian_man": "paintings",
 	"cat_photo": "cats",
 	"paintbrush": "everyday", "pencil": "everyday", "book": "everyday",
 	"vinyl_record": "everyday", "film_camera": "everyday",
+	"shuriken": "ninja", "palette": "art",
+	"guitar_red": "guitars", "guitar_purple": "guitars", "guitar_black": "guitars", "guitar_green": "guitars",
+	"bubble": "bubbles",
 }
 
 static var _cache := {}
@@ -100,6 +103,15 @@ static var _cache := {}
 ## A deadly-pit image: kind is a key of PIT_KINDS, part one of PIT_PARTS (or PIT_FISH_PARTS for the piranha tank).
 static func pit(kind: String, part: String) -> Texture2D:
 	return _load("%s%s/pit_%s_%s.png" % [PIT_DIR, kind, kind, part])
+
+
+## The names in PROJECTILES that live in the group folder `group` (say "paintings").
+static func projectiles_in(group: String) -> Array[String]:
+	var names: Array[String] = []
+	for object_name: String in PROJECTILES:
+		if PROJECTILES[object_name] == group:
+			names.append(object_name)
+	return names
 
 
 ## A throwable object's sprite by name, e.g. "mona_lisa" (see PROJECTILES).

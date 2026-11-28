@@ -74,4 +74,6 @@ look of that hair, edit the template and run the generator (the other poses foll
 
 See also [art.md](art.md) (the generators) and [gameplay.md](gameplay.md) (the wardrobe screen).
 
+The toy bubble gun of the aloha shirt is the `gun` part in the throwing poses (`player_action1_gun.png`, `player_action2_gun.png`, drawn by `detail_toy_gun()`, which also prints the nozzle's place for `PlayerSprite.TOY_GUN_MUZZLE`: bubbles leave from there, not from the hand): `OutfitComposer` shows it only for an outfit whose light attack uses it (`LightAttack.holds_toy_gun()`), and the layers over it are outlined as if it were not there (`outlined(optional_gun=True)`), so every other outfit looks exactly as before.
+
 Eyewear (glasses, shades, visor) is one rigid piece: `level_eyes()`/`tilt()` in `generate_player.py` draw it on a level line between the eyes and turn it as a whole by the angle of the real eye line, so both lenses stay on one straight line and tilt together with the face. A minimum spacing (`GLASSES_MIN_HALF`, `SHADES_MIN_HALF`) stops the lenses overlapping when the eyes are close together (a face seen at an angle).

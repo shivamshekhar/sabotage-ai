@@ -5,7 +5,7 @@ The shapes, proportions and flat colours of the original are kept. Every frame i
 in the middle, room at the sides for the gun; feet on the bottom edge; facing right, the game flips them), named  player_<pose>_<part>.png  (the look the character has to begin
 with) and  player_<pose>_<part>_<style>.png  (another style of that part):
     boots  pants  arms  torso  gun  gloves  head  hair  goggles     from the bottom up: the order they are drawn in. head (the face, the neck) and arms (bare, hands too)
-    are the body, which does not change; the gun is only in the shooting pose. A part with nothing to show in a frame has no file (the back of the head has no goggles).
+    are the body, which does not change; the gun is only in the shooting poses and the throwing ones (the toy bubble gun, shown by one outfit only). A part with nothing to show in a frame has no file (the back of the head has no goggles).
 Styles: see STYLE_FOLDERS (the themed outfits' pieces are drawn by player_styles.py). The game recolours the parts (see WardrobeCatalog).
 The details are found in each frame automatically (the face, eyes, neck, belt, hands, shoes, found by colour) and drawn at 4 times the size: strands and a highlight in the hair,
 glints in the eyes, goggles on a cord round the neck, a belt with a power-button buckle, fingerless gloves with glowing wristbands, cargo pockets, laces and soles, and the
@@ -98,6 +98,7 @@ HEAD_ZONE = 7.0                   # the smoothing below changes the picture only
 HEAD_FILL = 4.5                   # dents in the face's outline (the cheek) narrower than twice this (px) are filled (larger: a smoother side; smaller: the original's dents stay)
 HEAD_SMOOTH = 2.5                  # spikes in it (the jag at the jaw corner) narrower than twice this are shaved (larger: a rounder head)
 SHIRT_TINT = 8                     # a head pixel whose green is this much above its red is the shirt's colour leaking over the jaw (a soft edge): it is cut away
+TOY_MUZZLE = [0.0, 0.0]            # the same for the toy bubble gun, in the release pose (action2): the middle of its wand ring, where a bubble is blown from
 MUZZLE = [0.0, 0.0]               # filled in when the shoot pose is drawn: where the muzzle is in its frame (px)
 SPIKY_REF = None                    # where the eyes are in the standing pose (see eyes_anchor) and how wide its hair is, found once: the template was drawn for it
 REF = None                          # the parts of the idle pose, found once: every pose's details are placed by comparing it with this
@@ -720,6 +721,34 @@ def detail_gun(c, p):
     return (gx + 22.0, gy - 1.0)
 
 
+# TOY_PINK / TOY_YELLOW / TOY_SOAP: the colours of the toy bubble gun (they are not the outfit's colours: the gun part is never recoloured).
+TOY_PINK = (240, 96, 168)
+TOY_PINK_DARK = (176, 52, 118)
+TOY_YELLOW = (255, 214, 40)
+TOY_SOAP = (150, 224, 255)
+
+
+def detail_toy_gun(c, p):
+    """A toy bubble gun in the fist that is held out furthest forward: a chunky pink pistol with a tank of soap on top and a round wand at the muzzle, in the flat style of the rest. Returns the middle of the wand ring (where bubbles are blown from), None if the frame has no fist."""
+    if not p.hand_pieces:
+        return None
+    fist = max(p.hand_pieces, key=lambda q: q.cx)
+    gx, gy = fist.cx, fist.cy
+
+    def box(x0, y0, x1, y1):
+        return box_mask(gx + x0, gy + y0, gx + x1, gy + y1)
+
+    for m, col in ((box(-3, 0, 2.5, 8), TOY_PINK_DARK), (box(-3, -5.0, 13, 2.5), TOY_PINK), (box(-3, 0.0, 13, 2.5), TOY_PINK_DARK), (box(0, -9.5, 9, -5.0), (40, 40, 64)),
+                   (box(1.0, -8.7, 8.0, -5.8), TOY_SOAP), (box(2.5, -8.2, 4.0, -6.4), (255, 255, 255)), (box(3, 2.5, 6, 6), TOY_YELLOW), (box(11, -3.8, 15, -0.4), (40, 40, 64))):
+        put(c, m, col)
+    ring, hole = mk(W, H), mk(W, H)                                      # the wand ring that the bubbles are blown through
+    ell(ring, gx + 18.0, gy - 2.0, 5.0)
+    ell(hole, gx + 18.0, gy - 2.0, 3.2)
+    put(c, ImageChops.subtract(ring, hole), TOY_YELLOW)
+    put(c, hole, TOY_SOAP, alpha=0.45)
+    return (gx + 18.0, gy - 2.0)
+
+
 def rear_arm(p):
     """A boolean mask of the arm that hangs behind the one held out (its skin, its hand and its sleeve), for the pose that holds the ball of energy in both hands: the pictures of
     every part lose it (the second hand is drawn by energy_hands()). Empty if the frame has fewer than two hands."""
@@ -771,7 +800,7 @@ def energy_hands(p):
 # ----------------------------------------------------------------------------------------------------------------------
 def build(up, stern=True, gun=None, blink=False):
     """The frame `up` (the original's pixels at the big size, the eyes open) as its layers. Returns (the parts found, {part: picture}, {part: {style: picture}}): the first is
-    the original look of every part, the second the other styles of the parts that have any; `blink` shuts the eyes; `gun` is "emp" (the EMP gun in the fist) or "wave" (the martial-arts
+    the original look of every part, the second the other styles of the parts that have any; `blink` shuts the eyes; `gun` is "emp" (the EMP gun in the fist), "toy" (the toy bubble gun, in the throwing poses) or "wave" (the martial-arts
     pose: a ball of energy in both hands) in the shooting poses and None in the others."""
     p = Parts(up)
     masks = partition(p)
@@ -794,6 +823,10 @@ def build(up, stern=True, gun=None, blink=False):
     detail_gloves(content["gloves"], p)
     detail_boots(content["boots"], p)
     muzzle = detail_gun(content["gun"], p) if gun == "emp" else None
+    if gun == "toy":
+        ring = detail_toy_gun(content["gun"], p)
+        if ring:
+            TOY_MUZZLE[0], TOY_MUZZLE[1] = ring
     wave_hands = energy_hands(p) if gun == "wave" else None
     if muzzle:
         MUZZLE[0], MUZZLE[1] = muzzle
@@ -831,9 +864,10 @@ def build(up, stern=True, gun=None, blink=False):
     return p, content, others
 
 
-def outlined(p, content, others):
+def outlined(p, content, others, optional_gun=False):
     """Every picture with its outlines: {(part, style or None): picture}. A layer is outlined all round; the line is thin where there is another layer under it (so parts
-    meet in a fine line) and strong where there is nothing (the outside of the figure); under the flat jaw it is strong too. Pictures with nothing in them are left out."""
+    meet in a fine line) and strong where there is nothing (the outside of the figure); under the flat jaw it is strong too. Pictures with nothing in them are left out.
+    `optional_gun`: the gun in this frame is only shown by some outfits (the toy gun): the parts over it are outlined as if it was not there, so they look the same with and without it."""
     out = {}
     below = np.zeros((H * S, W * S), bool)
     for part in PARTS:
@@ -855,7 +889,8 @@ def outlined(p, content, others):
             layer.alpha_composite(thin)
             layer.alpha_composite(strong)
             out[(part, style)] = layer
-        below |= np.asarray(content[part].getchannel("A")) > 40
+        if not (optional_gun and part == "gun"):
+            below |= np.asarray(content[part].getchannel("A")) > 40
     return out
 
 
@@ -933,8 +968,10 @@ def frames():
         out["blink%d" % (k + 1)] = Frame(base, True, False, True, "idle%d" % (k + 1))
     out["look"] = Frame(eyes_look(stretch_upper(idle, 90, 1.015), -1.0, -1.2), True, False, False, "idle2")
     out["walk1"], out["walk2"] = Frame(walk1, True, False, False, None), Frame(walk2, True, False, False, None)
-    for name in ("jump", "fall", "hurt", "action1", "action2", "climb1", "climb2"):
+    for name in ("jump", "fall", "hurt", "climb1", "climb2"):
         out[name] = Frame(widen(source(name)), False, False, False, None)
+    for name in ("action1", "action2"):                 # (the throwing poses: the toy bubble gun is in the fist, drawn into the gun part, which only the outfit that blows bubbles shows)
+        out[name] = Frame(widen(source(name)), False, "toy", False, None)
     out["shoot"] = Frame(widen(source("action2")), False, "emp", False, None)
     out["wave"] = Frame(widen(source("action2")), False, "wave", False, None)
     return out
@@ -1010,7 +1047,7 @@ def main():
     layered = {}
     for name, frame in frames().items():
         p, content, others = build(frame.up, frame.stern, frame.gun, frame.blink)
-        layered[name] = outlined(p, content, others)
+        layered[name] = outlined(p, content, others, frame.gun == "toy")
         for (part, style), picture in layered[name].items():
             if frame.base is None or (part == "head" and style is None):
                 relative = file_name(name, part, style)
@@ -1043,6 +1080,7 @@ def main():
     swaps = [(part, style) for (part, style) in standing if style is not None] + [("hair", "none"), ("goggles", "none"), ("gloves", "none")]
     styles = contact_sheet([stack(standing).resize((W, H), Image.LANCZOS)] + [stack(standing, swap).resize((W, H), Image.LANCZOS) for swap in swaps], cols=5)
     styles.resize((styles.width * 2, styles.height * 2), Image.NEAREST).save(art_lib.preview_path("player_styles.png"))
+    print("toy gun nozzle at (%.1f, %.1f): copy it to PlayerSprite.TOY_GUN_MUZZLE" % (TOY_MUZZLE[0], TOY_MUZZLE[1]))
     print("frames: %d   muzzle at (%.1f, %.1f) in a %dx%d frame   styles shown: %s" % (len(previews), MUZZLE[0], MUZZLE[1], W, H, swaps))
 
 

@@ -7,13 +7,17 @@ Writes <out>/<group>/projectile_<name>.png, 32x32, transparent background:
               (sources in tools/art/sources/, downloaded from Wikimedia Commons; see the README credits)
   cats/       a cute cat photo (drawn here, in pixels)
   everyday/   hand-drawn pixel objects: paintbrush, pencil, book, vinyl record, film camera
+  ninja/      the shuriken the masked-ninja outfit throws
+  guitars/    four electric guitars (red, purple flying V, black, green) the leather-vest (rocker) outfit throws
+  art/        the painter's palette (the smock outfit throws paintings, the paintbrush and this)
+  bubbles/    the soap bubble the toy gun of the aloha-shirt outfit blows (see scripts/player/bubble.gd)
 The folder names MUST match SpriteLibrary.PROJECTILE_GROUPS (tools/tests/assets_test.gd checks it).
 """
 import os
 import sys
 import urllib.request
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "assets", "projectiles", "pixel_art")
@@ -184,6 +188,119 @@ def film_camera():
     im.save(out_path("everyday", "film_camera"))
 
 
+def shuriken():
+    """A four-pointed throwing star of steel with a hole in the middle."""
+    im = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
+    d = ImageDraw.Draw(im)
+    outline, steel, light, dark = (24, 26, 36, 255), (150, 158, 176, 255), (214, 222, 238, 255), (88, 94, 112, 255)
+    # the star is four blades: each is a triangle from a tip to the two corners next to it
+    d.polygon([(16, 0), (21, 11), (16, 16), (11, 11)], fill=outline)
+    d.polygon([(32, 16), (21, 21), (16, 16), (21, 11)], fill=outline)
+    d.polygon([(16, 32), (11, 21), (16, 16), (21, 21)], fill=outline)
+    d.polygon([(0, 16), (11, 11), (16, 16), (11, 21)], fill=outline)
+    d.polygon([(16, 2), (19, 11), (16, 15), (13, 11)], fill=steel)
+    d.polygon([(30, 16), (21, 19), (17, 16), (21, 13)], fill=dark)
+    d.polygon([(16, 30), (13, 21), (16, 17), (19, 21)], fill=dark)
+    d.polygon([(2, 16), (11, 13), (15, 16), (11, 19)], fill=steel)
+    d.rectangle([12, 12, 20, 20], fill=outline)
+    d.rectangle([13, 13, 19, 19], fill=steel)
+    d.ellipse([14, 14, 18, 18], fill=(0, 0, 0, 0))                    # the hole
+    d.ellipse([14, 14, 18, 18], outline=outline)
+    px(d, [(15, 5), (15, 7), (6, 15), (8, 14)], light)                # glints
+    im.save(out_path("ninja", "shuriken"))
+
+
+# GUITARS: the electric guitars: name -> (body colour, shade, shape). The shapes are drawn by guitar(): "round" (a rounded single-cut body), "v" (a flying V), "double" (a double cutaway).
+GUITARS = {
+    "guitar_red": ((206, 44, 40, 255), (140, 24, 28, 255), "round"),
+    "guitar_purple": ((150, 48, 184, 255), (98, 28, 128, 255), "v"),
+    "guitar_black": ((38, 38, 46, 255), (16, 16, 22, 255), "double"),
+    "guitar_green": ((72, 156, 56, 255), (40, 100, 36, 255), "round"),
+}
+GUITAR_OUTLINE = (14, 10, 14, 255)
+GUITAR_NECK = (132, 76, 32, 255)
+GUITAR_FRET = (196, 140, 76, 255)
+GUITAR_WHITE = (244, 244, 250, 255)
+
+
+def guitar(name):
+    """An electric guitar standing upright (neck up) in the flat, thick-outlined pixel style: body, white pick-guard and pick-ups, a brown neck and a headstock with its pegs."""
+    body, shade, shape = GUITARS[name]
+    im = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
+
+    def shape_layer(draw_fn, colour):
+        """A layer with the shape that `draw_fn` draws, in `colour`, grown by one pixel in outline colour underneath."""
+        mask = Image.new("L", (SIZE, SIZE), 0)
+        draw_fn(ImageDraw.Draw(mask))
+        outline = mask.filter(ImageFilter.MaxFilter(3))
+        layer = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
+        layer.paste(GUITAR_OUTLINE, mask=outline)
+        layer.paste(colour, mask=mask)
+        return layer
+
+    # the neck and the headstock go under the body
+    im.alpha_composite(shape_layer(lambda m: m.rectangle([15, 5, 16, 21], fill=255), GUITAR_NECK))
+    d = ImageDraw.Draw(im)
+    for y in range(7, 20, 3):
+        d.line([(15, y), (16, y)], fill=GUITAR_FRET)                  # frets
+    im.alpha_composite(shape_layer(lambda m: m.polygon([(14, 0), (17, 0), (18, 5), (13, 5)], fill=255), body))
+    d = ImageDraw.Draw(im)
+    for x, y in ((13, 1), (13, 3), (18, 2), (18, 4)):
+        d.point((x, y), fill=GUITAR_WHITE)                            # the tuning pegs
+    if shape == "round":
+        def body_mask(m):
+            m.ellipse([9, 22, 22, 31], fill=255)
+            m.ellipse([11, 17, 20, 26], fill=255)
+    elif shape == "v":
+        def body_mask(m):
+            m.polygon([(14, 18), (17, 18), (24, 31), (20, 31), (15, 25), (11, 31), (7, 31)], fill=255)
+    else:
+        def body_mask(m):
+            m.polygon([(12, 18), (19, 18), (22, 22), (20, 25), (23, 31), (17, 31), (15, 28), (14, 31), (8, 31), (11, 25), (9, 22)], fill=255)
+    im.alpha_composite(shape_layer(body_mask, body))
+    d = ImageDraw.Draw(im)
+    if shape == "v":
+        d.polygon([(15, 21), (16, 21), (18, 26), (15, 24), (13, 27)], fill=GUITAR_WHITE)
+        d.rectangle([15, 19, 16, 20], fill=GUITAR_OUTLINE)
+    else:
+        d.rectangle([13, 23, 18, 27], fill=GUITAR_WHITE)               # the pick-guard
+        d.rectangle([14, 24, 17, 24], fill=GUITAR_OUTLINE)             # the pick-ups
+        d.rectangle([14, 26, 17, 26], fill=GUITAR_OUTLINE)
+        d.line([(13, 29), (18, 29)], fill=shade)                       # a shaded lower edge
+    im.save(out_path("guitars", name))
+
+
+def palette():
+    """A painter's wooden palette with blobs of paint and a thumb hole."""
+    im = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
+    d = ImageDraw.Draw(im)
+    outline, wood, wood_light = (70, 42, 20, 255), (200, 146, 84, 255), (226, 178, 112, 255)
+    d.ellipse([1, 3, 31, 29], fill=outline)
+    d.ellipse([2, 4, 30, 28], fill=wood)
+    d.ellipse([4, 6, 20, 14], fill=wood_light)
+    d.ellipse([20, 19, 29, 27], fill=outline)                          # a bite out of the lower right edge
+    d.ellipse([21, 20, 30, 28], fill=(0, 0, 0, 0))
+    d.ellipse([7, 19, 13, 25], fill=outline)                           # the thumb hole
+    d.ellipse([8, 20, 12, 24], fill=(0, 0, 0, 0))
+    for (x, y, col) in ((6, 8, (226, 48, 58, 255)), (12, 6, (255, 214, 40, 255)), (19, 8, (52, 120, 235, 255)), (24, 13, (60, 190, 100, 255)), (23, 18, (250, 250, 250, 255))):
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=outline)
+        d.ellipse([x - 2, y - 2, x + 1, y + 1], fill=col)
+    im.save(out_path("art", "palette"))
+
+
+def bubble():
+    """A soap bubble: a thin pale ring, a faint tint and a bright glint."""
+    im = Image.new("RGBA", (SIZE, SIZE), TRANSPARENT)
+    d = ImageDraw.Draw(im)
+    d.ellipse([2, 2, 29, 29], fill=(150, 220, 255, 70))
+    d.ellipse([2, 2, 29, 29], outline=(190, 236, 255, 235), width=2)
+    d.arc([5, 5, 26, 26], 100, 190, fill=(255, 190, 240, 200), width=2)    # the pink and green sheen of the film
+    d.arc([5, 5, 26, 26], 280, 360, fill=(190, 255, 210, 190), width=2)
+    d.ellipse([7, 6, 12, 10], fill=(255, 255, 255, 235))               # the glint
+    px(d, [(21, 24), (22, 23)], (255, 255, 255, 200))
+    im.save(out_path("bubbles", "bubble"))
+
+
 if __name__ == "__main__":
     for name, title in PAINTINGS.items():
         framed_painting(name, title)
@@ -193,4 +310,9 @@ if __name__ == "__main__":
     book()
     vinyl_record()
     film_camera()
+    shuriken()
+    for guitar_name in GUITARS:
+        guitar(guitar_name)
+    palette()
+    bubble()
     print("wrote projectiles to", os.path.normpath(OUT))

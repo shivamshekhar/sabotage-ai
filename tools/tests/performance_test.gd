@@ -3,6 +3,9 @@ extends SceneTree
 ## advance and kept, the effects' warm-up, the cached sounds, the level's batched tiles and the debug overlay. Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/performance_test.gd
 
+# WAIT_CAP: the most frames to wait for the warm-up jobs to finish before the check fails.
+const WAIT_CAP := 600
+
 var ok := true
 
 
@@ -164,7 +167,10 @@ func _effects() -> void:
 	var children_before := root.get_child_count()
 	var jobs := EffectWarmUp.jobs(root)
 	var warm := WarmUp.run(root, jobs)
-	await _wait(12)
+	var waited := 0
+	while is_instance_valid(warm) and waited < WAIT_CAP:      # (it does a few jobs a frame: as long as it takes, not a fixed number of frames)
+		await process_frame
+		waited += 1
 	_check("the effects are made (on a stage that is nearly invisible)", not is_instance_valid(warm) and root.get_child_count() > children_before - 1)
 	var layer: CanvasLayer = null
 	for child in root.get_children():

@@ -198,7 +198,7 @@ signal died(cause: String)
 signal interacted
 
 ## Emitted when the player throws an object (see attack_light()).
-signal threw(projectile: Projectile)
+signal threw(shot: Node2D)
 
 # LADDER_REGRAB_TIME: seconds after jumping off a ladder during which ladders cannot be grabbed
 # again, so holding up/down as you leap doesn't snap you straight back onto the same ladder.
@@ -574,8 +574,8 @@ func interact() -> void:
 	interacted.emit()
 
 
-## The player's weapon: throw an everyday object, picked at random (see SpriteLibrary.PROJECTILES), in the
-## direction the player faces. It flies in an arc (see Projectile).
+## The player's weapon, in the direction the player faces: what it is depends on the torso worn (see LightAttack): a thrown object (it flies in an arc: see Projectile), a homing
+## energy blast (HomingBlast) or a soap bubble (Bubble).
 func attack_light() -> void:
 	if mech != null:
 		return    # in the mech the light attack is the laser: the Mech works it for as long as the button is held
@@ -587,12 +587,13 @@ func attack_light() -> void:
 	_throw_pose_timer = THROW_POSE_TIME
 
 
-## The object leaves the hand (called when the wind-up ends).
+## The shot leaves the hand (called when the wind-up ends).
 func _release_throw() -> void:
-	var names: Array = SpriteLibrary.PROJECTILES.keys()
+	var attack := LightAttack.for_torso(Wardrobe.outfit().style(&"torso"))
 	var from := global_position + Vector2(_facing * THROW_HAND.x, THROW_HAND.y)
-	var obj := Projectile.launch(get_parent(), names[randi() % names.size()], from, _facing, velocity, throw_range_scale())
-	threw.emit(obj)
+	if attack.get("toy_gun", false):
+		from = _visuals.toy_gun_muzzle(_facing)              # (a bubble is blown from the gun's nozzle, wherever the picture has it)
+	threw.emit(LightAttack.fire(get_parent(), attack, from, _facing, velocity, throw_range_scale()))
 
 
 ## The heavy attack at the moment the button goes down: in the mech the missile turret. (On foot the heavy attack is the EMP gun, which fires for as long as the button is held:

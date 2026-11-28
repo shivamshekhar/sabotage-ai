@@ -12,7 +12,7 @@ scripts/
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
     effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, GlowPulse, WhiteFlash, GroundShadow, EffectWarmUp: anything that makes a visual effect
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
-    util/                   Sprites, Blend, Geom, Energy, WarmUp, SpriteBatch, OffscreenSleeper: small helpers (sprite settings, blend materials, segment/rectangle geometry, an energy tank, jobs done a few a frame, many tiles in a few nodes, things that sleep off screen)
+    util/                   Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper: small helpers (sprite settings, blend materials, segment/rectangle geometry, an energy tank, jobs done a few a frame, many tiles in a few nodes, things that sleep off screen)
   core/
     main.gd                 Wires level, player, camera, touch UI, vignette, win banner
     input_setup.gd          Registers the input actions (touch uses the same ones) and loads the settings
@@ -28,7 +28,11 @@ scripts/
     outfit.gd, wardrobe.gd  What the hero wears (an Outfit), and the one being worn, kept in user://outfit.cfg
     outfit_composer.gd      Puts the parts of a pose together for an outfit (recoloured, kept)
     player_shadow.gd        Halo behind the body + a GroundShadow on the floor (it stays on the floor when the player jumps, smaller and fainter the higher they are)
-    projectile.gd           The everyday objects the player throws
+    projectile.gd           The objects the player throws (an arc)
+    light_attack.gd         Which light attack goes with which torso (thrown objects, homing blast, bubble)
+    player_shot.gd          What the blast and the bubble share: hit the first enemy on the way, stop at a wall
+    homing_blast.gd         The martial-arts energy blast (homing, half damage)
+    bubble.gd               The aloha-shirt soap bubble (drifts, floats up, pops)
   enemy/                    AI Bro, pit creatures
   boss/                     RAM Saltman and the fight (BossFight)
   vehicle/                  The mech: rules (Mech), look and legs (MechVisual), missile, laser beam
