@@ -11,6 +11,7 @@
   `scripts/common/` with a general name, not in the feature that first needed it.
 - **Readable first.** Short functions with a doc comment saying _why_. Types on variables and function signatures. GDScript: `:=` cannot infer from a
   Variant (use `var x: Type =`); packed arrays are values, so assign the whole array back.
+- **Shell scripts are executable in git** (`git update-index --chmod=+x tools/<script>.sh` after adding one on Windows); otherwise the CI fails with "Permission denied". The pre-commit hook checks it.
 - **No dead code.** Delete unused functions, constants, scripts and pictures instead of commenting them out. `python tools/audit_assets.py` finds unused files.
 - **Performance:** no per-frame `load()` (use `AssetPaths`, which caches); no per-frame allocations of nodes or resources in `_process`; rays and
   queries only as often as needed.

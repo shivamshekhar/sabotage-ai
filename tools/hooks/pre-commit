@@ -14,6 +14,14 @@ if git diff --cached --name-only --diff-filter=ACM | grep -E "$ARTIFACTS"; then
   stop "build output is staged (see above); unstage it with git restore --staged <file>"
 fi
 
+# Windows does not record the executable bit: a script added there is committed as 100644 and the CI fails with "Permission denied".
+step "shell scripts are executable in git"
+not_executable=$(git ls-files -s -- '*.sh' tools/hooks | awk '$1 != "100755" {print $4}')
+if [ -n "$not_executable" ]; then
+  echo "$not_executable"
+  stop "these scripts are not executable in git; fix with: git update-index --chmod=+x <file>"
+fi
+
 step "lint and formatting"
 tools/lint.sh || stop "lint (fix the formatting with tools/lint.sh --fix)"
 
