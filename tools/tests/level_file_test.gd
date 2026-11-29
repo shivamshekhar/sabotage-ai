@@ -32,7 +32,7 @@ func _sample() -> Dictionary:
 	_set_tile(d, 30, 19, "L")
 	for r in range(16, 20):
 		_set_tile(d, 34, r, "1")
-	d["objects"]["20,19"] = {"type": "ai_bro", "name": "Lobby Bro", "props": {"chase_speed": 123.0, "health_fraction": 0.5}}
+	d["objects"]["20,19"] = {"type": "ai_bro", "name": "Lobby Bro", "props": {"chase_speed": 123.0, "health": 50.0}}
 	d["objects"]["30,19"] = {"type": "lock_terminal", "props": {"minigame": "quick"}}
 	d["minigames"] = [{"id": "quick", "name": "Quick mash", "kind": "mash", "params": {"taps_needed": 3, "time_limit": 9.0}}]
 	d["player"] = {"name": "Tester", "speed": 500.0, "max_health": 150, "jump_velocity": -900.0}

@@ -135,7 +135,7 @@ func _main() -> void:
 		await _drop_world()
 
 	# ---- damage: each species takes its own share of the player's health, and the puffer poisons
-	var damage_of := {"puffer": 0.08, "lava_ball": 0.15, "eel": 0.12}
+	var damage_of := {"puffer": 8, "lava_ball": 15, "eel": 12}
 	for species in damage_of:
 		var kind := ""
 		for k in KINDS:
@@ -152,8 +152,8 @@ func _main() -> void:
 		c._leap_time = 10.0
 		c._t = 5.0
 		await _wait(3)
-		var want := roundi(Player.MAX_HEALTH * float(damage_of[species]))
-		_check("a %s takes %d%% of the player's health" % [species, int(float(damage_of[species]) * 100)], player.health == player.max_health - want, "health %d" % player.health)
+		var want := int(damage_of[species])
+		_check("a %s takes %d health points" % [species, want], player.health == player.max_health - want, "health %d" % player.health)
 		_check("and only the puffer poisons", player.is_poisoned() == (species == "puffer"))
 		if species == "puffer":
 			for other in _creatures():   # they all go back under and stay there, so only the poison hurts from now on
@@ -167,7 +167,7 @@ func _main() -> void:
 			_check("and then it wears off", not player.is_poisoned() and player._visuals.modulate.r > 0.99, "poisoned %s" % player.is_poisoned())
 			# poison never kills
 			player.health = 3
-			player.apply_poison(6, 0.5)
+			player.apply_poison(6, 50.0)
 			await _wait(int(DamageOverTime.TICK_TIME * 60.0 * 7.0))
 			_check("poison never takes the last health point", player.health == 1, str(player.health))
 			player.fall_in_pit()
@@ -232,7 +232,7 @@ func _main() -> void:
 	fire._t = 5.0
 	await _wait(3)
 	var health_after_hit := player.health
-	_check("a lava ball takes 15% and sets the player on fire", health_after_hit == player.max_health - 15 and player.is_burning())
+	_check("a lava ball takes 15 points and sets the player on fire", health_after_hit == player.max_health - 15 and player.is_burning())
 	_check("a burning player is tinted orange and has flames", player._visuals.modulate.r > 0.99 and player._visuals.modulate.b < 0.6 and player._status.flames != null and player._status.flames.emitting)
 	_check("burning halves the range of a throw", is_equal_approx(player.throw_range_scale(), 0.5))
 	var normal := Projectile.launch(world, "book", Vector2(0, -400), 1, Vector2.ZERO)
@@ -249,11 +249,11 @@ func _main() -> void:
 	player.velocity = Vector2.ZERO
 	await _wait(int(DamageOverTime.TICK_TIME * 60.0 * 8.0))
 	var after_half := player.health
-	_check("the burn hurts a little at a time (1% a tick)", after_half < health_after_hit and health_after_hit - after_half <= 9, "%d -> %d after 8 ticks" % [health_after_hit, after_half])
+	_check("the burn hurts a little at a time (1 point a tick)", after_half < health_after_hit and health_after_hit - after_half <= 9, "%d -> %d after 8 ticks" % [health_after_hit, after_half])
 	await _wait(int(DamageOverTime.TICK_TIME * 60.0 * 9.0))
 	_check("and goes on for 16 ticks, about 11 seconds, then it is over", not player.is_burning() and player.health == health_after_hit - 16 and player.throw_range_scale() == 1.0 and not player._status.flames.emitting, "health %d, burning %s" % [player.health, player.is_burning()])
 	player.health = 3
-	player.apply_burn(10, 0.5)
+	player.apply_burn(10, 50.0)
 	await _wait(int(DamageOverTime.TICK_TIME * 60.0 * 11.0))
 	_check("burning never takes the last health point either", player.health == 1, str(player.health))
 	await _drop_world()

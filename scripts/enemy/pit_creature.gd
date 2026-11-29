@@ -17,10 +17,9 @@ extends Node2D
 
 signal defeated
 
-# BITE_FRACTION: share of the player's maximum health taken by one bite (the piranha's; the other kinds have their own `damage`).
-#     damage = round(Player.MAX_HEALTH * BITE_FRACTION)
+# BITE_DAMAGE: the hit points one bite takes (the piranha's; the other kinds have their own `damage`).
 # Higher: a more dangerous fish.
-const BITE_FRACTION := 0.1
+const BITE_DAMAGE := 10
 
 # RESPAWN_TIME: seconds a destroyed creature stays gone; when they are up it is back at its spot and pops up at once. Fixed.
 const RESPAWN_TIME := 5.0
@@ -77,40 +76,40 @@ const EYE_GLOW_MAX := 0.6
 const HURT_BOX := Vector2(84, 58)
 
 # SPECIES: the kinds of creature. `liquid` is the pit kind whose art folder holds its `parts` (the frames; SpriteLibrary.pit()),
-# `scale` its size, `hurt` its touching box, `damage` the share of the player's health one hit takes, `anim` how the frames are
+# `scale` its size, `hurt` its touching box, `damage` the hit points one hit takes, `anim` how the frames are
 # used ("mouth" snap, "inflate", "flicker", "swim"), `frame_time` the seconds per frame of the flickering and swimming ones,
 # `hide` how deep it waits (HIDE_DEPTH if missing), `splash` the colour of the spray it makes at the surface. Optional: `eye`
 # (the piranha's glowing eye), `glow` (a colour: an additive copy of the picture that pulses), `trail` (particles it leaves while
-# it is out of the water: colour, how many per second, how long they live, whether they glow), `poison` ([ticks, share of health
+# it is out of the water: colour, how many per second, how long they live, whether they glow), `poison` ([ticks, hit points
 # per tick] a hit makes the player suffer, see Player.apply_poison()), `burn` (the same for Player.apply_burn(): a lava ball's 16 ticks of 1%), `bleed` (Player.apply_bleed(): the piranha's bite, the same rate and time as a burn), `score` (the points for destroying it, see GameStats; none for the fireball, which cannot be destroyed), `radiation` (Player.apply_radiation(): the eel, a third of a burn's rate for twice as long: 32 ticks of a third of a percent, and hits do 1.5 times as much damage meanwhile), `leap_height`,
 # `leap_reach`, `leap_time` ([min, max]), `lurk` (seconds hidden between appearances, instead of LURK_TIME), `vertical` (it only ever jumps straight up and down from its spot, never peeks or leaps
 # sideways), `fire` (it is made of fire: a thrown object that hits it burns up and does not hurt it) and `anchor` (the pixel of the
 # picture that is the creature's position, if not the middle: the fireball's head, so its flame trails behind it).
 const SPECIES := {
 	"piranha": {"liquid": "piranha_tank", "parts": ["fish_closed", "fish_slight", "fish_open", "fish_wide"], "scale": 0.56,
-		"hurt": Vector2(84, 58), "damage": 0.1, "anim": "mouth", "eye": true, "splash": Color(0.85, 0.95, 1.0, 0.9), "bleed": [16, 0.01], "score": GameStats.PIT_CREATURE_SCORE},
+		"hurt": Vector2(84, 58), "damage": 10, "anim": "mouth", "eye": true, "splash": Color(0.85, 0.95, 1.0, 0.9), "bleed": [16, 1.0], "score": GameStats.PIT_CREATURE_SCORE},
 	"puffer": {"liquid": "toxic_waste", "parts": ["puffer_small", "puffer_mid", "puffer_big"], "scale": 0.5210,
-		"hurt": Vector2(64, 58), "damage": 0.08, "anim": "inflate", "hide": 53.0, "splash": Color(0.6, 1.0, 0.3, 0.9),
-		"poison": [4, 0.04], "score": GameStats.PIT_CREATURE_SCORE, "trail": {"color": Color(0.55, 1.0, 0.25, 0.85), "rate": 14.0, "life": 0.9, "glow": false}},
+		"hurt": Vector2(64, 58), "damage": 8, "anim": "inflate", "hide": 53.0, "splash": Color(0.6, 1.0, 0.3, 0.9),
+		"poison": [4, 4.0], "score": GameStats.PIT_CREATURE_SCORE, "trail": {"color": Color(0.55, 1.0, 0.25, 0.85), "rate": 14.0, "life": 0.9, "glow": false}},
 	"lava_ball": {"liquid": "lava", "parts": ["ball_a", "ball_b", "ball_c"], "scale": 0.8,
-		"hurt": Vector2(68, 68), "damage": 0.15, "anim": "flicker", "frame_time": 0.08, "hide": 66.0, "glow": Color(1.0, 0.5, 0.1),
+		"hurt": Vector2(68, 68), "damage": 15, "anim": "flicker", "frame_time": 0.08, "hide": 66.0, "glow": Color(1.0, 0.5, 0.1),
 		"splash": Color(1.0, 0.6, 0.15, 0.95), "leap_height": [221.0, 351.0], "leap_time": [1.95, 2.05], "lurk": 3.5,
-		"vertical": true, "fire": true, "burn": [16, 0.01], "anchor": Vector2(188, 62),
+		"vertical": true, "fire": true, "burn": [16, 1.0], "anchor": Vector2(188, 62),
 		"trail": {"color": Color(1.0, 0.65, 0.2, 0.95), "rate": 30.0, "life": 0.7, "glow": true}},
 	"eel": {"liquid": "nuclear_waste", "parts": ["eel_a", "eel_b", "eel_c", "eel_d"], "scale": 0.4144,
-		"hurt": Vector2(83, 26), "damage": 0.12, "anim": "swim", "frame_time": 0.11, "hide": 29.0, "glow": Color(0.5, 1.0, 0.3),
-		"splash": Color(0.7, 1.0, 0.4, 0.95), "radiation": [RADIATION_TICKS, RADIATION_FRACTION], "score": GameStats.PIT_CREATURE_SCORE, "leap_reach": [110.0, 250.0], "leap_height": [90.0, 170.0], "leap_time": [1.0, 1.4],
+		"hurt": Vector2(83, 26), "damage": 12, "anim": "swim", "frame_time": 0.11, "hide": 29.0, "glow": Color(0.5, 1.0, 0.3),
+		"splash": Color(0.7, 1.0, 0.4, 0.95), "radiation": [RADIATION_TICKS, RADIATION_DAMAGE], "score": GameStats.PIT_CREATURE_SCORE, "leap_reach": [110.0, 250.0], "leap_height": [90.0, 170.0], "leap_time": [1.0, 1.4],
 		"trail": {"color": Color(0.7, 1.0, 0.4, 0.9), "rate": 12.0, "life": 0.8, "glow": true}},
 }
 
 # SCORE_RISE: how far above a destroyed creature its points text starts, in pixels.
 const SCORE_RISE := 40.0
 
-# RADIATION_TICKS / RADIATION_FRACTION: the eel's radiation sickness: twice as many ticks as a lava ball's burn (16) of a third of its share of health (1%).
+# RADIATION_TICKS / RADIATION_DAMAGE: the eel's radiation sickness: twice as many ticks as a lava ball's burn (16), each of a third of its hit point.
 const RADIATION_TICKS := 32
-const RADIATION_FRACTION := 0.01 / 3.0
+const RADIATION_DAMAGE := 1.0 / 3.0
 
-# AILMENTS: the SPECIES keys that make the player suffer something, each one [ticks, share of health per tick] for Player.apply_<name>().
+# AILMENTS: the SPECIES keys that make the player suffer something, each one [ticks, hit points per tick] for Player.apply_<name>().
 const AILMENTS := ["poison", "burn", "bleed", "radiation"]
 
 enum State { LURK, PEEK, LEAP, DEAD }
@@ -125,8 +124,8 @@ var x_max := 0.0
 var species_name := "piranha"
 var species: Dictionary = SPECIES["piranha"]
 
-## The share of the player's health a hit takes, and seconds until a destroyed creature returns (start as the species' / the constants above).
-var bite_fraction := BITE_FRACTION
+## The hit points a hit takes, and seconds until a destroyed creature returns (start as the species' / the constants above).
+var damage := BITE_DAMAGE
 var respawn_time := RESPAWN_TIME
 
 ## Seconds until the first appearance after the level starts (PitHazard staggers the creatures of one pit, so they do not all jump at
@@ -161,12 +160,12 @@ func _init(surface: float = 0.0, spot_x: float = 0.0, left: float = 0.0, right: 
 	x_max = right
 	species_name = kind
 	species = SPECIES[kind]
-	bite_fraction = float(species["damage"])
+	damage = int(species["damage"])
 
 
-## Bite damage in health points (see BITE_FRACTION).
+## Bite damage in health points (see BITE_DAMAGE).
 static func bite_damage() -> int:
-	return roundi(Player.MAX_HEALTH * BITE_FRACTION)
+	return BITE_DAMAGE
 
 
 func _ready() -> void:
@@ -453,7 +452,7 @@ func _bite_check() -> void:
 	var box := Rect2(feet.x - Player.BODY_SIZE.x / 2.0, feet.y - Player.BODY_SIZE.y, Player.BODY_SIZE.x, Player.BODY_SIZE.y)
 	if hurtbox().intersects(box):
 		# invulnerable for a moment after a hit: no repeats
-		var landed: bool = (_player as Player).take_damage(roundi(Player.MAX_HEALTH * bite_fraction), global_position.x)
+		var landed: bool = (_player as Player).take_damage(damage, global_position.x)
 		if landed:
 			for ailment in AILMENTS:
 				if species.has(ailment):

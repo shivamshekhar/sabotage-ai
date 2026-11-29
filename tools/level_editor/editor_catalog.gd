@@ -199,6 +199,8 @@ func texture(entry: Dictionary) -> Texture2D:
 	if sd.has("character"):
 		var c: Array = sd["character"]
 		return SpriteLibrary.character_pose(str(c[0]), str(c[1]))
+	if sd.has("drone"):
+		return AssetPaths.drone(str(sd["drone"]), "icon")
 	return null
 
 

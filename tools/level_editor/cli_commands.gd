@@ -39,7 +39,7 @@ Edit a level
   set-tile <file> <col> <row> <tile>             one tile: a tile number (12), key (ground, decor_lamp_pole_green) or built-in map character (#)
   fill <file> <col0> <row0> <col1> <row1> <tile> a rectangle of tiles ('0' / '.' erases)
   place <file> <type> <col> <row> [--name TEXT] [--prop key=value ...] [--id DIGIT --height N]
-                                                 put an object: ai_bro, checkpoint, exit, player_spawn, lock_terminal, laser_gate
+                                                 put an object: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, laser_gate
                                                  (laser_gate needs --id 1-9 and --height: it grows upward from <row>), tank_settings
   remove <file> <col> <row>                      erase the tile and forget the object there
   set <file> player|terrain|meta key=value ...   player values, terrain values (gravity_scale ...), title/id/next
@@ -288,7 +288,7 @@ static func _counts(rows: Array[String]) -> Dictionary:
 				gates[ch] = true
 		for ch in "AFNW":
 			n["pit_cells"] += line.count(ch)
-		n["spike_cells"] += line.count("^") + line.count("v")
+		n["spike_cells"] += line.count("^") + line.count("v") + line.count("Z")
 		n["ladder_cells"] += line.count("H")
 		n["ledge_cells"] += line.count("=")
 	n["lasers"] = gates.size()
@@ -627,7 +627,7 @@ static func _place_cmd(data: Dictionary, pos: Array, flags: Dictionary) -> Dicti
 	var r := int(pos[3])
 	var entry := _entry("objects", "type", kind)
 	if entry.is_empty():
-		return {"ok": false, "error": "Unknown object type '%s'. Types: ai_bro, checkpoint, exit, player_spawn, lock_terminal, laser_gate, tank_settings." % kind}
+		return {"ok": false, "error": "Unknown object type '%s'. Types: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, laser_gate, tank_settings." % kind}
 	var objects: Dictionary = data["objects"]
 	if kind == "laser_gate":
 		var id := _flag(flags, "id")

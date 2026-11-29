@@ -6,6 +6,7 @@ const PLAYER := &"player"
 const ENEMIES := &"enemies"            # everything a thrown object, a missile or a laser can hurt: it has hurtbox() and take_hit()
 const PITS := &"pits"
 const PROJECTILES := &"projectiles"    # thrown objects in flight
+const PLAYER_SHOTS := &"player_shots"  # every light attack of the player: it has position_after(), so that an enemy can dodge it
 const LANDED_PROJECTILES := &"landed_projectiles"
 const BOSS_BULLETS := &"boss_bullets"
 const POWERUP_BOXES := &"powerup_boxes"

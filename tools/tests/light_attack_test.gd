@@ -128,6 +128,7 @@ func _main() -> void:
 	await _wait(3)
 	var shot := await _shoot_with(&"shinobi_vest")
 	_check("a shinobi vest throws a shuriken", shot is Projectile and (shot as Projectile).object_name == "shuriken")
+	_check("which whirls much faster than other thrown things", shot is Projectile and (shot as Projectile).spin_speed() >= Projectile.SPIN_SPEED * 3.0)
 	await _wait(30)
 	player.energy.set_level(1.0)
 	var level_before := player.energy.level

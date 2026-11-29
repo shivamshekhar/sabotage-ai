@@ -32,11 +32,15 @@ const INHERIT_VELOCITY := 0.5
 # 0 = it keeps its orientation. Purely visual.
 const SPIN_SPEED := 7.0
 
+# FAST_SPINNERS: the objects that spin faster than the rest, and how fast (radians per second): a thrown star whirls. Keep it under about 40: at 60 pictures a second a
+# four-pointed star turning faster would seem to stand still or run backwards.
+const FAST_SPINNERS := {"shuriken": 28.0}
+
 # SPRITE_SCALE: drawn size = the 32px art * SPRITE_SCALE. Kept small so a throw is readable but
 # not a screen-filling slab; pixel art stays crisp (nearest-neighbour filtering).
 const SPRITE_SCALE := 1.25
 
-# DAMAGE: the hit points one thrown object takes off an enemy (a Bro has Player.MAX_HEALTH * AIBro.HEALTH_FRACTION = 20, so two throws beat one).
+# DAMAGE: the hit points one thrown object takes off an enemy (a Bro has AIBro.HEALTH = 20, so two throws beat one).
 # Higher: enemies die in fewer hits.
 const DAMAGE := 10
 
@@ -93,6 +97,7 @@ static func launch(parent: Node, name: String, from: Vector2, facing: int, throw
 func _ready() -> void:
 	z_index = 3
 	add_to_group(Groups.PROJECTILES)
+	add_to_group(Groups.PLAYER_SHOTS)
 	_sprite = Sprite2D.new()
 	_sprite.texture = SpriteLibrary.projectile(object_name)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -138,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	velocity.y += GRAVITY * LevelData.gravity_scale * delta
-	_sprite.rotation += SPIN_SPEED * _spin_dir * delta
+	_sprite.rotation += spin_speed() * _spin_dir * delta
 
 
 ## Come to rest on the surface point `at`, stay visible for REST_TIME, then blink for BLINK_TIME and disappear.
@@ -158,6 +163,18 @@ func _land(at: Vector2) -> void:
 	tw.tween_property(_sprite, "modulate:a", 1.0, BLINK_PERIOD / 2.0)
 	await tw.finished
 	queue_free()
+
+
+## How fast this object turns in flight, in radians per second (see SPIN_SPEED and FAST_SPINNERS).
+func spin_speed() -> float:
+	return FAST_SPINNERS.get(object_name, SPIN_SPEED)
+
+
+## Where it will be `seconds` from now if it hits nothing; Vector2.INF once it can no longer hurt (it has landed, or is gone).
+func position_after(seconds: float) -> Vector2:
+	if _done or _landed:
+		return Vector2.INF
+	return global_position + velocity * seconds + Vector2(0.0, 0.5 * GRAVITY * LevelData.gravity_scale * seconds * seconds)
 
 
 ## True if the point is inside the liquid of a deadly pit.

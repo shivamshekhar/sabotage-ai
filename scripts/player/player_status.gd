@@ -96,10 +96,10 @@ func energy_recovery_scale() -> float:
 	return BLEED_ENERGY_RECOVERY if bleed.active() else 1.0
 
 
-## Start poisoning, burning, bleeding or irradiating the player (`effect` is one of this class's DamageOverTime) for `ticks` ticks of `fraction`
-## of their maximum health.
-func apply(effect: DamageOverTime, ticks: int, fraction: float) -> void:
-	effect.apply(ticks, float(_player.max_health) * fraction)
+## Start poisoning, burning, bleeding or irradiating the player (`effect` is one of this class's DamageOverTime) for `ticks` ticks of `points`
+## health.
+func apply(effect: DamageOverTime, ticks: int, points: float) -> void:
+	effect.apply(ticks, points)
 	update_look()
 
 

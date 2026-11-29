@@ -323,7 +323,7 @@ TILE_CATEGORIES = {
     "block": "structure", "ladder": "structure", "scaffold": "structure",
     "pipe": "structure", "rail": "structure", "glass": "structure",
     "monitor": "equipment", "panel": "equipment", "gear": "equipment", "canister": "equipment",
-    "spikes": "hazards", "hazard": "hazards", "barrier": "hazards",
+    "spikes": "hazards", "buzzsaw": "hazards", "hazard": "hazards", "barrier": "hazards",
     "siren": "lights", "lamp": "lights",
     "arrow": "signage", "sign": "signage",
 }

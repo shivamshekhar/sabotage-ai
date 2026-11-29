@@ -35,7 +35,7 @@ func _wait(frames: int) -> void:
 func _target(main: Node, x: float) -> AIBro:
 	var bro := AIBro.new()
 	bro.configure({"sight_range": 1.0, "lose_range": 1.0, "sight_height": 1.0, "patrol_radius": 1.0}, "DUMMY")
-	bro.health_fraction = 10.0
+	bro.base_health = 1000
 	bro.position = Vector2(x, TestArena.FLOOR_Y)
 	main.add_child(bro)
 	return bro

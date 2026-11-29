@@ -333,6 +333,10 @@ func _build_tiles() -> void:
 					add_child(SpikeTrap.new(c, r, true))
 				"v":
 					add_child(SpikeTrap.new(c, r, false))
+				"Z":
+					var saw := Buzzsaw.new(c, r)
+					add_child(saw)
+					sleeper.watch(saw.blade, Rect2(c * T, r * T, T, T))
 				"k": _decor(_run_name("panel_controls", "k", c, r, false), c, r)
 				"w": _decor(_run_name("panel_dark", "w", c, r, false), c, r)
 				"r": _place(_run_name("rail_thin", "r", c, r, false), c, r, -4)
@@ -353,7 +357,9 @@ func _build_tiles() -> void:
 				"K": _build_checkpoint(c, r)
 				"B": _spawn_bro(c, r)
 				_:
-					if MACHINES.has(_map[r][c]):
+					if DroneSkin.CHARS.has(_map[r][c]):
+						_spawn_drone(c, r)
+					elif MACHINES.has(_map[r][c]):
 						_build_machine(MACHINES[_map[r][c]], c, r)
 					elif TileRegistry.is_generic(_kinds[r][c]):
 						_build_generic(TileRegistry.kind_for_char(_kinds[r][c]), c, r)
@@ -552,6 +558,17 @@ func _spawn_bro(c: int, r: int) -> void:
 		bro.configure(entry.get("props", {}), str(entry.get("name", "")))
 	bro.position = Vector2((c + 0.5) * T, (r + 1) * T)
 	add_child(bro)
+
+
+## A searcher drone hovering in the middle of the tile of its marker (the letter says which skin, see DroneSkin.CHARS).
+func _spawn_drone(c: int, r: int) -> void:
+	var drone := Drone.new()
+	drone.skin_id = DroneSkin.CHARS[_map[r][c]]
+	if not _data.is_empty():
+		var entry := LevelFile.object_at(_data, c, r)   # values and a name set in the level editor
+		drone.configure(entry.get("props", {}), str(entry.get("name", "")))
+	drone.position = Vector2((c + 0.5) * T, (r + 0.5) * T)
+	add_child(drone)
 
 
 ## Deadly pits: every connected block of one liquid character (see SpriteLibrary.PIT_KINDS: A toxic waste,

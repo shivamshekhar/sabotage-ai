@@ -92,13 +92,13 @@ Catalog section `objects` lists each object type, the marker character it writes
 (key, label, type, default, range). Types the editor must support in the inspector: `float`, `int`, `string`, `choice`
 (`options` list), `bool`. Only changed values are stored under `props`.
 
-- `ai_bro` (`B`): health_fraction, contact_damage_fraction, patrol_speed, chase_speed, jump_velocity, patrol_radius,
+- `ai_bro` (`B`): health (hit points), damage (health points per hit), patrol_speed, chase_speed, jump_velocity, patrol_radius,
   sight_range, sight_height, lose_range, hit_range, hit_cooldown.
 - `checkpoint` (`K`), `exit` (`E`), `player_spawn` (`P`): a name only.
 - `lock_terminal` (`L`): `laser` (`auto` = the nearest gate, or `1`-`9`) and `minigame` (`random`, a minigame `id` from the
   level's `minigames` list, or a built-in kind name such as `dont_press`).
 - `tank_settings` ("Pit creature settings": a marker-less object keyed on the top-left tile of any deadly pit): fish_count (the number of
-  creatures, `0` = automatic), bite_fraction (their hit damage), respawn_time.
+  creatures, `0` = automatic), bite_damage (health points per hit), respawn_time.
 
 ## Player and terrain values
 

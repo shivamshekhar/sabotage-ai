@@ -53,9 +53,9 @@ func _main() -> void:
 	await _wait(2)
 
 	# ---- numbers
-	_check("a Bro has 20% of the player's health", AIBro.starting_health() == roundi(Player.MAX_HEALTH * 0.2), str(AIBro.starting_health()))
-	_check("a Bro's hit takes 10% of the player's health", AIBro.contact_damage() == roundi(Player.MAX_HEALTH * 0.1), str(AIBro.contact_damage()))
-	_check("spikes take 20% of the player's health", Player.hazard_damage() == roundi(Player.MAX_HEALTH * 0.2), str(Player.hazard_damage()))
+	_check("a Bro has 20 hit points", AIBro.starting_health() == 20, str(AIBro.starting_health()))
+	_check("a Bro's hit takes 10 health points", AIBro.contact_damage() == 10, str(AIBro.contact_damage()))
+	_check("spikes take 20 health points", Player.hazard_damage() == 20, str(Player.hazard_damage()))
 	_check("a thrown object does 10 damage, the laser 20 and a missile 80", Projectile.DAMAGE == 10 and Mech.LASER_DAMAGE == 20 and Mech.MISSILE_DAMAGE == 80)
 
 	# ---- patrol
@@ -87,7 +87,7 @@ func _main() -> void:
 	var damage_log: Array[int] = []
 	player.health_changed.connect(func(current: int, _m: int) -> void: damage_log.append(current))
 	await _wait(150)
-	_check("it reached the player and hit them for 10%", damage_log.size() > 0 and damage_log[0] == Player.MAX_HEALTH - AIBro.contact_damage(), str(damage_log))
+	_check("it reached the player and hit them for 10 points", damage_log.size() > 0 and damage_log[0] == Player.MAX_HEALTH - AIBro.contact_damage(), str(damage_log))
 
 	# ---- a player who jumps over it is out of its reach (it strikes at the level of its legs and body)
 	var beside := bro.global_position + Vector2(AIBro.HIT_RANGE * 0.5, 0.0)
@@ -153,7 +153,7 @@ func _main() -> void:
 		var d1 := ys[8] - 2.0 * ys[7] + ys[6]
 		var d2 := ys[11] - 2.0 * ys[10] + ys[9]
 		_check("constant vertical acceleration (ballistic)", absf(d1 - d2) < 0.5 and d1 > 0.0, "%.2f vs %.2f" % [d1, d2])
-	_check("the hit took 50% of the Bro's health", target.health == target.max_health - roundi(target.max_health * 0.5), str(target.health))
+	_check("the hit took a thrown object's damage off the Bro", target.health == target.max_health - Projectile.DAMAGE, str(target.health))
 	await _wait(25)   # cooldown
 	_check("the throwing pose ends", player._pose_state(0.0) != &"throw_release" and player._pose_state(0.0) != &"throw_windup")
 	player.attack_light()

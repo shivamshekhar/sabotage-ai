@@ -14,11 +14,13 @@ const DOOR_OPEN := &"door/open.ogg"             # a door slides open
 const DOOR_CLOSE := &"door/close.ogg"           # a door slides shut
 const MECH_BOOSTER := &"mech/booster.wav"       # the mech's rocket booster (a loop, see SfxLoop)
 const MISSILE_LAUNCH := &"weapons/missile_launch.ogg"          # a missile leaves the turret
+const DRONE_ALERT := &"drone/alert.wav"                       # a searcher drone has spotted someone
+const DRONE_LASER := &"drone/laser.wav"                       # a searcher drone fires
 
 
 
 # ALL: every sound above, so they can be read in advance (warm_up_jobs()).
-const ALL: Array[StringName] = [CLICK, CONFIRM, DOOR_OPEN, DOOR_CLOSE, MECH_BOOSTER, MISSILE_LAUNCH]
+const ALL: Array[StringName] = [CLICK, CONFIRM, DOOR_OPEN, DOOR_CLOSE, MECH_BOOSTER, MISSILE_LAUNCH, DRONE_ALERT, DRONE_LASER]
 
 static var _streams := {}       # name -> its stream, kept: a stream that nothing holds would be read from the file again at the next play
 

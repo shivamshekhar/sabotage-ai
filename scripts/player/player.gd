@@ -91,16 +91,15 @@ const BODY_SIZE := Vector2(60, 128)
 
 # MAX_HEALTH: health at spawn and after dying, and the "full" mark of the health bar
 # (bar fill = health / MAX_HEALTH).
-#     hits you can take = 1 / HAZARD_DAMAGE_FRACTION, rounded up
+#     hits you can take = MAX_HEALTH / HAZARD_DAMAGE, rounded up
 # Higher: a sturdier player. Lower: a more fragile one.
 const MAX_HEALTH := 100
 
-# HAZARD_DAMAGE_FRACTION: share of MAX_HEALTH lost per hit from a hazard such as spikes
+# HAZARD_DAMAGE: the hit points a hazard such as spikes takes per hit
 # (see hazard_damage() and take_damage()). Standing in a hazard hurts you again every
 # INVULN_TIME seconds.
-#     damage per hit = round(MAX_HEALTH * HAZARD_DAMAGE_FRACTION)
 # Higher: deadlier hazards. Lower: more forgiving ones.
-const HAZARD_DAMAGE_FRACTION := 0.2
+const HAZARD_DAMAGE := 20
 
 # MAX_NAME_LENGTH: the most characters of the player's name that are kept and shown above the health
 # bar. Longer names are cut off, so a name can never be wider than the sprite (HealthBar.TITLE_FONT_SIZE
@@ -225,7 +224,7 @@ var gravity_px := GRAVITY
 var climb_px := CLIMB_SPEED
 var max_health := MAX_HEALTH
 var invuln_seconds := INVULN_TIME
-var hazard_fraction := HAZARD_DAMAGE_FRACTION
+var hazard_points := HAZARD_DAMAGE
 var throw_cooldown := THROW_COOLDOWN
 var knock_x := KNOCKBACK_X
 var knock_up := KNOCKBACK_UP
@@ -491,12 +490,12 @@ func _mech_takes_damage(amount: int, source_x: float) -> bool:
 	return true
 
 
-## Poisoned (by the toxic puffer fish): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `fraction` of the maximum
+## Poisoned (by the toxic puffer fish): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `points`
 ## health, without being knocked back or made invulnerable. Poison never kills: it stops at 1 health point (the puffer's bite
 ## does the killing, a pit or a fall does the rest). Another poisoning restarts the count. The player is tinted green meanwhile.
-func apply_poison(ticks: int, fraction: float) -> void:
+func apply_poison(ticks: int, points: float) -> void:
 	if not _immune_to_status():
-		_status.apply(_status.poison, ticks, fraction)
+		_status.apply(_status.poison, ticks, points)
 
 
 ## True while a poisoning is still hurting.
@@ -504,13 +503,13 @@ func is_poisoned() -> bool:
 	return _status.is_poisoned()
 
 
-## Set on fire (by a lava ball): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `fraction` of the maximum health,
+## Set on fire (by a lava ball): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `points` health,
 ## without being knocked back or made invulnerable, and for as long as it lasts thrown objects only go PlayerStatus.BURN_THROW_RANGE of their
 ## usual distance. Like poison it never kills, and a new burning restarts the count. A burning player is tinted orange and has
-## flames. (A lava ball sets 1% per tick for 16 ticks: a quarter of the poison's rate for four times as long.)
-func apply_burn(ticks: int, fraction: float) -> void:
+## flames. (A lava ball sets 1 point per tick for 16 ticks: a quarter of the poison's rate for four times as long.)
+func apply_burn(ticks: int, points: float) -> void:
 	if not _immune_to_status():
-		_status.apply(_status.burn, ticks, fraction)
+		_status.apply(_status.burn, ticks, points)
 
 
 ## True while a burning is still hurting.
@@ -518,11 +517,11 @@ func is_burning() -> bool:
 	return _status.is_burning()
 
 
-## Bleeding (from a piranha bite): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `fraction` of the maximum health
+## Bleeding (from a piranha bite): for the next `ticks` times, DamageOverTime.TICK_TIME seconds apart, lose `points` health
 ## (like burning, never below 1 point), and the energy bar refills at half speed meanwhile. The player flashes red and drips blood.
-func apply_bleed(ticks: int, fraction: float) -> void:
+func apply_bleed(ticks: int, points: float) -> void:
 	if not _immune_to_status():
-		_status.apply(_status.bleed, ticks, fraction)
+		_status.apply(_status.bleed, ticks, points)
 
 
 ## True while a bleeding is still hurting.
@@ -532,9 +531,9 @@ func is_bleeding() -> bool:
 
 ## Radiation sickness (from an eel's touch): a slow loss of health (a third of a burn's rate, for twice as long) and, for as long as it lasts, every hit from
 ## an enemy does PlayerStatus.RADIATION_DAMAGE_TAKEN times its damage. The player has a radioactive glow.
-func apply_radiation(ticks: int, fraction: float) -> void:
+func apply_radiation(ticks: int, points: float) -> void:
 	if not _immune_to_status():
-		_status.apply(_status.radiation, ticks, fraction)
+		_status.apply(_status.radiation, ticks, points)
 
 
 ## True while radiation sickness lasts.
@@ -627,7 +626,7 @@ func apply_tuning(player_values: Dictionary, terrain_values: Dictionary = {}) ->
 	max_health = int(player_values.get("max_health", max_health))
 	health = max_health
 	invuln_seconds = float(player_values.get("invuln_time", invuln_seconds))
-	hazard_fraction = float(player_values.get("hazard_damage_fraction", hazard_fraction))
+	hazard_points = int(player_values.get("hazard_damage", hazard_points))
 	throw_cooldown = float(player_values.get("throw_cooldown", throw_cooldown))
 	knock_x = float(player_values.get("knockback_x", knock_x))
 	knock_up = float(player_values.get("knockback_up", knock_up))
@@ -638,9 +637,9 @@ func apply_tuning(player_values: Dictionary, terrain_values: Dictionary = {}) ->
 		health_changed.emit(health, max_health)
 
 
-## Damage dealt to the player by one hazard hit (spikes): a share of MAX_HEALTH, see HAZARD_DAMAGE_FRACTION.
+## Damage dealt to the player by one hazard hit (spikes), see HAZARD_DAMAGE.
 static func hazard_damage() -> int:
-	return roundi(MAX_HEALTH * HAZARD_DAMAGE_FRACTION)
+	return HAZARD_DAMAGE
 
 
 ## Fell into a deadly pit (see PitHazard): all health is lost and the player dies.
@@ -747,7 +746,7 @@ func _physics_process(delta: float) -> void:
 		attack_heavy()
 
 	if hazard_count > 0 and mech == null:      # (the mech walks over spikes unharmed)
-		take_damage(roundi(max_health * hazard_fraction), NAN, false)  # ignored while invulnerable (spikes are not an enemy: no extra for radiation)
+		take_damage(hazard_points, NAN, false)  # ignored while invulnerable (spikes are not an enemy: no extra for radiation)
 
 	# Up/down grabs a ladder when one is in reach: standing at its bottom, standing on its
 	# top deck (down only), or catching it mid-jump. Otherwise up falls through to a jump.

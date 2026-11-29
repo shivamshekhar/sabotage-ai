@@ -2,7 +2,7 @@ class_name SpikeTrap
 extends Node2D
 ## Ordinary spikes (map characters ^ on the floor and v hanging from a ceiling). They HURT: standing
 ## in them costs Player.hazard_damage() health every Player.INVULN_TIME seconds, they never kill outright,
-## and enemies are immune to them. Deadly pits are a different thing: see PitHazard.
+## and enemies are immune to them. Deadly pits are a different thing: see PitHazard. The Buzzsaw is a kind of these with a look of its own.
 
 # TILE: tile size in pixels; must match Level.T.
 const TILE := 70
@@ -27,11 +27,8 @@ func _init(column: int = 0, row: int = 0, on_floor: bool = true) -> void:
 func _ready() -> void:
 	position = Vector2(_column * TILE, _row * TILE)
 	z_index = 1
-	var sprite := Sprite2D.new()
-	sprite.texture = SpriteLibrary.tile("spikes_up" if _on_floor else "spikes_down")
-	sprite.centered = false
-	add_child(sprite)
-	var box := FLOOR_BOX if _on_floor else CEILING_BOX
+	_build_look()
+	var box := _local_box()
 	var area := Area2D.new()
 	area.position = box.get_center()
 	var shape := CollisionShape2D.new()
@@ -49,7 +46,20 @@ func _ready() -> void:
 			body.hazard_count -= 1)
 
 
+## What is seen of it.
+func _build_look() -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = SpriteLibrary.tile("spikes_up" if _on_floor else "spikes_down")
+	sprite.centered = false
+	add_child(sprite)
+
+
+## The part of the tile, from its top-left, that hurts.
+func _local_box() -> Rect2:
+	return FLOOR_BOX if _on_floor else CEILING_BOX
+
+
 ## The world-space rectangle that hurts (used by the level solver and tests).
 func hurt_rect() -> Rect2:
-	var box := FLOOR_BOX if _on_floor else CEILING_BOX
+	var box := _local_box()
 	return Rect2(position + box.position, box.size)

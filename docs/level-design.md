@@ -38,14 +38,16 @@ The file format is described in [tools/level_editor/FORMAT.md](../tools/level_ed
 The game starts on `level_01_01`; finishing a level loads the one named in its `meta.next`, and after
 the last one it starts again.
 
-| Id            | Title             | Theme                                                                                                 |
-| ------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `level_01_01` | SERVER HALL       | toxic waste, a first Bro, a ladder climb, a first laser gate                                          |
-| `level_01_02` | COOLING PLANT     | robotic-piranha tanks, a ledge climb, a gallery of ledges                                             |
-| `level_01_03` | THE FOUNDRY       | lava, a stepped pyramid, stepping stones, a gauntlet                                                  |
-| `level_01_04` | REACTOR CORE      | nuclear waste, a tall ladder, two laser gates                                                         |
-| `level_01_05` | BOSS: RAM SALTMAN | the boss fight (RAM Saltman), 1-5                                                                     |
-| `test`        | TEST LEVEL        | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it |
+| Id            | Title             | Theme                                                                                                                                            |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `level_01_01` | SERVER HALL       | 315 columns, toxic waste, the gentlest: crate stairs, a low duct, a catwalk over a toxic channel, stepping pillars, spike beds, the server alley |
+| `level_01_02` | COOLING PLANT     | 363 columns, robotic-piranha tanks: a drain, sluice walls, icicle vaults, the pump tower, twin decks, the pump yard; the power-up box            |
+| `level_01_03` | THE FOUNDRY       | 375 columns, lava: the great ziggurat, a lava hop, the furnace trench, the crucible ledges, the press hall                                       |
+| `level_01_04` | REACTOR CORE      | 378 columns, nuclear waste, the hardest: control rods, the reactor climb, the containment corridor, a ledge zigzag, the barracks, the vault      |
+| `level_01_05` | BOSS: RAM SALTMAN | the boss fight (RAM Saltman), 1-5                                                                                                                |
+| `test`        | TEST LEVEL        | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it                                            |
+
+Levels 1-1 to 1-4 each have **three laser gates a quarter of the way apart**, from start to exit, with a green checkpoint beacon halfway between each; unlocking a gate's computer is also a checkpoint. Keep them even when you change a level.
 
 Pick one with `LEVEL=<id>` (for example `LEVEL=level_01_03 godot --path .`). `tools/level_cli.sh list` shows them all.
 
@@ -88,11 +90,12 @@ level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools
 
 ## Hazards, enemies, checkpoints
 
-- **Spikes** (`^` floor, `v` ceiling) hurt for 20% of health. **Deadly pits** (`A` toxic waste, `F` lava, `N` nuclear waste,
+- **Spikes** (`^` floor, `v` ceiling) and **buzzsaws** (`Z`, in the floor) hurt for 20 health points. **Deadly pits** (`A` toxic waste, `F` lava, `N` nuclear waste,
   `W` piranha tank) kill, and each has creatures that leap out of it (puffer fish and poison gas in the toxic waste, lava balls in the
   lava, glowing eels in the glowing nuclear waste, robot piranhas in the tank; see [gameplay.md](gameplay.md)). Falling further than the
   fall-death height also kills.
 - **AI Bros** (`B`) need flat ground to pace on; the builder and the validator report a Bro without room.
+- **Searcher drones** (`D` saucer, `Q` quadcopter, `U` orb sentry, `Y` hunter wing) hover in the middle of their tile: put them in open air, about three or four tiles above where the player walks, so that their light reaches the floor (it reaches 300 px) and there is room for their beat (160 px either side).
 - **Checkpoints** (`K`) set where you respawn.
 
 ## Laser force fields and computers

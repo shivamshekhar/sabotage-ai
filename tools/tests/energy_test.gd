@@ -68,15 +68,15 @@ func _main() -> void:
 	_check("and then it can be used again", not e.is_dry() and e.drain(0.01))
 
 	# ---- the ailments' numbers
-	var burn := _lifetime_total(16, 0.01 * Player.MAX_HEALTH)
-	var radiation := _lifetime_total(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_FRACTION * Player.MAX_HEALTH)
+	var burn := _lifetime_total(16, 1.0)
+	var radiation := _lifetime_total(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_DAMAGE)
 	_check("a burn takes 16 points in 11.2 s", burn[0] == 16 and is_equal_approx(burn[1], 16 * DamageOverTime.TICK_TIME), str(burn))
 	_check("radiation lasts twice as long as a burn (22.4 s)", is_equal_approx(radiation[1], 2.0 * burn[1]), str(radiation))
 	_check("and hurts at a third of its rate: 10 points over its whole life, against a burn's 16 in half the time", radiation[0] == 10 and burn[0] == 16 and absf((float(radiation[0]) / radiation[1]) / (float(burn[0]) / burn[1]) - 1.0 / 3.0) < 0.07, str(radiation))
 	var bleed_species: Array = PitCreature.SPECIES["piranha"]["bleed"]
 	var burn_species: Array = PitCreature.SPECIES["lava_ball"]["burn"]
 	_check("a piranha's bite makes the player bleed at the rate and for the time of a burn", bleed_species == burn_species, str(bleed_species))
-	_check("an eel's touch gives radiation sickness, and nothing else does", PitCreature.SPECIES["eel"]["radiation"] == [PitCreature.RADIATION_TICKS, PitCreature.RADIATION_FRACTION] and not PitCreature.SPECIES["puffer"].has("radiation") and not PitCreature.SPECIES["piranha"].has("radiation") and not PitCreature.SPECIES["eel"].has("bleed"))
+	_check("an eel's touch gives radiation sickness, and nothing else does", PitCreature.SPECIES["eel"]["radiation"] == [PitCreature.RADIATION_TICKS, PitCreature.RADIATION_DAMAGE] and not PitCreature.SPECIES["puffer"].has("radiation") and not PitCreature.SPECIES["piranha"].has("radiation") and not PitCreature.SPECIES["eel"].has("bleed"))
 
 	# ---- the player's energy bar
 	TestArena.use()
@@ -120,7 +120,7 @@ func _main() -> void:
 
 	# ---- bleeding
 	player.energy.set_level(0.5)
-	player.apply_bleed(16, 0.01)
+	player.apply_bleed(16, 1.0)
 	_check("a bite makes the player bleed", player.is_bleeding() and not player.is_burning())
 	var greens: Array[float] = []
 	var health_before := player.health
@@ -140,7 +140,7 @@ func _main() -> void:
 	# ---- radiation sickness
 	player.health = player.max_health
 	player._invuln_timer = 0.0
-	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_FRACTION)
+	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_DAMAGE)
 	_check("an eel's touch gives radiation sickness", player.is_radiated())
 	_check("the player glows radioactive", player._status.halo != null and player._status.halo.visible and player._status.halo.material != null)
 	player.global_position = Vector2(CLEAR_X, TestArena.FLOOR_Y)
@@ -163,7 +163,7 @@ func _main() -> void:
 	player.health = player.max_health
 	player._status.radiation.clear()
 	player._invuln_timer = 0.0
-	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_FRACTION)
+	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_DAMAGE)
 	await _wait(int(DamageOverTime.TICK_TIME * FRAMES_PER_SECOND * 3.0) + 12)
 	_check("it takes 1 point in the first 3 ticks (a third of a point each)", player.health == player.max_health - 1, str(player.max_health - player.health))
 	player._clear_status()
@@ -176,8 +176,8 @@ func _main() -> void:
 	# ---- in the mech: no ailments, and nothing the mech fires is stopped by the mech
 	player.board_mech()
 	await _wait(5)
-	player.apply_bleed(16, 0.01)
-	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_FRACTION)
+	player.apply_bleed(16, 1.0)
+	player.apply_radiation(PitCreature.RADIATION_TICKS, PitCreature.RADIATION_DAMAGE)
 	_check("the mech's hull keeps both out", not player.is_bleeding() and not player.is_radiated())
 	await _wait(60)
 	var above := player.global_position + Vector2(0.0, -300.0)

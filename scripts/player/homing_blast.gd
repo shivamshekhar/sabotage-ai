@@ -73,6 +73,7 @@ static func pictures() -> Array[Texture2D]:
 
 func _ready() -> void:
 	z_index = 3
+	add_to_group(Groups.PLAYER_SHOTS)
 	pictures()
 	_sprite = Sprites.glow(_fly[0], SPRITE_SCALE, 0, false)
 	_sprite.offset = Vector2(-HEAD_X, -FLY_SIZE.y / 2.0)         # (so the node's position is the middle of the ball)
@@ -107,6 +108,13 @@ func _physics_process(delta: float) -> void:
 	_sprite.rotation = _heading
 	_sprite.scale = _shape()
 	_sprite.texture = _fly[int(_age * FLY_FPS) % FLY_FRAMES]
+
+
+## Where it will be `seconds` from now if it flies on as it is; Vector2.INF once it has ended.
+func position_after(seconds: float) -> Vector2:
+	if _ended:
+		return Vector2.INF
+	return global_position + Vector2.from_angle(_heading) * _speed * seconds
 
 
 ## How the picture is scaled now: the closer to full speed, the more it is stretched along its flight and squeezed across it (a drop).

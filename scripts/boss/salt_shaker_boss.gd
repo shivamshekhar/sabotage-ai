@@ -71,8 +71,8 @@ const ENRAGED_SPRAY_INTERVAL := Vector2(0.05, 0.08)
 const SPRAY_SPEED := Vector2(240.0, 430.0)
 const SPRAY_SPREAD := 34.0
 
-# CONTACT_DAMAGE_FRACTION: share of the player's maximum health lost by touching the boss's body.
-const CONTACT_DAMAGE_FRACTION := 0.1
+# CONTACT_DAMAGE: the hit points lost by touching the boss's body.
+const CONTACT_DAMAGE := 10
 
 # BODY_FRACTION: how much of the picture's width and height counts as the boss's body (for being hit and for touching it).
 const BODY_FRACTION := Vector2(0.78, 0.9)
@@ -373,7 +373,7 @@ func _touch_player(delta: float) -> void:
 	var box := Rect2(player.global_position + Vector2(-Player.BODY_SIZE.x / 2.0, -Player.BODY_SIZE.y), Player.BODY_SIZE)
 	if box.intersects(body_rect().grow_individual(0.0, 0.0, 0.0, -14.0)):      # (a little less at the bottom, so standing under him is safe)
 		_contact_timer = 0.8
-		player.take_damage(roundi(player.max_health * CONTACT_DAMAGE_FRACTION), global_position.x)
+		player.take_damage(CONTACT_DAMAGE, global_position.x)
 
 
 # ---------- defeat ----------

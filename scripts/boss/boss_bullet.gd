@@ -23,8 +23,8 @@ const SPIN_SPEED := 9.0
 # LIFETIME: seconds before a piece that hit nothing disappears.
 const LIFETIME := 6.0
 
-# DAMAGE_FRACTION: share of the player's maximum health one hit takes.
-const DAMAGE_FRACTION := 0.12
+# DAMAGE: the hit points one hit takes.
+const DAMAGE := 12
 
 var kind := "ram_stick"
 var velocity := Vector2.ZERO
@@ -89,7 +89,7 @@ func _hit_player() -> void:
 		var player := p as Player
 		var body := Rect2(player.global_position + Vector2(-Player.BODY_SIZE.x / 2.0, -Player.BODY_SIZE.y), Player.BODY_SIZE)
 		if body.grow(radius).has_point(global_position):
-			if player.take_damage(roundi(player.max_health * DAMAGE_FRACTION), global_position.x):
+			if player.take_damage(DAMAGE, global_position.x):
 				_shatter(global_position, -velocity.normalized())
 			return
 

@@ -82,7 +82,7 @@ var _settings := {}
 
 
 ## `liquid` is the world rectangle of liquid cells (its top row is the surface).
-## `settings` are optional values from a level file for the pit's creatures: fish_count (0 = automatic), bite_fraction, respawn_time.
+## `settings` are optional values from a level file for the pit's creatures: fish_count (0 = automatic), bite_damage, respawn_time.
 func _init(liquid_kind: String = "toxic_waste", liquid: Rect2 = Rect2(), settings: Dictionary = {}) -> void:
 	kind = liquid_kind
 	_rect = liquid
@@ -305,7 +305,7 @@ func _build_creatures() -> void:
 			creature = Piranha.new(_surface_y, spot, x0, x1)
 		else:
 			creature = PitCreature.new(_surface_y, spot, x0, x1, species)
-		creature.bite_fraction = float(_settings.get("bite_fraction", creature.bite_fraction))
+		creature.damage = int(_settings.get("bite_damage", creature.damage))
 		creature.respawn_time = float(_settings.get("respawn_time", creature.respawn_time))
 		creature.first_delay = creature.lurk_time() * float(i + 1) / count   # the first appearances are spread out along the pit
 		_fx.add_child(creature)

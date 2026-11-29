@@ -53,6 +53,8 @@ func _init(map: Array[String]) -> void:
 			if ch == "=" or (ch == "H" and (r == 0 or rows[r - 1][c] != "H")):
 				_oneway_grid[i] = 1
 			match ch:
+				"Z":
+					_hazard_grid[i] = 1          # a buzzsaw hurts like floor spikes
 				"P":
 					spawn = Vector2i(int((c + 0.5) * T), (r + 1) * T)
 				"E":

@@ -12,15 +12,13 @@ extends CharacterBody2D
 
 signal defeated
 
-# HEALTH_FRACTION: the Bro's maximum health as a share of the player's (Player.MAX_HEALTH).
-#     max health = round(Player.MAX_HEALTH * HEALTH_FRACTION)
+# HEALTH: a Bro's health, in hit points.
 # Higher: tougher Bros (more thrown objects to beat one). Lower: they fold quickly.
-const HEALTH_FRACTION := 0.2
+const HEALTH := 20
 
-# CONTACT_DAMAGE_FRACTION: share of the player's maximum health taken by one hit from a Bro.
-#     damage = round(Player.MAX_HEALTH * CONTACT_DAMAGE_FRACTION)
+# CONTACT_DAMAGE: the hit points one hit from a Bro takes.
 # Higher: Bros hurt more. The player is also invulnerable for Player.INVULN_TIME after any hit.
-const CONTACT_DAMAGE_FRACTION := 0.1
+const CONTACT_DAMAGE := 10
 
 # PATROL_SPEED / CHASE_SPEED: walking speed while pacing and while chasing, in pixels per second.
 # Keep CHASE_SPEED below the player's Player.SPEED so the player can outrun a Bro.
@@ -125,8 +123,8 @@ var max_health := 0
 var health := 0
 
 # The values below start as the constants above and may be changed for one Bro by a level file (see configure()).
-var health_fraction := HEALTH_FRACTION
-var contact_fraction := CONTACT_DAMAGE_FRACTION
+var base_health := HEALTH
+var damage := CONTACT_DAMAGE
 var patrol_speed := PATROL_SPEED
 var chase_speed := CHASE_SPEED
 var jump_speed := JUMP_VELOCITY
@@ -162,14 +160,14 @@ var _standoff := 0.5          # this Bro's own stopping distance, as a fraction 
 var _separation := 0.0        # -1 to 1: which way, and how strongly, close neighbours push this Bro
 
 
-## Contact damage in health points (see CONTACT_DAMAGE_FRACTION).
+## Contact damage in health points (see CONTACT_DAMAGE).
 static func contact_damage() -> int:
-	return roundi(Player.MAX_HEALTH * CONTACT_DAMAGE_FRACTION)
+	return CONTACT_DAMAGE
 
 
-## Maximum health in health points (see HEALTH_FRACTION).
+## Maximum health in health points (see HEALTH).
 static func starting_health() -> int:
-	return roundi(Player.MAX_HEALTH * HEALTH_FRACTION)
+	return HEALTH
 
 
 ## How high a jump gets, in pixels (see JUMP_VELOCITY).
@@ -181,8 +179,8 @@ static func jump_height() -> float:
 func configure(values: Dictionary, label: String = "") -> void:
 	if label != "":
 		display_name = label
-	health_fraction = float(values.get("health_fraction", health_fraction))
-	contact_fraction = float(values.get("contact_damage_fraction", contact_fraction))
+	base_health = int(values.get("health", base_health))
+	damage = int(values.get("damage", damage))
 	patrol_speed = float(values.get("patrol_speed", patrol_speed))
 	chase_speed = float(values.get("chase_speed", chase_speed))
 	jump_speed = float(values.get("jump_velocity", jump_speed))
@@ -195,7 +193,7 @@ func configure(values: Dictionary, label: String = "") -> void:
 
 
 func _ready() -> void:
-	max_health = maxi(1, roundi(Player.MAX_HEALTH * health_fraction))
+	max_health = maxi(1, base_health)
 	health = max_health
 	_home_x = global_position.x
 	_dir = 1 if randf() < 0.5 else -1
@@ -455,7 +453,7 @@ func _ignore_player(query: PhysicsRayQueryParameters2D) -> void:
 func _strike(player: Player) -> void:
 	_hit_timer = hit_cooldown
 	_dir = 1 if player.global_position.x > global_position.x else -1
-	player.take_damage(roundi(Player.MAX_HEALTH * contact_fraction), global_position.x)   # the player may be invulnerable: then nothing happens
+	player.take_damage(damage, global_position.x)   # the player may be invulnerable: then nothing happens
 
 
 # ---------- being hurt ----------

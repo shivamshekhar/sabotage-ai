@@ -55,6 +55,7 @@ func is_floating() -> bool:
 
 func _ready() -> void:
 	z_index = 3
+	add_to_group(Groups.PLAYER_SHOTS)
 	_sprite = Sprites.make(SpriteLibrary.projectile("bubble"), SCALE)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
@@ -90,6 +91,13 @@ func _drift(delta: float) -> void:
 	_travelled += step
 	if _travelled >= _range:
 		_floating_for = 0.0
+
+
+## Where it will be `seconds` from now if it hits nothing; Vector2.INF once it hurts nothing (floating up, or popping).
+func position_after(seconds: float) -> Vector2:
+	if _popping or _floating_for >= 0.0:
+		return Vector2.INF
+	return global_position + Vector2(_facing * _forward_speed * seconds, 0.0)
 
 
 ## After the range: it slows, rises, swells a little, and pops when its time is up (it hurts nothing now).

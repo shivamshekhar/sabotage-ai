@@ -96,7 +96,7 @@ func _main() -> void:
 	_check("a hidden piranha keeps its mouth shut", jumper._frames.has(jumper._body.texture))
 	jumper._hide_and_lurk()
 	_check("the mouth is shut again once it is back under", jumper._body.texture == jumper._frames[0])
-	_check("a bite takes 10% of the player's health", Piranha.bite_damage() == roundi(Player.MAX_HEALTH * 0.1), str(Piranha.bite_damage()))
+	_check("a bite takes 10 health points", Piranha.bite_damage() == 10, str(Piranha.bite_damage()))
 
 	# They leap at the player standing above the tank and bite.
 	var waited := 0

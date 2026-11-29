@@ -12,6 +12,8 @@ const COMMON := ASSETS + "common/"                      # art that does not belo
 const EFFECTS := COMMON + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
 const POWERUP_BOX := COMMON + "powerups/box/"           # the power-up box and its break frames
 const MECH := COMMON + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
+const BUZZSAW := COMMON + "buzzsaw/"                    # the buzzsaw hazard's blade and floor slot (see Buzzsaw)
+const DRONES := COMMON + "drones/"                      # the searcher drones, a folder per skin (see DroneSkin)
 const BOSS_SALTMAN := ASSETS + "bosses/saltman/"        # the boss's layers
 const BOSS_SPRAY := BOSS_SALTMAN + "spray/"             # what the boss shoots: RAM stick, CPU, chipset
 const UI_ICONS := COMMON + "ui/icons/"                  # icons of the puzzle window
@@ -75,6 +77,16 @@ static func energy_blast(name: String) -> Texture2D:
 ## A picture from the mech's folder by name ("body", "link", "flame_2").
 static func mech(name: String) -> Texture2D:
 	return texture(MECH + name + ".png")
+
+
+## A picture of the searcher drone's skin `skin` by name ("body", "barrel", "rotor_1").
+static func drone(skin: String, name: String) -> Texture2D:
+	return texture(DRONES + skin + "/" + name + ".png")
+
+
+## A picture of the buzzsaw by name ("blade", "slot").
+static func buzzsaw(name: String) -> Texture2D:
+	return texture(BUZZSAW + name + ".png")
 
 
 ## An icon of the puzzle window by name ("icon_firewall", "icon_lock", "icon_unlocked").
