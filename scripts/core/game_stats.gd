@@ -18,6 +18,9 @@ static var score := 0
 # (a new game). Saved when a level is finished (save_player()), applied when the next one starts (apply_to()).
 static var carried := {}
 
+# terminal_games: the puzzle each computer of this run was given ("<level id>:<laser id>" -> puzzle name), so that leaving a computer's puzzle and using it again brings back the same one.
+static var terminal_games := {}
+
 
 ## Raise the score, at once, however the level is going (an enemy dying while the level is being finished still counts). With a world position `at` the
 ## points also float up from that spot as a small text of their own (see ScorePopups).
@@ -33,10 +36,19 @@ static func lose_mech() -> void:
 		carried["mech"] = false
 
 
+## The puzzle of the computer that runs `laser` in the level `level_id`: the one it was given earlier in this run, or `choose` (called once) picks it now and it is remembered until the run ends.
+static func terminal_game(level_id: String, laser: String, choose: Callable) -> String:
+	var key := "%s:%s" % [level_id, laser]
+	if not terminal_games.has(key):
+		terminal_games[key] = str(choose.call())
+	return terminal_games[key]
+
+
 ## A new game: no score, nothing carried (the game ends after the boss level, and when it starts again from the first level).
 static func reset() -> void:
 	score = 0
 	carried = {}
+	terminal_games = {}
 
 
 ## Remember the player's state to carry into the next level: their health and the vehicle they are in, with its damage and energy, and the player's own energy.

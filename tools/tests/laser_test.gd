@@ -141,6 +141,15 @@ func _main() -> void:
 		"x=%.0f" % player.global_position.x)
 	_check("a computer whose laser is off does nothing", not level.try_interact(Vector2(near_x, feet_y)))
 
+	# The computer is now the checkpoint: a player who dies comes back in front of it, with the gate still open.
+	_check("unlocking a computer makes it the checkpoint", player.spawn.is_equal_approx(Vector2(near_x, feet_y)), "%s, computer at %s" % [player.spawn, Vector2(near_x, feet_y)])
+	_tp(near_x + 400.0, feet_y)
+	await _wait(5)
+	player.die("health")
+	await _wait(5)
+	_check("after dying the player is back at the computer", absf(player.global_position.x - near_x) < 2.0, "x=%.0f" % player.global_position.x)
+	_check("the level was not started again: the gate is still open", is_instance_valid(level) and not level.laser_is_on("1"))
+
 	# The timing puzzle on its own.
 	var timing := TimingGame.new()
 	root.add_child(timing)

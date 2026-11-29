@@ -77,11 +77,11 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	ScreenFlash.reveal_if_arriving(get_tree(), ARRIVAL_FLASH_TIME)    # (coming from the title screen's flash: clear away from white)
 
-	# Using a computer opens its puzzle; solving it switches the laser off.
+	# Using a computer opens its puzzle; solving it switches the laser off and makes the computer the checkpoint.
 	player.interacted.connect(func() -> void: level.try_interact(player.global_position))
 	level.hack_requested.connect(func(laser_id: String, game: String) -> void:
 		var popup := HackPopup.open(self, laser_id, game)
-		popup.solved.connect(func(id: String) -> void: level.set_laser(id, false)))
+		popup.solved.connect(func(id: String) -> void: level.unlock_gate(id)))
 
 
 ## Which level to load, in this order: a level file given on the command line (`-- --level-file=path`) or in the environment

@@ -5,8 +5,8 @@ extends Node2D
 
 signal goal_reached
 
-## Emitted when the player touches a checkpoint beacon for the first time; `position` is where they
-## will respawn from now on (the feet position on the floor in front of it).
+## Emitted when the player touches a checkpoint beacon for the first time, or unlocks a computer's gate; `position`
+## is where they will respawn from now on (the feet position on the floor in front of it).
 signal checkpoint_reached(position: Vector2)
 
 # MAP BASICS.
@@ -660,6 +660,7 @@ func _build_terminals() -> void:
 		_terminals.append({
 			"rect": body.grow_individual(TERMINAL_REACH, 0, TERMINAL_REACH, 0),
 			"laser": t["laser"], "game": t["game"], "hint": hint, "hint_home": hint.position,
+			"stand": Vector2(body.get_center().x, body.end.y),       # where a player who unlocked this computer comes back to: the floor in front of it
 		})
 
 
@@ -726,6 +727,18 @@ func set_laser(id: String, on: bool) -> void:
 		_lasers[id].set_on(on)
 	for screen in _lock_screens.get(id, []):
 		screen.set_locked(on)
+
+
+## The player beat the puzzle of the computer that runs the laser `id`: the field goes off, and the computer is the
+## player's checkpoint from now on (they respawn in front of it).
+func unlock_gate(id: String) -> void:
+	set_laser(id, false)
+	var player := _player_ref() as Player
+	for t in _terminals:
+		if t["laser"] == id and player != null:
+			player.spawn = t["stand"]
+			checkpoint_reached.emit(t["stand"])
+			return
 
 
 ## The player pressed "use" while standing at feet position `feet`. If that is in reach of a computer

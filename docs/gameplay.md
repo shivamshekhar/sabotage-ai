@@ -59,6 +59,13 @@ is kept in `user://outfit.cfg` by `Wardrobe`; `OutfitComposer` puts the parts of
 `SpriteLibrary.character_pose()` gives that picture to everything that draws the hero (the game, the title screen, the mech's pilot). To add a style, put its folder (all its poses, drawn in the generator or by hand) in the part's folder and run
 `tools/tests/wardrobe_test.gd`, which checks that every style the folders hold has its standing picture; to add a colour, add it to the slot's palette in the catalog.
 
+## Computers and their puzzles
+
+Using a computer opens a puzzle (`HackPopup`). The first time a computer is used in a run it gets a puzzle at random, and **keeps it for the rest of the run**: closing the window and using it again starts the same puzzle from the beginning
+(`GameStats.terminal_game()`). A new run is a fresh game start (the game over after the last level, or QUIT TO TITLE); dying and respawning is the same run. **Beating a puzzle switches the gate off and makes that computer the checkpoint:**
+a player who dies comes back in front of it (the green checkpoint beacons still work too; whichever was reached last wins). In the colour puzzle ("press the button that SAYS...") each round runs against a timer bar (4 s, or the level's
+`time_limit`); too slow and it starts over.
+
 ## The pause menu
 
 A square menu button in the top-right corner of the game screen (`PauseButton`, in the HUD; **Esc** does the same on a PC) pauses the game and opens the pause menu (`PauseMenu`), with the items in the

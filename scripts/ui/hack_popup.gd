@@ -32,8 +32,9 @@ const TITLE_GAP := 8
 const GRANTED_TEXT := "ACCESS GRANTED  //  GATE %s OPEN"
 
 ## Every puzzle, by the name a terminal can ask for (the "game" value in LevelData.terminals()). The special
-## name "random" (what the level terminals use) picks one at random each time the computer is used, never
-## the same one twice in a row.
+## name "random" (what the level terminals use) picks one at random the first time a computer is used in a run
+## (never the same one as the last pick) and the computer keeps it for the rest of the run: closing the window
+## and using it again starts the same puzzle from the beginning (see GameStats.terminal_game()).
 const GAME_NAMES := [
 	"sequence", "timing", "dont_press", "color_word", "captcha",
 	"wrong_only", "mash", "ring_lock", "safe_cracker", "stacker",
@@ -104,12 +105,15 @@ static func open(parent: Node, laser: String, requested: String) -> HackPopup:
 	if force_game == "" and requested != "random" and not GAME_NAMES.has(requested):
 		var definition := LevelFile.minigame(LevelData.data_for(LevelData.current_id), requested)
 		if not definition.is_empty():
+			if not GAME_NAMES.has(str(definition.get("kind", ""))):
+				definition = definition.duplicate()
+				definition["kind"] = GameStats.terminal_game(LevelData.current_id, laser, random_game_name)
 			return open_definition(parent, laser, definition)
 	var chosen := requested
 	if force_game != "":
 		chosen = force_game
 	elif requested == "random" or not GAME_NAMES.has(requested):
-		chosen = random_game_name()
+		chosen = GameStats.terminal_game(LevelData.current_id, laser, random_game_name)
 	_last_game = chosen
 	var popup := HackPopup.new()
 	popup.laser_id = laser

@@ -1,13 +1,20 @@
 class_name ColorWordGame
 extends Minigame
 ## "Press the button that says GREEN": two buttons, one coloured like the word but saying something
-## else, the other coloured differently but actually saying the word. Read, don't look.
+## else, the other coloured differently but actually saying the word. Read, don't look. Every round runs against a timer bar: too slow and it starts over.
 
 # ROUNDS: how many correct picks in a row it takes. Higher: more chances to be fooled.
 const ROUNDS := 3
 
 # OPTIONS: how many buttons each round shows (2 or 3): one says the word, the rest are decoys. Higher: harder to spot the right one.
 const OPTIONS := 3
+
+# TIME_LIMIT: seconds to make each pick (the timer bar shows it, and it starts full again with every round). Lower: harder.
+const TIME_LIMIT := 4.0
+
+# The messages of a lost round.
+const WRONG_MESSAGE := "READ THE WORD, NOT THE COLOUR!"
+const SLOW_MESSAGE := "TOO SLOW!"
 
 const NAMES := ["GREEN", "RED", "BLUE", "YELLOW"]
 const COLORS := {
@@ -28,6 +35,7 @@ func _init() -> void:
 func _ready() -> void:
 	_build_frame()
 	_row = _make_row()
+	_add_timer_bar()
 	begin()
 
 
@@ -59,6 +67,7 @@ func _next_round() -> void:
 	buttons.shuffle()
 	for b in buttons:
 		_row.add_child(b)
+	_start_clock(float(_p("time_limit", TIME_LIMIT)))
 
 
 func _word_button(text: String, color: Color) -> Button:
@@ -80,7 +89,11 @@ func _on_pick(right: bool) -> void:
 		else:
 			_next_round()
 	else:
-		_lose("READ THE WORD, NOT THE COLOUR!")
+		_lose(WRONG_MESSAGE)
+
+
+func _on_clock_done() -> void:
+	_lose(SLOW_MESSAGE)
 
 
 func auto_solve() -> void:
