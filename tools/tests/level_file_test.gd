@@ -69,7 +69,7 @@ func _main() -> void:
 	_check("a laser gate with no computer is an error", not LevelFile.validate(no_computer).is_empty())
 
 	# ---- playing it: the game reads the tuned values
-	OS.set_environment("SABOTAGE_LEVEL_FILE", path)
+	OS.set_environment("LEVEL_FILE", path)
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(8)
@@ -120,7 +120,7 @@ func _main() -> void:
 
 	main.queue_free()
 	await _wait(5)
-	OS.set_environment("SABOTAGE_LEVEL_FILE", "")
+	OS.set_environment("LEVEL_FILE", "")
 	LevelData.file_data = {}
 	LevelData.gravity_scale = 1.0
 	print("ALL PASS" if ok else "SOME FAILED")

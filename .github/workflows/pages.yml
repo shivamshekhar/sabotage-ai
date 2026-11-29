@@ -48,6 +48,10 @@ jobs:
           godot --headless --path . --import || true
           godot --headless --path . --import || true
 
+      - name: "Make sure this is a production build (no debug options)"
+        run: |
+          if [ -e debug_build.json ]; then echo "debug_build.json must not exist in a release build"; exit 1; fi
+
       - name: Export the Web preset
         run: |
           mkdir -p build/web

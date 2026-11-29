@@ -383,6 +383,8 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 				sleeper.watch(pulse, Rect2(decor.position + pulse.position - Vector2(reach, reach) / 2.0, Vector2(reach, reach)))
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn
 			pass
+		"token":     # a Token lying in the level (the player picks it up; see Token)
+			Token.place(self, Vector2((c + 0.5) * T, (r + 0.5) * T))
 		"powerup":   # a floating box: jump on it for a vehicle (not solid, so nothing in the physics map)
 			var box := PowerUpBox.new()
 			box.position = Vector2((c + 0.5) * T, (r + 0.5) * T)

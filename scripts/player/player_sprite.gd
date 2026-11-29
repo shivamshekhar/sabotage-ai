@@ -69,6 +69,12 @@ const GUN_MUZZLE := Vector2(115.2, 71.7)
 # TOY_GUN_MUZZLE: the same for the toy bubble gun in the picture of the throw's release (action2): the middle of its wand ring, where a bubble is blown from (the generator prints it).
 const TOY_GUN_MUZZLE := Vector2(111.1, 71.1)
 
+# FIST_FRONT: the front of the fist held out in that same picture (the generator prints it): where a blast of energy leaves the hand.
+const FIST_FRONT := Vector2(101.0, 73.1)
+
+# BALL_CENTRE: the middle of the ball of energy between the hands in the wave picture (the martial-arts shooting pose; the generator prints it): the ball is formed there.
+const BALL_CENTRE := Vector2(106.6, 72.1)
+
 ## Which character this sprite shows; defaults to CHARACTER. AIBro sets it to "zombie".
 var character := CHARACTER
 
@@ -167,6 +173,16 @@ func gun_muzzle() -> Vector2:
 ## Where the toy gun's wand ring is in the world while the hero throws (the release picture), the way the hero faces (`facing`: 1 right, -1 left): bubbles are blown from there.
 func toy_gun_muzzle(facing: int) -> Vector2:
 	return to_global(Vector2(float(facing) * (TOY_GUN_MUZZLE.x - GUN_FRAME.x / 2.0), TOY_GUN_MUZZLE.y - GUN_FRAME.y / 2.0))
+
+
+## Where the front of the fist is in the world while the hero throws (the release picture), the way the hero faces (`facing`: 1 right, -1 left): an energy blast leaves from there.
+func fist_front(facing: int) -> Vector2:
+	return to_global(Vector2(float(facing) * (FIST_FRONT.x - GUN_FRAME.x / 2.0), FIST_FRONT.y - GUN_FRAME.y / 2.0))
+
+
+## Where the middle of the ball of energy is in the world in the wave pose, the way the hero faces (`facing`: 1 right, -1 left).
+func ball_centre(facing: int) -> Vector2:
+	return to_global(Vector2(float(facing) * (BALL_CENTRE.x - GUN_FRAME.x / 2.0), BALL_CENTRE.y - GUN_FRAME.y / 2.0))
 
 
 ## Blink animation: pulse the sprite's alpha for `duration` seconds, then restore it.

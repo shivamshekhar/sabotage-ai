@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Y left, A right, B at the bottom (B jump, Y use, A light attack, X heavy attack: the settings screen lists them). Each control drives an input action, so gameplay code never knows about touch.
 ##
 ## Shown on phones only (see should_show()). To try it on a PC, run the game with the
-## environment variable SABOTAGE_TOUCH=1: the overlay appears and the left mouse button acts
+## environment variable TOUCH=1: the overlay appears and the left mouse button acts
 ## as a finger.
 ##
 ## Raw touch events are handled here (instead of TouchScreenButton) so that:
@@ -124,7 +124,7 @@ const IDLE_ALPHA := 0.3
 # feedback. Keep it clearly above IDLE_ALPHA, or you can't tell a press registered.
 const ACTIVE_ALPHA := 0.85
 
-# MOUSE_FINGER: the made-up finger id used for the mouse in the SABOTAGE_TOUCH=1 desktop
+# MOUSE_FINGER: the made-up finger id used for the mouse in the TOUCH=1 desktop
 # debug mode (real fingers are numbered from zero upwards). It only needs to differ from
 # those.
 const MOUSE_FINGER := 99
@@ -140,10 +140,10 @@ var _canvas: Control
 var _was_paused := false
 
 
-## Phones (the app, or a phone's web browser) show the overlay; PCs don't. SABOTAGE_TOUCH=1 forces it on for debugging.
+## Phones (the app, or a phone's web browser) show the overlay; PCs don't. TOUCH=1 forces it on for debugging.
 static func should_show() -> bool:
 	# A phone app, or the game running in a phone's web browser (the "web_android" / "web_ios" features).
-	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") 		or OS.get_environment("SABOTAGE_TOUCH") != ""
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") 		or OS.get_environment("TOUCH") != ""
 
 
 ## The letter on the face button that triggers `action` ("" if no button does).
@@ -159,7 +159,7 @@ func _ready() -> void:
 	# Keep running while the game is paused (a puzzle popup pauses it) so a finger lifted during the pause is
 	# never missed: otherwise a button would stay "held" for ever and stop working. See _process().
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_emulate_mouse = not OS.has_feature("mobile") and OS.get_environment("SABOTAGE_TOUCH") != ""
+	_emulate_mouse = not OS.has_feature("mobile") and OS.get_environment("TOUCH") != ""
 	for i in FACE_BUTTONS.size():
 		_face_centers.append(Vector2.ZERO)
 		_face_held.append(0)

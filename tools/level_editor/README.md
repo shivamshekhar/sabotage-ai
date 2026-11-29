@@ -17,7 +17,7 @@ After adding a new `class_name` script run `godot --headless --path . --import` 
 - **Drawer (left):** every item of the catalog by group (Terrain, Hazards, Decor machines, Decor, Gameplay, Enemies) with its
   sprite and name, and a search box (Ctrl+F). Click an item to arm it. Groups fold; Ctrl+B hides the drawer.
 - **Canvas (middle, tab "Level"):** the level drawn as the game draws it (auto-tiled ground, ladders, ledges, machines with
-  their LEDs, pits as liquid, the player and Bro sprites, the faint background). Middle mouse or Space+drag pans, the wheel
+  their LEDs, pits as liquid, the player and Bro sprites, the faint background). The **Hand** tool (`H`) drags the map, and with any tool you can **hold Shift (or Space) and drag**, or use the middle mouse button. The wheel
   zooms, `F` fits the level, `G` toggles the grid, the status bar shows the tile under the mouse.
 - **Minigames (tab "Minigames"):** the minigame designer (see below).
 - **Inspector (right):** an object selected: its type, name and values with a Reset button per value (changed values are
@@ -32,8 +32,9 @@ After adding a new `class_name` script run `godot --headless --path . --import` 
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `V` Select                                         | click a thing to select it (a machine by its whole footprint, a laser gate as its whole run, a pit as its whole rectangle), drag it to move (`Ctrl` = copy), drag on empty space to box-select a group |
 | `B` Paint                                          | click or drag to place the armed item; objects and machines are placed with one click                                                                                                                  |
-| `R` Rectangle / `L` Line                           | drag to fill an area or draw a line (`Shift` = outline only)                                                                                                                                           |
+| `R` Rectangle / `L` Line                           | drag to fill an area or draw a line (`Alt` = outline only)                                                                                                                                             |
 | `E` Eraser                                         | click or drag; right click erases with any tool; machines are removed whole                                                                                                                            |
+| `H` Hand                                           | drag to move the map (`Shift` or `Space` + drag does the same with any tool)                                                                                                                           |
 | `I` Eyedropper                                     | arm the item under the mouse                                                                                                                                                                           |
 | `Esc`                                              | put the armed item down / cancel a drag / deselect                                                                                                                                                     |
 | `Delete`, `Ctrl+D`, arrows                         | delete, duplicate, nudge the selection by one tile                                                                                                                                                     |
@@ -101,5 +102,15 @@ Every tile and placeable object is a kind in `levels/common/tile_registry.json` 
 | `editor_minigames.gd`, `editor_problems.gd`, `editor_dialogs.gd`, `editor_theme.gd` | designer, validation list, dialogs, look                                                                                                              |
 | `level_editor.gd` / `.tscn`                                                         | the window and the menus                                                                                                                              |
 
-Environment variable `SABOTAGE_EDITOR_DEMO=1|move|ghost|minigames` opens a level of the game with something selected (used for
+Environment variable `EDITOR_DEMO=1|move|ghost|minigames` opens a level of the game with something selected (used for
 screenshots).
+
+## How the editor stays in step with the game
+
+The editor is built from the game's own data, so most changes need no editor work:
+
+- the **palette** is the tile registry (`levels/common/tile_registry.json`), the **inspectors** are `catalog.json`, every **picture** is the registry entry's `sprite`;
+- a kind the canvas has no special drawing for is drawn from its registry picture; one that cannot be drawn is a **magenta labelled square** (never invisible);
+- `python tools/sync_editor.py` adds a registry entry for every new tile picture; it runs by itself after an AI agent's edit (`tools/hooks/claude_post_edit.py`, set up in
+  `.claude/settings.json`) and in the pre-commit hook, and `tools/tests/editor_sync_test.gd` / `editor_test.gd` fail if the game has something the editor cannot show or edit;
+- an open editor reads the registry, catalog and pictures again when its window gets focus after they changed (**File > Reload tiles and pictures**, `Ctrl+R`, does it at once).

@@ -16,6 +16,10 @@ static var file := DEFAULT_FILE
 static var version := 0
 
 static var _outfit: Outfit
+
+## What may be picked in the wardrobe: a piece (style) that is free, or that comes with an outfit the player has bought (see WardrobeCatalog.style_unlocked()).
+static var _style_usable := func(slot: StringName, style: StringName) -> bool: return WardrobeCatalog.style_unlocked(slot, style, Wallet.owns)
+
 static var _loaded := false
 
 
@@ -40,7 +44,7 @@ static func change(slot: StringName, style_id: StringName = &"", color_id: Strin
 ## The next or previous style of a slot (see Outfit.step_style()).
 static func step_style(slot: StringName, step: int) -> void:
 	_ensure_loaded()
-	_outfit.step_style(slot, step)
+	_outfit.step_style(slot, step, _style_usable)
 	_changed()
 
 
@@ -68,13 +72,17 @@ static func step_preset(step: int) -> void:
 		if presets[i]["id"] == _outfit.preset_id():
 			index = i
 	var next := posmod(index + step, presets.size()) if index >= 0 else (0 if step > 0 else presets.size() - 1)
+	for tried in presets.size():                                  # (an outfit that has not been bought is skipped: see Wallet)
+		if WardrobeCatalog.outfit_available(presets[next]["id"], Wallet.owns):
+			break
+		next = posmod(next + step, presets.size())
 	wear(presets[next]["id"])
 
 
 ## Put on an outfit made up at random.
 static func shuffle(rng: RandomNumberGenerator) -> void:
 	_ensure_loaded()
-	_outfit.shuffle(rng)
+	_outfit.shuffle(rng, _style_usable)
 	_changed()
 
 
@@ -105,6 +113,9 @@ static func _ensure_loaded() -> void:
 	for key in cfg.get_section_keys(SECTION):
 		data[key] = cfg.get_value(SECTION, key)
 	_outfit.load_dict(data)
+	for slot in WardrobeCatalog.SLOTS:                              # (a piece of an outfit that has not been bought is not worn, whatever the file says)
+		if not WardrobeCatalog.style_unlocked(slot, _outfit.style(slot), Wallet.owns):
+			_outfit.set_style(slot, WardrobeCatalog.default_style(slot))
 
 
 ## Write the outfit to the file.

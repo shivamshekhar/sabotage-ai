@@ -182,7 +182,7 @@ func _effects() -> void:
 
 
 func _level() -> void:
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(4)
@@ -205,7 +205,7 @@ func _level() -> void:
 
 func _overlay() -> void:
 	OS.set_environment(PerfOverlay.ENV_VARIABLE, "")
-	_check("the overlay is not made unless SABOTAGE_PERF is set", PerfOverlay.add_to(root) == null)
+	_check("the overlay is not made unless PERF is set", PerfOverlay.add_to(root) == null)
 	OS.set_environment(PerfOverlay.ENV_VARIABLE, "1")
 	var overlay := PerfOverlay.add_to(root)
 	_check("it is made when it is", overlay != null and overlay.layer == PerfOverlay.LAYER)

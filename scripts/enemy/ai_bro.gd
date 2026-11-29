@@ -464,6 +464,8 @@ func _strike(player: Player) -> void:
 func take_hit(damage: int, from_x: float = NAN) -> void:
 	if _dead:
 		return
+	if DebugOptions.one_hit_kills():
+		damage = max_health
 	health = maxi(0, health - damage)
 	_bar.set_ratio(float(health) / max_health)
 	if state != State.CHASE:
@@ -493,6 +495,7 @@ func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	Token.drop(get_parent(), global_position - Vector2(0.0, BODY_SIZE.y / 2.0), Token.PER_BRO)       # (a defeated Bro drops Tokens)
 	defeated.emit()
 	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0

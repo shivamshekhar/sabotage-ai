@@ -42,7 +42,7 @@ the last one it starts again.
 | `level_05` | THE MAINFRAME | everything, three laser gates and a final arena with a boss Bro                                       |
 | `test`     | TEST LEVEL    | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it |
 
-Pick one with `SABOTAGE_LEVEL=<id>` (for example `SABOTAGE_LEVEL=level_03 godot --path .`). `tools/level_cli.sh list` shows them all.
+Pick one with `LEVEL=<id>` (for example `LEVEL=level_03 godot --path .`). `tools/level_cli.sh list` shows them all.
 
 Each level has its own colour-graded copy of the background (`tools/art/make_level_backgrounds.py` makes levels 2 to 5 from level 1's).
 
@@ -79,7 +79,7 @@ The limits come from the movement constants in `scripts/player/player.gd` (the c
 
 Keep steps and gaps comfortably inside them. `tools/tests/lib/level_solver.gd` simulates the player's jumps from every spot; the
 level tests and `tools/level_cli.sh solve` use it to prove a level can be finished and has no dead ends. To print and solve one
-level: `SABOTAGE_LEVEL=level_02 godot_console --headless --path . --script res://tools/solve_level.gd`.
+level: `LEVEL=level_02 godot_console --headless --path . --script res://tools/solve_level.gd`.
 
 ## Hazards, enemies, checkpoints
 

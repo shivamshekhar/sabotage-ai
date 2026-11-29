@@ -75,22 +75,29 @@ func set_color(slot: StringName, id: StringName) -> bool:
 
 
 ## The next (step 1) or the previous (step -1) style of a slot, going round (and in the colour the style comes with, if it has one: WardrobeCatalog.STYLE_COLORS).
-func step_style(slot: StringName, step: int) -> void:
+## `usable` (a Callable taking the slot and a style id, true if it may be picked: see WardrobeCatalog.style_unlocked()) skips the styles that may not; none: every style.
+func step_style(slot: StringName, step: int, usable := Callable()) -> void:
 	var all := WardrobeCatalog.styles(slot)
 	var index := 0
 	for i in all.size():
 		if all[i]["id"] == _styles[slot]:
 			index = i
-	_styles[slot] = all[posmod(index + step, all.size())]["id"]
+	var next := posmod(index + step, all.size())
+	for tried in all.size():
+		if usable.is_null() or bool(usable.call(slot, all[next]["id"])):
+			break
+		next = posmod(next + step, all.size())
+	_styles[slot] = all[next]["id"]
 	var own_color: StringName = WardrobeCatalog.STYLE_COLORS.get(slot, {}).get(_styles[slot], &"")     # (a style that comes with a colour puts it on)
 	if own_color != &"":
 		_colors[slot] = own_color
 
 
-## A made-up outfit: a style and a colour at random for every slot.
-func shuffle(rng: RandomNumberGenerator) -> void:
+## A made-up outfit: a style and a colour at random for every slot (only styles `usable` allows, if it is given: see step_style()).
+func shuffle(rng: RandomNumberGenerator, usable := Callable()) -> void:
 	for slot in WardrobeCatalog.SLOTS:
-		_styles[slot] = WardrobeCatalog.styles(slot)[rng.randi() % WardrobeCatalog.styles(slot).size()]["id"]
+		var choices: Array = WardrobeCatalog.styles(slot).filter(func(entry: Dictionary) -> bool: return usable.is_null() or bool(usable.call(slot, entry["id"])))
+		_styles[slot] = choices[rng.randi() % choices.size()]["id"]
 		_colors[slot] = WardrobeCatalog.palette(slot)[rng.randi() % WardrobeCatalog.palette(slot).size()]["id"]
 
 

@@ -1,13 +1,13 @@
 class_name PerfOverlay
 extends CanvasLayer
 ## A debugging aid: the frame rate and the length of the last frames in a corner of the screen, and a line in the console for every frame that took longer than SPIKE_MS (a stutter),
-## with the time it happened, so a stutter can be matched to what the player was doing. It shows only when the game is started with SABOTAGE_PERF=1 (add_to() does nothing
+## with the time it happened, so a stutter can be matched to what the player was doing. It shows only when the game is started with PERF=1 (add_to() does nothing
 ## otherwise); F3 hides and shows it.
 ##
-##   PerfOverlay.add_to(self)        # in Main: nothing unless SABOTAGE_PERF is set
+##   PerfOverlay.add_to(self)        # in Main: nothing unless PERF is set
 
 # ENV_VARIABLE: the environment variable that turns the overlay on.
-const ENV_VARIABLE := "SABOTAGE_PERF"
+const ENV_VARIABLE := "PERF"
 
 # SPIKE_MS: a frame longer than this (ms) is a spike: it is counted and printed. 33 ms is two frames missed at 60 per second.
 const SPIKE_MS := 33.0
@@ -29,7 +29,7 @@ var _spikes := 0
 var _since_start := 0.0
 
 
-## Add the overlay under `parent` if SABOTAGE_PERF is set. Returns it, or null.
+## Add the overlay under `parent` if PERF is set. Returns it, or null.
 static func add_to(parent: Node) -> PerfOverlay:
 	if OS.get_environment(ENV_VARIABLE) == "":
 		return null

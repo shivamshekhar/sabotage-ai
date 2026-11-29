@@ -7,6 +7,9 @@ extends SceneTree
 # TEMP_FILE: where the round-trip test writes its level (user:// is the project's private folder).
 const TEMP_FILE := "user://editor_test.sablevel.json"
 
+# PAN_DRAG: how far (px) the test drags the map.
+const PAN_DRAG := Vector2(80.0, 45.0)
+
 var ok := true
 
 
@@ -290,6 +293,24 @@ func _mouse(canvas: EditorCanvas, cell: Vector2i, button: MouseButton, pressed: 
 	canvas._gui_input(e)
 
 
+## Press the left button at the screen point `from`, drag by `by` and let go, with Shift held or not.
+func _drag_screen(canvas: EditorCanvas, from: Vector2, by: Vector2, shift: bool) -> void:
+	var down := InputEventMouseButton.new()
+	down.position = from
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.shift_pressed = shift
+	canvas._gui_input(down)
+	var move := InputEventMouseMotion.new()
+	move.position = from + by
+	canvas._gui_input(move)
+	var up := InputEventMouseButton.new()
+	up.position = from + by
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	canvas._gui_input(up)
+
+
 func _motion(canvas: EditorCanvas, cell: Vector2i) -> void:
 	var e := InputEventMouseMotion.new()
 	e.position = canvas.pan + (Vector2(cell) + Vector2(0.5, 0.5)) * EditorCanvas.T * canvas.zoom
@@ -345,6 +366,24 @@ func _ui_smoke() -> void:
 	_mouse(canvas, Vector2i(20, 15), MOUSE_BUTTON_LEFT, true)
 	_mouse(canvas, Vector2i(20, 15), MOUSE_BUTTON_LEFT, false)
 	_check("machine placed with the mouse", d.get_cell(20, 15) == "S")
+	# the map can be dragged: with the hand tool, and with Shift held whatever the tool is (nothing is painted by it)
+	var before: Array = (d.data["tiles"] as Array).duplicate(true)
+	canvas.set_tool(EditorCanvas.Tool.PAN)
+	var start_pan := canvas.pan
+	_drag_screen(canvas, Vector2(300, 300), PAN_DRAG, false)
+	_check("the hand tool drags the map", canvas.pan.is_equal_approx(start_pan + PAN_DRAG), str(canvas.pan - start_pan))
+	canvas.set_tool(EditorCanvas.Tool.PAINT)
+	canvas.set_armed(EditorCatalog.get_instance().entry_for_char("#"))
+	start_pan = canvas.pan
+	_drag_screen(canvas, Vector2(300, 300), PAN_DRAG, true)
+	_check("Shift and drag moves the map with any tool", canvas.pan.is_equal_approx(start_pan + PAN_DRAG), str(canvas.pan - start_pan))
+	_check("and paints nothing", d.data["tiles"] == before)
+	canvas.set_tool(EditorCanvas.Tool.PAINT)
+	# the editor reads the game's tiles and pictures again (also when its window gets focus after they changed)
+	var buttons_before: int = ed.palette._buttons.size()
+	ed._reload_game_data(true)
+	await process_frame
+	_check("reloading the game's data builds the drawer again with the same items", buttons_before > 0 and ed.palette._buttons.size() == buttons_before, "%d -> %d" % [buttons_before, ed.palette._buttons.size()])
 	await process_frame
 	_check("validation list refreshes", ed.problems.error_count() == 0)
 	ed._open_builtin("test")

@@ -51,6 +51,9 @@ func _differing(a: Image, b: Image) -> int:
 func _main() -> void:
 	Wardrobe.file = TEST_FILE
 	Wardrobe.forget()
+	Wallet.forget()
+	for outfit: Dictionary in WardrobeCatalog.shop_outfits():      # (every outfit has been bought: the wardrobe offers them all; the shop's own test checks the rest)
+		Wallet.grant(outfit["id"])
 	_catalog()
 	_pictures()
 	_outfit()

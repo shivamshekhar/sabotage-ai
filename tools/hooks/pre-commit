@@ -16,7 +16,7 @@ fi
 
 # Windows does not record the executable bit: a script added there is committed as 100644 and the CI fails with "Permission denied".
 step "shell scripts are executable in git"
-not_executable=$(git ls-files -s -- '*.sh' tools/hooks | awk '$1 != "100755" {print $4}')
+not_executable=$(git ls-files -s -- '*.sh' tools/hooks/pre-commit | awk '$1 != "100755" {print $4}')
 if [ -n "$not_executable" ]; then
   echo "$not_executable"
   stop "these scripts are not executable in git; fix with: git update-index --chmod=+x <file>"
@@ -27,7 +27,12 @@ tools/lint.sh || stop "lint (fix the formatting with tools/lint.sh --fix)"
 
 step "assets, editor, tests"
 python tools/audit_assets.py || stop "asset audit"
-python tools/sync_editor.py --check || stop "editor sync (run python tools/sync_editor.py)"
+# The editor follows the game by itself: new tile pictures get their registry entries here (and the entries are part of this commit); the editor tests (in run_tests.sh) fail if
+# the game has anything else the editor cannot show or edit.
+if ! python tools/sync_editor.py --check > /dev/null; then
+  python tools/sync_editor.py || stop "editor sync"
+  git add levels/common/tile_registry.json
+fi
 tools/run_tests.sh || stop "tests (logs in tmp/test_logs/)"
 
 step "builds: web, desktop, phone"

@@ -35,6 +35,8 @@ const KEY_COLOR := Color(0.17, 0.32, 0.52)
 const LISTENING_COLOR := Color(0.85, 0.5, 0.12)
 const BACK_COLOR := Color(0.2, 0.55, 0.9)
 const RESET_COLOR := Color(0.55, 0.3, 0.2)
+const DEBUG_COLOR := Color(0.5, 0.3, 0.6)
+const PROFILE_COLOR := Color(0.2, 0.42, 0.35)
 
 const LISTENING_TEXT := "PRESS A KEY"
 # HINT_KEYS: %s are the cancel key and the key that empties a slot (KeyBindings.CANCEL_KEY, CLEAR_KEYS).
@@ -255,6 +257,9 @@ func _bottom_row() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	row.alignment = BoxContainer.ALIGNMENT_END
+	var profile := _button("PROFILE", PROFILE_COLOR)          # (the hero's name: see ProfilePanel)
+	profile.pressed.connect(func() -> void: ProfilePanel.open(self))
+	row.add_child(profile)
 	if not _touch:
 		var reset := _button("RESET KEYS", RESET_COLOR)
 		reset.pressed.connect(func() -> void:
@@ -263,6 +268,10 @@ func _bottom_row() -> Control:
 			_listening = ""
 			_refresh_keys())
 		row.add_child(reset)
+	if DebugMode.available():                          # (only a debug build has the debug options: see DebugMode)
+		var debug := _button("DEBUG OPTIONS", DEBUG_COLOR)
+		debug.pressed.connect(func() -> void: DebugPanel.open(self))
+		row.add_child(debug)
 	_back = _button("BACK", BACK_COLOR)
 	_back.pressed.connect(_close)
 	row.add_child(_back)

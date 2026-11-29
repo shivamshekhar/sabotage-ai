@@ -27,5 +27,5 @@ cd build/web && python -m http.server 8060     # then open http://localhost:8060
 
 Notes: the web preset uses the single-threaded build, so it needs no special server headers and runs on
 GitHub Pages; it is somewhat slower than the app. The phone controls appear in phone browsers (play in
-landscape); on a computer you use the keyboard. `SABOTAGE_LEVEL` and the other environment variables do not
+landscape); on a computer you use the keyboard. `LEVEL` and the other environment variables do not
 exist on the web: it always starts on the first level. The first load downloads about 10 MB (compressed).

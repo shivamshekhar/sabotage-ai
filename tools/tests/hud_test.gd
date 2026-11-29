@@ -81,7 +81,7 @@ func _main() -> void:
 		if l.global_position.y > 80.0:
 			plain = false
 	for c in _all(hud):
-		if c is PanelContainer or c is Panel or c is ColorRect or c is TextureRect:
+		if c is PanelContainer or c is Panel or c is ColorRect or (c is TextureRect and c.name != "TokenIcon"):      # (the Token counter's small picture is no backdrop)
 			panels += 1
 	_check("it floats: no bar, panel or backdrop behind it", panels == 0, str(panels))
 	_check("every letter has a thick outline and a shadow, and sits at the top of the screen", plain and labels_found.size() >= 4)

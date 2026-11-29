@@ -13,10 +13,13 @@ const EVERYDAY: Array[String] = [
 	"mona_lisa", "starry_night", "great_wave", "pearl_earring", "the_scream", "vitruvian_man", "cat_photo", "paintbrush", "pencil", "book", "vinyl_record", "film_camera",
 ]
 
+# BLAST_ENERGY_SHARE: the share of a throw's energy (Player.THROW_ENERGY_COST) that an energy blast costs: half. "energy_share" in BY_TORSO is that share for an attack (1 when it has none).
+const BLAST_ENERGY_SHARE := 0.5
+
 # BY_TORSO: the light attack of a torso style: "kind" (see Kind), for a thrown attack "objects" (the names in SpriteLibrary.PROJECTILES, or the name of a group of them, of which one
 # is picked: "paintings" is any of the paintings), and "toy_gun": true if the hero holds the toy gun in the throwing poses (see holds_toy_gun()).
 const BY_TORSO := {
-	&"martial_gi": {"kind": Kind.HOMING_BLAST},
+	&"martial_gi": {"kind": Kind.HOMING_BLAST, "energy_share": BLAST_ENERGY_SHARE},
 	&"shinobi_vest": {"kind": Kind.THROWN, "objects": ["shuriken"]},
 	&"leather_vest": {"kind": Kind.THROWN, "objects": ["guitars", "vinyl_record"]},
 	&"smock": {"kind": Kind.THROWN, "objects": ["paintings", "paintbrush", "palette"]},
@@ -29,6 +32,11 @@ static func for_torso(torso_style: StringName) -> Dictionary:
 	if BY_TORSO.has(torso_style):
 		return BY_TORSO[torso_style]
 	return {"kind": Kind.THROWN, "objects": EVERYDAY}
+
+
+## The share of the energy bar one shot of `attack` uses: a throw's cost (Player.THROW_ENERGY_COST) times the attack's "energy_share".
+static func energy_cost(attack: Dictionary) -> float:
+	return Player.THROW_ENERGY_COST * float(attack.get("energy_share", 1.0))
 
 
 ## True if `outfit` holds the toy gun in the throwing poses (OutfitComposer shows the gun part there only then).

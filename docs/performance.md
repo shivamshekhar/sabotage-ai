@@ -16,7 +16,7 @@ How the game is kept smooth, what was measured, and how to measure it again. The
 
 ## Measuring
 
-- **See stutters while playing:** start the game with `SABOTAGE_PERF=1`. A corner of the screen shows the frame rate, the average and worst frame of the last second, the number of stutters and the node count; every frame over 33 ms is printed in the console (`PERF spike: 41 ms at 3.2 s`). F3 hides and shows it. (`PerfOverlay`)
+- **See stutters while playing:** start the game with `PERF=1`. A corner of the screen shows the frame rate, the average and worst frame of the last second, the number of stutters and the node count; every frame over 33 ms is printed in the console (`PERF spike: 41 ms at 3.2 s`). F3 hides and shows it. (`PerfOverlay`)
 - **On a phone:** use Godot's remote debugger (Debugger > Monitors and Profiler) with the phone connected over USB; the overlay needs the environment variable, which a phone build does not have.
 - **Headless tests cannot show rendering costs.** Time things in a real window: `godot --path . --script res://tmp/<probe>.gd --disable-vsync` (a window opens) and read the frame times from `Time.get_ticks_usec()` between frames; `Performance.get_monitor()` has the node and draw-call counts.
 

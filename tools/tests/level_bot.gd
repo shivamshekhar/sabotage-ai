@@ -21,7 +21,7 @@ var log_every := 120
 
 
 func _initialize() -> void:
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 

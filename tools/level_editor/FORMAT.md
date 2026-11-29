@@ -113,5 +113,5 @@ the kind `wrong_only` takes `questions`: a list of `{ "q": "text", "right": "ans
 
 ## Loading in the game
 
-- `godot --path . -- --level-file=path/to/level.sablevel.json` plays a level file (also `SABOTAGE_LEVEL_FILE=path`).
+- `godot --path . -- --level-file=path/to/level.sablevel.json` plays a level file (also `LEVEL_FILE=path`).
 - The editor's **Play** button saves to a temporary file and starts the game that way.

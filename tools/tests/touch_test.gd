@@ -31,7 +31,7 @@ var ok := true
 
 
 func _initialize() -> void:
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 
@@ -98,7 +98,7 @@ func _main() -> void:
 	for n in main.get_children():
 		if n is TouchControls:
 			created_by_main = true
-	if OS.get_environment("SABOTAGE_TOUCH") == "" and not OS.has_feature("mobile"):
+	if OS.get_environment("TOUCH") == "" and not OS.has_feature("mobile"):
 		_check("overlay is hidden on PC (main does not create it)", not created_by_main and not TouchControls.should_show())
 
 	touch = TouchControls.new()

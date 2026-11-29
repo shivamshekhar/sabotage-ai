@@ -5,7 +5,7 @@ extends Node
 ## to the door by himself and goes in, the screen flashes white and the first level begins (it clears away from white, see ScreenFlash and Main): the hero is entering the
 ## data center. The level's music is already playing, and carries on into the game.
 ##
-## Running the game with a level chosen (SABOTAGE_LEVEL, SABOTAGE_LEVEL_FILE, `-- --level-file=path`) or SABOTAGE_NO_TITLE set skips the title and plays that level (should_skip()).
+## Running the game with a level chosen (LEVEL, LEVEL_FILE, `-- --level-file=path`) or NO_TITLE set skips the title and plays that level (should_skip()).
 
 ## True when the player has just come back to the title from the game (the pause menu's QUIT TO TITLE): the title is shown even if a level was chosen in the environment.
 static var requested := false
@@ -47,6 +47,11 @@ const PROMPT_GAP := 18.0
 const PROMPT_KEYBOARD := "PRESS %s TO START"
 const PROMPT_TOUCH := "TAP ANYWHERE TO START"
 
+# EXIT_TITLE / EXIT_HINT / EXIT_CONFIRM: the question the exit button asks, and the name of the button that says yes.
+const EXIT_TITLE := "EXIT THE GAME?"
+const EXIT_HINT := "ARE YOU SURE YOU WANT TO EXIT?"
+const EXIT_CONFIRM := "YES, EXIT"
+
 # SOON_FONT / SOON_TEXT / SOON_TIME: the "coming soon" note a menu button that does not work yet shows (above the menu), and the seconds it stays.
 const SOON_FONT := 16
 const SOON_TEXT := "COMING SOON"
@@ -80,6 +85,9 @@ var _menu: TitleMenu
 var _soon: Label
 var _soon_tween: Tween
 var _settings: SettingsPanel
+var _exit_question: ConfirmDialog
+var _shop: ShopPanel
+var _naming: NameDialog
 var _wardrobe: WardrobePanel
 var _started := false
 var _walking := false
@@ -94,7 +102,7 @@ static func should_skip() -> bool:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--level-file="):
 			return true
-	for variable in ["SABOTAGE_LEVEL", "SABOTAGE_LEVEL_FILE", "SABOTAGE_NO_TITLE", "SABOTAGE_PREVIEW"]:
+	for variable in ["LEVEL", "LEVEL_FILE", "NO_TITLE", "PREVIEW"]:
 		if OS.get_environment(variable) != "":
 			return true
 	return false
@@ -134,13 +142,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _started or _settings != null or _wardrobe != null:
+	if _started or _settings != null or _wardrobe != null or _exit_question != null or _shop != null or _naming != null:
 		return
 	var key_start: bool = event is InputEventKey and event.pressed and not event.echo and KeyBindings.START_KEYS.has(int(event.keycode))
 	var tap_start: bool = _touch and ((event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT))
 	if key_start or tap_start:
 		get_viewport().set_input_as_handled()
-		_start()
+		_begin()
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -242,11 +250,27 @@ func _on_menu(id: StringName) -> void:
 		_settings = SettingsPanel.open(self, _touch)
 		_settings.closed.connect(func() -> void: _settings = null)
 		return
+	if id == &"exit":
+		_ask_to_exit()
+		return
+	if id == &"shop":
+		_shop = ShopPanel.open(self)
+		_shop.closed.connect(func() -> void: _shop = null)
+		return
 	if id == &"wardrobe":
 		_wardrobe = WardrobePanel.open(self)
 		_wardrobe.closed.connect(func() -> void: _wardrobe = null)
 		return
 	_show_soon()
+
+
+## "Are you sure you want to exit?": the game closes only if the player says yes (see GameExit).
+func _ask_to_exit() -> void:
+	if _exit_question != null:
+		return
+	_exit_question = ConfirmDialog.open(self, EXIT_TITLE, EXIT_HINT, EXIT_CONFIRM)
+	_exit_question.confirmed.connect(func() -> void: GameExit.quit(get_tree()))
+	_exit_question.cancelled.connect(func() -> void: _exit_question = null)
 
 
 ## "Coming soon", under the menu for a moment.
@@ -259,7 +283,21 @@ func _show_soon() -> void:
 	_soon_tween.tween_property(_soon, "modulate:a", 0.0, FADE_TIME)
 
 
-## The player starts the game: the lettering and menu fade, the door opens and the hero walks to it.
+## The player asks to start the game (Enter, Start, or a tap): the game starts at once if the hero has a name, else the player is asked to name the hero first (NameDialog, which asks "are you
+## sure?" before it keeps the name), and the game starts when they have.
+func _begin() -> void:
+	if PlayerProfile.has_name():
+		_start()
+		return
+	_naming = NameDialog.open(self)
+	_naming.named.connect(func(hero_name: String) -> void:
+		PlayerProfile.give_name(hero_name)
+		_naming = null
+		_start())
+	_naming.cancelled.connect(func() -> void: _naming = null)
+
+
+## The hero has a name and the player starts the game: the lettering and menu fade, the door opens and the hero walks to it.
 func _start() -> void:
 	_started = true
 	Sfx.play(get_tree(), Sfx.CONFIRM)

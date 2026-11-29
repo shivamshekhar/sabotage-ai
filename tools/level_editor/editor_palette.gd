@@ -48,6 +48,17 @@ func _ready() -> void:
 	_build()
 
 
+## Build the drawer again from the catalog (after it was read again), keeping what is typed in the search box.
+func rebuild() -> void:
+	for child in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+	_buttons.clear()
+	_groups.clear()
+	_build()
+	_apply_filter(_search.text)
+
+
 func _build() -> void:
 	for group in catalog.groups():
 		var header := Button.new()

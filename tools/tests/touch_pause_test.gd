@@ -31,7 +31,7 @@ func _tap(pos: Vector2, pressed: bool) -> void:
 
 
 func _main() -> void:
-	OS.set_environment("SABOTAGE_TOUCH", "1")
+	OS.set_environment("TOUCH", "1")
 	InputSetup.register()
 	touch = TouchControls.new()
 	root.add_child(touch)
@@ -66,6 +66,6 @@ func _main() -> void:
 	_check("USE works a third time", Input.is_action_pressed(InputActions.INTERACT))
 	await _tap(use_at, false)
 
-	OS.set_environment("SABOTAGE_TOUCH", "")
+	OS.set_environment("TOUCH", "")
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)

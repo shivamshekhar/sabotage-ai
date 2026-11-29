@@ -206,7 +206,7 @@ func _main() -> void:
 	await _wait(3)
 
 	# ---- shallow floor spikes do not hurt a Bro (test level has a one-deep spike strip)
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(5)
@@ -219,7 +219,7 @@ func _main() -> void:
 	await _wait(5)
 
 	# ---- deadly pits kill whoever falls in (the first toxic-waste pit of Level 1, read from the map)
-	OS.set_environment("SABOTAGE_LEVEL", "level_01")
+	OS.set_environment("LEVEL", "level_01")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(5)

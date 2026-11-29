@@ -8,7 +8,7 @@ enum Cmd {
 	NEW, OPEN, SAVE, SAVE_AS, RECOVER, QUIT,
 	UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, DESELECT,
 	GRID, BACKGROUND, FIT, ZOOM_IN, ZOOM_OUT, ZOOM_100, DRAWER,
-	HELP, ABOUT, PLAY,
+	HELP, ABOUT, PLAY, RELOAD,
 }
 
 # CONFIG_PATH: where the editor remembers recent files and the last folder.
@@ -57,9 +57,11 @@ var _recent: Array[String] = []
 var _last_dir := ""
 var _play_pid := 0
 var _autosave: Timer
+var _source_stamp := 0      # when the tile registry and the catalog last changed, as they were last read (see _reload_game_data())
 
 
 func _ready() -> void:
+	_source_stamp = EditorCatalog.source_stamp()
 	var win := get_window()
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	win.min_size = MIN_WINDOW
@@ -87,8 +89,8 @@ func _ready() -> void:
 	add_child(_autosave)
 	_autosave.start()
 	_select_tool(EditorCanvas.Tool.SELECT)
-	if OS.get_environment("SABOTAGE_EDITOR_DEMO") != "":
-		_demo.call_deferred(OS.get_environment("SABOTAGE_EDITOR_DEMO"))
+	if OS.get_environment("EDITOR_DEMO") != "":
+		_demo.call_deferred(OS.get_environment("EDITOR_DEMO"))
 
 
 # ---------------------------------------------------------------- UI construction
@@ -178,6 +180,7 @@ func _build_menu_bar() -> Control:
 	_file_menu.add_item("Recover autosave", Cmd.RECOVER)
 	_file_menu.add_separator()
 	_file_menu.add_item("Play-test    F5", Cmd.PLAY)
+	_file_menu.add_item("Reload tiles and pictures    Ctrl+R", Cmd.RELOAD)
 	_file_menu.add_separator()
 	_file_menu.add_item("Quit    Ctrl+Q", Cmd.QUIT)
 	_file_menu.about_to_popup.connect(_refresh_file_menu)
@@ -233,10 +236,11 @@ func _build_toolbar() -> Control:
 	var defs := [
 		[EditorCanvas.Tool.SELECT, "Select", "Select and move things (V)"],
 		[EditorCanvas.Tool.PAINT, "Paint", "Paint the armed item (B)"],
-		[EditorCanvas.Tool.RECT, "Rect", "Fill a rectangle (R); Shift = outline"],
+		[EditorCanvas.Tool.RECT, "Rect", "Fill a rectangle (R); Alt = outline"],
 		[EditorCanvas.Tool.LINE, "Line", "Draw a line (L)"],
 		[EditorCanvas.Tool.ERASER, "Eraser", "Erase (E); right click erases with any tool"],
 		[EditorCanvas.Tool.EYEDROPPER, "Eyedrop", "Pick the item under the mouse (I)"],
+		[EditorCanvas.Tool.PAN, "Hand", "Drag to move the map (H). With any tool: hold Shift or Space and drag, or use the middle mouse button"],
 	]
 	for d in defs:
 		var b := Button.new()
@@ -338,7 +342,7 @@ func _select_tool(t: EditorCanvas.Tool) -> void:
 
 func _on_item_picked(entry: Dictionary) -> void:
 	canvas.set_armed(entry)
-	if canvas.tool == EditorCanvas.Tool.SELECT or canvas.tool == EditorCanvas.Tool.ERASER or canvas.tool == EditorCanvas.Tool.EYEDROPPER:
+	if canvas.tool == EditorCanvas.Tool.SELECT or canvas.tool == EditorCanvas.Tool.ERASER or canvas.tool == EditorCanvas.Tool.EYEDROPPER or canvas.tool == EditorCanvas.Tool.PAN:
 		_select_tool(EditorCanvas.Tool.PAINT)
 	tabs.current_tab = 0
 	doc.clear_selection()
@@ -374,6 +378,8 @@ func _on_command(id: int) -> void:
 			_save()
 		Cmd.SAVE_AS:
 			_show_save_dialog()
+		Cmd.RELOAD:
+			_reload_game_data(true)
 		Cmd.RECOVER:
 			_guard_unsaved(_recover_autosave)
 		Cmd.QUIT:
@@ -484,6 +490,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_D: _on_command(Cmd.DUPLICATE)
 			KEY_B: _on_command(Cmd.DRAWER)
 			KEY_Q: _on_command(Cmd.QUIT)
+			KEY_R: _on_command(Cmd.RELOAD)
 			KEY_F: palette.visible = true; palette.focus_search()
 			_: handled = false
 	else:
@@ -494,6 +501,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_L: _select_tool(EditorCanvas.Tool.LINE)
 			KEY_E: _select_tool(EditorCanvas.Tool.ERASER)
 			KEY_I: _select_tool(EditorCanvas.Tool.EYEDROPPER)
+			KEY_H: _select_tool(EditorCanvas.Tool.PAN)
 			KEY_G: _on_command(Cmd.GRID)
 			KEY_F: _on_command(Cmd.FIT)
 			KEY_1: _on_command(Cmd.ZOOM_100)
@@ -652,6 +660,21 @@ func _request_quit() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_request_quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and palette != null and canvas != null:
+		_reload_game_data(false)       # (coming back to the editor after the game's tiles or pictures changed: it shows them without being restarted)
+
+
+## Read the tile registry, the catalog and the pictures again, and show them: the drawer is built again and the canvas draws the new pictures. Without `force` nothing happens if the files
+## have not changed since they were last read. A tile kind or picture added to the game is thereby in the editor as soon as the window is looked at again (Ctrl+R does it at once).
+func _reload_game_data(force: bool) -> void:
+	var stamp := EditorCatalog.source_stamp()
+	if not force and stamp == _source_stamp:
+		return
+	_source_stamp = stamp
+	EditorCatalog.read_again()
+	palette.rebuild()
+	canvas.refresh_pictures()
+	_set_hint("Reloaded the game's tiles and pictures (%d kinds)." % TileRegistry.kinds().size())
 
 
 func _load_config() -> void:

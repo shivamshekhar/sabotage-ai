@@ -34,7 +34,7 @@ func _main() -> void:
 	_check("physics interpolation is on", ProjectSettings.get_setting("physics/common/physics_interpolation", false) == true)
 	_check("2D transforms snap to whole pixels", ProjectSettings.get_setting("rendering/2d/snap/snap_2d_transforms_to_pixel", false) == true)
 
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(5)

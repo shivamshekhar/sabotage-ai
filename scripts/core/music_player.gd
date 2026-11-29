@@ -2,7 +2,7 @@ class_name MusicPlayer
 extends AudioStreamPlayer
 ## The background music: one looping track that keeps playing while levels change (it lives under the root node, not under the level, so
 ## reloading a level does not restart it). Main starts it with MusicPlayer.ensure_playing(). Set the environment variable
-## SABOTAGE_NO_MUSIC=1 to play without it. There is no music in a headless run (the automated tests).
+## NO_MUSIC=1 to play without it. There is no music in a headless run (the automated tests).
 
 # TRACK: the music file. It is copyright-free music ("The Mountain" by the_mountain on Pixabay, retro game style; see assets/audio/CREDITS.md).
 const TRACK := AssetPaths.MUSIC_LEVEL
@@ -19,7 +19,7 @@ var track := TRACK
 ## Make sure the music is playing: starts it the first time and does nothing after that. `music_file` is the track to play (the
 ## game's own by default); the boss stage passes BOSS_TRACK.
 static func ensure_playing(tree: SceneTree, music_file: String = TRACK) -> void:
-	if OS.get_environment("SABOTAGE_NO_MUSIC") != "" or DisplayServer.get_name() == "headless":
+	if OS.get_environment("NO_MUSIC") != "" or DisplayServer.get_name() == "headless":
 		return
 	if tree.root.has_node("Music"):
 		var current := tree.root.get_node("Music") as MusicPlayer

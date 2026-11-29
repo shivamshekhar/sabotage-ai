@@ -119,6 +119,8 @@ func _main() -> void:
 	for i in PICKS:
 		everyday_ok = everyday_ok and LightAttack.EVERYDAY.has(LightAttack.pick_object(LightAttack.for_torso(&"t_shirt")))
 	_check("a torso with no attack of its own throws the everyday objects", everyday_ok)
+	_check("an energy blast costs half the energy of a throw, the other attacks the full cost", is_equal_approx(LightAttack.energy_cost(LightAttack.for_torso(&"martial_gi")), Player.THROW_ENERGY_COST * 0.5)
+			and is_equal_approx(LightAttack.energy_cost(LightAttack.for_torso(&"smock")), Player.THROW_ENERGY_COST))
 	_check("a blast does half of what a thrown object does", HomingBlast.DAMAGE == Projectile.DAMAGE / 2 and HomingBlast.DAMAGE > 0, str(HomingBlast.DAMAGE))
 
 	# ---- the shot that is made follows the torso, also for an outfit put together by hand
@@ -127,8 +129,13 @@ func _main() -> void:
 	var shot := await _shoot_with(&"shinobi_vest")
 	_check("a shinobi vest throws a shuriken", shot is Projectile and (shot as Projectile).object_name == "shuriken")
 	await _wait(30)
+	player.energy.set_level(1.0)
+	var level_before := player.energy.level
 	var other := await _shoot_with(&"martial_gi")
 	_check("a martial-arts gi, worn with the other pieces as they were, fires an energy blast", other is HomingBlast)
+	_check("and the shot took that energy from the bar", is_equal_approx(player.energy.level, level_before - LightAttack.energy_cost(LightAttack.for_torso(&"martial_gi"))), "%.3f" % player.energy.level)
+	var fist := player.visuals().fist_front(1)
+	_check("and the blast leaves the fist", other.global_position.distance_to(fist) < NOZZLE_MARGIN, "%.1f px from it" % other.global_position.distance_to(fist))
 	await _wait(30)
 	var bubble := await _shoot_with(&"aloha_shirt")
 	_check("an aloha shirt blows a bubble", bubble is Bubble)

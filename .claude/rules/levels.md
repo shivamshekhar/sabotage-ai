@@ -7,6 +7,16 @@
   really blocks the way. Every level has exactly one power-up box that a player can reach.
 - Every level has room for its exit door (3 tiles up and one beside it, nothing solid; checked by `LevelChecks`).
 - Every deadly pit has its warning sign on the ground before it (`PitSigns`; `tools/level_cli.sh pit-signs <file>` adds the missing ones; `solve` fails without them).
+- **The editor follows the game by itself; keep it that way.** Write editor code so that a new game feature needs no editor change:
+  - What the editor offers and draws comes from data, not from a branch per thing: the palette from `levels/common/tile_registry.json`, the inspectors from
+    `tools/level_editor/catalog.json`, the pictures from the registry entry's `sprite`. A kind with only a registry entry is drawn by `EditorCanvas._draw_registry_kind()`; a
+    kind it cannot draw shows as a **magenta labelled square, never as nothing** (the power-up box was once invisible because only `decor` kinds were drawn).
+  - Do not add a `match` arm to the canvas for something a registry entry can say. A new **behavior** of tile kind, a new sprite spec key, a new minigame or level key: teach
+    `EditorCatalog.texture()` / the catalog, and `tools/tests/editor_sync_test.gd` (which fails for any kind without a picture, minigame or meta key the editor lacks) goes green.
+  - It updates by itself: the Claude hook (`.claude/settings.json` -> `tools/hooks/claude_post_edit.py`) runs `sync_editor.py` and the editor tests after every edit of a file the
+    editor depends on and returns what is missing as feedback (**act on it in the same turn**); the pre-commit hook adds the missing registry entries to the commit; a running editor
+    reloads the registry, catalog and pictures when its window gets focus (or Ctrl+R).
+  - A game change that touches what the editor depends on (tile kinds, pictures, object types, minigames, level keys, constants) is not finished until `tools/run_tests.sh` passes.
 - **The editor must always be up to date.** Its palette comes from the tile registry and its inspectors from `tools/level_editor/catalog.json`. After adding a
   tile picture run `python tools/sync_editor.py`; after adding a minigame, a level-meta key or an object add it to the catalog.
   `tools/tests/editor_sync_test.gd` fails when something the game knows is missing from the editor.

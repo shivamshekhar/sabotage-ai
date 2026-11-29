@@ -25,9 +25,18 @@ static func add(points: int, at: Vector2) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or points == 0:
 		return
+	add_text("+%d" % points if points > 0 else str(points), at, COLOR)
+
+
+## The same for any short text, in `color` (the "+1" of a token picked up).
+static func add_text(text: String, at: Vector2, color: Color) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
 	var parent: Node = tree.current_scene if tree.current_scene != null else tree.root
 	var p := ScorePopup.new()
-	p.text = "+%d" % points if points > 0 else str(points)
+	p.text = text
+	p.color = color
 	p.position = at
 	p.z_index = Z
 	p.add_to_group(Groups.SCORE_POPUPS)
@@ -43,6 +52,7 @@ class ScorePopup:
 	extends Node2D
 
 	var text := ""
+	var color := ScorePopups.COLOR
 
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
@@ -50,4 +60,4 @@ class ScorePopup:
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var at := Vector2(-width / 2.0, 0.0)
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, ScorePopups.OUTLINE)
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ScorePopups.COLOR)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

@@ -89,7 +89,7 @@ SASH_HEIGHT = 5.0                   # how tall the sash is (px)
 GI_ORANGE = (236, 138, 36)          # the orange of the martial-arts outfit, for the pieces that are not dyed with the shirt
 REAR_MARGIN = 1.2                   # the rear arm is cut out with this much (px) round it, so none of its soft edge pixels stays
 WAVE_ARM_BACK, WAVE_ARM_DROP, WAVE_ARM_FORWARD, WAVE_ARM_WIDTH = 24.0, 5.0, 7.0, 5.4   # the second arm of the martial-arts shooting pose: where it starts (px behind the first fist), how far below the first arm it is, where its hand ends (px in front of the first fist), how thick it is
-ORB_FORWARD, ORB_RADIUS, ORB_RAYS = 13.5, 8.5, 8   # the ball of energy in the martial-arts shooting pose: how far (px) in front of the fist its middle is, how big it is, how many rays
+ORB_FORWARD = 13.5       # the ball of energy of the martial-arts shooting pose is formed by the game (ChargeEffect) between the two hands: how far (px) in front of the fist its middle is
 SPIKY_TEMPLATE = os.path.join(HERE, "sources", "spiky_hair_idle1.png")
 SPIKY_SCALE_LOWEST, SPIKY_SCALE_HIGHEST = 0.92, 1.12   # the template is never scaled further than this (a hurt flinch squashes the hair: it must not shrink the spikes to nothing)
 SPIKY_RESCALE = 0.04                # a pose whose hair is this much wider or narrower (a fraction) than in the standing pose gets the template scaled to match; below that it is only moved
@@ -98,6 +98,8 @@ HEAD_ZONE = 7.0                   # the smoothing below changes the picture only
 HEAD_FILL = 4.5                   # dents in the face's outline (the cheek) narrower than twice this (px) are filled (larger: a smoother side; smaller: the original's dents stay)
 HEAD_SMOOTH = 2.5                  # spikes in it (the jag at the jaw corner) narrower than twice this are shaved (larger: a rounder head)
 SHIRT_TINT = 8                     # a head pixel whose green is this much above its red is the shirt's colour leaking over the jaw (a soft edge): it is cut away
+BALL_CENTRE = [0.0, 0.0]           # where the middle of that ball is in the wave pose (px in the frame): the game draws the ball there
+FIST_FRONT = [0.0, 0.0]            # the front of the fist held out in the release pose (action2): where a blast of energy leaves the hand
 TOY_MUZZLE = [0.0, 0.0]            # the same for the toy bubble gun, in the release pose (action2): the middle of its wand ring, where a bubble is blown from
 MUZZLE = [0.0, 0.0]               # filled in when the shoot pose is drawn: where the muzzle is in its frame (px)
 SPIKY_REF = None                    # where the eyes are in the standing pose (see eyes_anchor) and how wide its hair is, found once: the template was drawn for it
@@ -768,8 +770,8 @@ def rear_arm(p):
 
 
 def energy_hands(p):
-    """The shooting pose for the martial-arts outfit: no gun, a ball of energy held between both hands (the fist that is out furthest forward, and a second arm and hand under the ball).
-    Its front is where the gun's muzzle is, so the energy wave leaves from the same place. None if the frame has no fist."""
+    """The shooting pose for the martial-arts outfit: no gun, both hands held out with room between them for a ball of energy (the fist that is out furthest forward, and a second arm and hand
+    under it). The ball is not in the picture: the game forms it there, growing, while the hero charges (BALL_CENTRE is where). None if the frame has no fist."""
     if not p.hand_pieces:
         return None
     fist = max(p.hand_pieces, key=lambda q: q.cx)
@@ -782,16 +784,7 @@ def energy_hands(p):
     hand = mk(W, H)
     ell(hand, arm_end[0] + 0.5, arm_end[1], 3.8, 3.5)
     put(c, hand, SKIN)
-    cx, cy = gx + ORB_FORWARD, gy - 1.0
-    for radius, color in ((ORB_RADIUS, (36, 84, 196)), (ORB_RADIUS - 1.6, (62, 150, 240)), (ORB_RADIUS - 3.2, (120, 214, 255)), (ORB_RADIUS - 5.2, (220, 246, 255)), (ORB_RADIUS - 6.8, (255, 255, 255))):
-        ball = mk(W, H)
-        ell(ball, cx, cy, radius)
-        put(c, ball, color)
-    for k in range(ORB_RAYS):                                       # short rays of light round the ball
-        angle = 2 * np.pi * k / ORB_RAYS + 0.3
-        a = (cx + np.cos(angle) * (ORB_RADIUS - 0.5), cy + np.sin(angle) * (ORB_RADIUS - 0.5))
-        b = (cx + np.cos(angle) * (ORB_RADIUS + 2.5), cy + np.sin(angle) * (ORB_RADIUS + 2.5))
-        put(c, strokes([[a, b]], 1.3), (150, 226, 255))
+    BALL_CENTRE[0], BALL_CENTRE[1] = gx + ORB_FORWARD, gy - 1.0
     return c
 
 
@@ -823,6 +816,9 @@ def build(up, stern=True, gun=None, blink=False):
     detail_gloves(content["gloves"], p)
     detail_boots(content["boots"], p)
     muzzle = detail_gun(content["gun"], p) if gun == "emp" else None
+    if gun == "toy" and p.hand_pieces:
+        fist = max(p.hand_pieces, key=lambda q: q.cx)
+        FIST_FRONT[0], FIST_FRONT[1] = fist.box[2], fist.cy
     if gun == "toy":
         ring = detail_toy_gun(content["gun"], p)
         if ring:
@@ -1080,6 +1076,8 @@ def main():
     swaps = [(part, style) for (part, style) in standing if style is not None] + [("hair", "none"), ("goggles", "none"), ("gloves", "none")]
     styles = contact_sheet([stack(standing).resize((W, H), Image.LANCZOS)] + [stack(standing, swap).resize((W, H), Image.LANCZOS) for swap in swaps], cols=5)
     styles.resize((styles.width * 2, styles.height * 2), Image.NEAREST).save(art_lib.preview_path("player_styles.png"))
+    print("wave ball centre at (%.1f, %.1f): copy it to PlayerSprite.BALL_CENTRE" % (BALL_CENTRE[0], BALL_CENTRE[1]))
+    print("fist front at (%.1f, %.1f): copy it to PlayerSprite.FIST_FRONT" % (FIST_FRONT[0], FIST_FRONT[1]))
     print("toy gun nozzle at (%.1f, %.1f): copy it to PlayerSprite.TOY_GUN_MUZZLE" % (TOY_MUZZLE[0], TOY_MUZZLE[1]))
     print("frames: %d   muzzle at (%.1f, %.1f) in a %dx%d frame   styles shown: %s" % (len(previews), MUZZLE[0], MUZZLE[1], W, H, swaps))
 

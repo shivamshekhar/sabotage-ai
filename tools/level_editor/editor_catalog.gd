@@ -30,6 +30,19 @@ static func get_instance() -> EditorCatalog:
 	return _instance
 
 
+## Read the tile registry, the catalog and every picture again, from disk: what the game's tiles are, what the palette offers and what they look like may have changed (new tile kinds,
+## a regenerated picture). The shared catalog keeps its identity, so everything that holds it sees the new content.
+static func read_again() -> void:
+	TileRegistry.read_again()
+	SpriteLibrary.clear_cache()
+	get_instance().load_catalog(CATALOG_PATH)
+
+
+## When the files the catalog is made of last changed (the registry and the catalog file): a number that differs from the last one means `read_again()` has something new to read.
+static func source_stamp() -> int:
+	return FileAccess.get_modified_time(CATALOG_PATH) + FileAccess.get_modified_time(TileRegistry.PATH)
+
+
 ## Read the catalog file. Returns true on success; on failure the catalog stays empty and an error is pushed.
 func load_catalog(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.READ)

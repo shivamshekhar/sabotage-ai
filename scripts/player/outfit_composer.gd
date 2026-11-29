@@ -51,7 +51,7 @@ static func compose(outfit: Outfit, pose: String) -> Image:
 ## The picture of one part of `pose` as `outfit` wears it, or null if the outfit has no such part (no goggles, bald) or the pose has none (the back of the head has no goggles).
 ## The image must not be changed: it may be the kept original.
 static func part_image(outfit: Outfit, pose: String, part: StringName) -> Image:
-	if part == &"gun" and not _gun_shown(outfit, pose):
+	if part == &"gun" and not _gun_shown(outfit, WardrobeCatalog.pose_for(outfit.style(&"torso"), pose)):
 		return null
 	var changeable := WardrobeCatalog.SLOTS.has(part)
 	var source_pose := CharacterPoses.part_pose(WardrobeCatalog.pose_for(outfit.style(&"torso"), pose), part)
@@ -79,11 +79,14 @@ static func part_image(outfit: Outfit, pose: String, part: StringName) -> Image:
 	return picture
 
 
-## True if the gun part is drawn in `pose` for `outfit`: the EMP gun (or the ball of energy) in the shooting poses, the toy gun in the throwing poses for an outfit that holds it
+## True if the gun part is drawn in `pose` (the picture the shooting pose really is: see WardrobeCatalog.pose_for) for `outfit`: the EMP gun in the shooting pose if the outfit's heavy attack
+## has one (see HeavyAttack), the second hand of the wave pose, the toy gun in the throwing poses for an outfit that holds it
 ## (see LightAttack.holds_toy_gun()). No other pose has a gun.
 static func _gun_shown(outfit: Outfit, pose: String) -> bool:
-	if pose == "shoot" or pose == "wave":
+	if pose == "wave":
 		return true
+	if pose == "shoot":
+		return bool(HeavyAttack.for_torso(outfit.style(&"torso"))["gun"])
 	return TOY_GUN_POSES.has(pose) and LightAttack.holds_toy_gun(outfit)
 
 

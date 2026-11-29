@@ -1,6 +1,6 @@
 extends Node2D
 ## Entry point: wires input, level, player, camera, touch controls and the win banner.
-## Set env var SABOTAGE_PREVIEW=1 to render a zoomed-out view of the whole level.
+## Set env var PREVIEW=1 to render a zoomed-out view of the whole level.
 
 # TOUCH_SIDE_PADDING: on phones only, how far in pixels the camera may scroll past each end
 # of the level. The level draws that much decorative wall beyond its edges
@@ -50,9 +50,9 @@ func _ready() -> void:
 	player.spawn = level.spawn
 	player.ladders = level.ladders
 	player.position = level.spawn
-	# Debug aid: SABOTAGE_START="column,row" starts the player standing on that map tile (row = the tile the
+	# Debug aid: START="column,row" starts the player standing on that map tile (row = the tile the
 	# feet are in), e.g. to look at a part of a big level. It also becomes the respawn point.
-	var start_at := OS.get_environment("SABOTAGE_START").split(",")
+	var start_at := OS.get_environment("START").split(",")
 	if start_at.size() == 2:
 		player.position = Vector2((float(start_at[0]) + 0.5) * Level.T, (float(start_at[1]) + 1.0) * Level.T)
 		player.spawn = player.position
@@ -85,8 +85,8 @@ func _ready() -> void:
 
 
 ## Which level to load, in this order: a level file given on the command line (`-- --level-file=path`) or in the environment
-## variable SABOTAGE_LEVEL_FILE; the level chosen by finishing the previous one (LevelData.selected_id); the environment
-## variable SABOTAGE_LEVEL (a folder name in levels/, such as "level_02", or "test" for the test level);
+## variable LEVEL_FILE; the level chosen by finishing the previous one (LevelData.selected_id); the environment
+## variable LEVEL (a folder name in levels/, such as "level_02", or "test" for the test level);
 ## otherwise the default level. An unknown value warns and falls back to the default.
 func _chosen_level_id() -> String:
 	var path := _level_file_path()
@@ -101,26 +101,26 @@ func _chosen_level_id() -> String:
 			return LevelData.FILE_ID
 	if LevelData.selected_id != "" and LevelData.has_level(LevelData.selected_id):
 		return LevelData.selected_id
-	var wanted := OS.get_environment("SABOTAGE_LEVEL")
+	var wanted := OS.get_environment("LEVEL")
 	if wanted == "":
 		return LevelData.DEFAULT_ID
 	if not LevelData.has_level(wanted):
-		push_warning("Unknown SABOTAGE_LEVEL '%s'; using level %s" % [wanted, LevelData.DEFAULT_ID])
+		push_warning("Unknown LEVEL '%s'; using level %s" % [wanted, LevelData.DEFAULT_ID])
 		return LevelData.DEFAULT_ID
 	return wanted
 
 
-## The level file to play, if any: `--level-file=path` after `--` on the command line, or SABOTAGE_LEVEL_FILE.
+## The level file to play, if any: `--level-file=path` after `--` on the command line, or LEVEL_FILE.
 func _level_file_path() -> String:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--level-file="):
 			return arg.trim_prefix("--level-file=")
-	return OS.get_environment("SABOTAGE_LEVEL_FILE")
+	return OS.get_environment("LEVEL_FILE")
 
 
 func _setup_camera(level: Level, player: Player) -> void:
 	var cam := Camera2D.new()
-	if OS.get_environment("SABOTAGE_PREVIEW") != "":
+	if OS.get_environment("PREVIEW") != "":
 		cam.position = Vector2(level.world_w, level.world_h) / 2.0
 		# Fit the whole level in the window (with a small margin).
 		var view := Vector2(get_viewport().get_visible_rect().size)

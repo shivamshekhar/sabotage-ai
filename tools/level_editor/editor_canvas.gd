@@ -5,7 +5,7 @@ extends Control
 ## through the EditorDocument. Only the visible tiles are drawn, with textures cached, so large levels stay fast.
 
 ## The tools.
-enum Tool { SELECT, PAINT, RECT, LINE, ERASER, EYEDROPPER }
+enum Tool { SELECT, PAINT, RECT, LINE, ERASER, EYEDROPPER, PAN }
 
 ## Emitted with a short hint for the status bar (what the tool will do, or why a placement is refused).
 signal hint(text: String)
@@ -43,6 +43,14 @@ const GHOST_BAD := Color(1.0, 0.3, 0.3)
 
 # GHOST_WARN: tint multiplied over a ghost that is allowed but breaks a soft rule (yellow).
 const GHOST_WARN := Color(1.0, 0.85, 0.35)
+
+# DRAWN_WITH_SOLIDS: the behaviours of registry kinds that _draw_solids() draws (so the generic drawing of a registry kind leaves them out).
+const DRAWN_WITH_SOLIDS: Array[String] = ["solid", "barrier"]
+
+# PLACEHOLDER_COLOR / PLACEHOLDER_LABEL_LENGTH / PLACEHOLDER_FONT_SIZE: what a kind with no picture looks like in the editor (a labelled square; the label is the first letters of its key).
+const PLACEHOLDER_COLOR := Color(1.0, 0.2, 0.9)
+const PLACEHOLDER_LABEL_LENGTH := 8
+const PLACEHOLDER_FONT_SIZE := 12
 
 # DECOR_TINT: colour the game multiplies over decor sprites (Level._decor).
 const DECOR_TINT := Color(0.78, 0.82, 0.95)
@@ -242,13 +250,15 @@ func _emit_tool_hint() -> void:
 		Tool.PAINT:
 			hint.emit("Paint: %s. Click or drag to place, right click to erase, Esc to put it down." % (str(armed.get("name", "pick an item in the drawer")) if not armed.is_empty() else "pick an item in the drawer"))
 		Tool.RECT:
-			hint.emit("Rectangle: drag to fill an area with the armed item (Shift = outline).")
+			hint.emit("Rectangle: drag to fill an area with the armed item (Alt = outline).")
 		Tool.LINE:
 			hint.emit("Line: drag to draw a straight line of the armed item.")
 		Tool.ERASER:
 			hint.emit("Eraser: click or drag to erase. Machines are erased whole.")
 		Tool.EYEDROPPER:
 			hint.emit("Eyedropper: click a tile to arm the same item.")
+		Tool.PAN:
+			hint.emit("Hand: drag to move the map. (With any tool: hold Shift or Space and drag, or drag with the middle mouse button.)")
 
 
 func _cancel_drag() -> void:
@@ -304,7 +314,7 @@ func _on_button(e: InputEventMouseButton) -> void:
 				_drag = ""
 		MOUSE_BUTTON_LEFT:
 			if e.pressed:
-				if Input.is_key_pressed(KEY_SPACE):
+				if tool == Tool.PAN or e.shift_pressed or Input.is_key_pressed(KEY_SPACE):      # the hand tool, or Shift or Space held: dragging moves the map, whatever the tool
 					_begin_pan(e.position)
 				else:
 					_left_down(cell, e)
@@ -400,7 +410,7 @@ func _left_up(cell: Vector2i, e: InputEventMouseButton) -> void:
 			_drag = ""
 			_stroke.clear()
 		"rect":
-			var cells := _rect_cells(_drag_start, cell, e.shift_pressed)
+			var cells := _rect_cells(_drag_start, cell, e.alt_pressed)
 			_commit_cells(cells)
 			_drag = ""
 		"line":
@@ -597,6 +607,12 @@ func _refresh_ghost_problem() -> void:
 
 
 # ---------------------------------------------------------------- drawing: helpers
+
+## Forget the pictures that were read (they are read again when drawn): after the files changed.
+func refresh_pictures() -> void:
+	_tex.clear()
+	queue_redraw()
+
 
 func _t(sprite_name: String) -> Texture2D:
 	if not _tex.has(sprite_name):
@@ -826,8 +842,8 @@ func _draw_decor(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 						_draw_machine(ch, c, r, Color.WHITE)
 					elif ch >= "1" and ch <= "9":
 						_draw_gate(ch, c, r)
-					elif str(catalog.entry_for_char(ch).get("behavior", "")) == "decor":   # a picture that is only a registry entry
-						_tile(str((catalog.entry_for_char(ch).get("sprite", {}) as Dictionary).get("tile", "")), c, r, DECOR_TINT)
+					else:
+						_draw_registry_kind(catalog.entry_for_char(ch), ch, c, r)
 
 
 func _draw_machine(ch: String, c: int, r: int, mod: Color) -> void:
@@ -872,7 +888,7 @@ func _draw_solids(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 					_tile("spikes_down", c, r)
 				_:
 					var kind := catalog.entry_for_char(row[c])
-					if str(kind.get("behavior", "")) in ["solid", "barrier"]:   # a block that is only a registry entry (a barrier is invisible in the game, shown here)
+					if str(kind.get("behavior", "")) in DRAWN_WITH_SOLIDS:   # a block that is only a registry entry (a barrier is invisible in the game, shown here)
 						_tile(str((kind.get("sprite", {}) as Dictionary).get("tile", "")), c, r)
 
 
@@ -898,6 +914,22 @@ func _draw_actors(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 				var span := LevelData.bro_flat_span(typed, c, r)
 				if span < LevelData.bro_min_flat_tiles():
 					draw_rect(Rect2(c * T, r * T, T, T), Color(1, 0.2, 0.2, 0.25))
+
+
+## A cell of a kind that has no drawing code of its own, only a registry entry (decor, the power-up box, and every kind added later): its picture from the registry, as big as a tile.
+## A kind that cannot be drawn (no picture, or a character the registry does not know) is shown as a labelled magenta square, never as nothing: a thing that is in the level must be
+## visible in the editor. Solid and barrier kinds are drawn with the solids.
+func _draw_registry_kind(entry: Dictionary, ch: String, c: int, r: int) -> void:
+	var behavior := str(entry.get("behavior", ""))
+	if behavior in DRAWN_WITH_SOLIDS:
+		return
+	var tex := _entry_tex(entry) if not entry.is_empty() else null
+	if tex != null:
+		draw_texture_rect(tex, Rect2(c * T, r * T, T, T), false, DECOR_TINT if behavior == "decor" else Color.WHITE)
+		return
+	draw_rect(Rect2(c * T, r * T, T, T), Color(PLACEHOLDER_COLOR, 0.45))
+	draw_rect(Rect2(c * T, r * T, T, T), PLACEHOLDER_COLOR, false, 2.0 / zoom)
+	draw_string(ThemeDB.fallback_font, Vector2(c * T + 4, (r + 1) * T - 8), str(entry.get("key", ch)).left(PLACEHOLDER_LABEL_LENGTH), HORIZONTAL_ALIGNMENT_LEFT, T - 8, PLACEHOLDER_FONT_SIZE, Color.WHITE)
 
 
 func _draw_pits(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
@@ -995,7 +1027,7 @@ func _draw_tool_overlay() -> void:
 		draw_rect(Rect2(_hover.x * T, _hover.y * T, T, T), Color(1, 1, 1, 0.5), false, 2.0 / zoom)
 	match _drag:
 		"rect", "line":
-			var cells := _rect_cells(_drag_start, _drag_cell, Input.is_key_pressed(KEY_SHIFT)) if _drag == "rect" else _line_cells(_drag_start, _drag_cell)
+			var cells := _rect_cells(_drag_start, _drag_cell, Input.is_key_pressed(KEY_ALT)) if _drag == "rect" else _line_cells(_drag_start, _drag_cell)
 			var ch := _armed_char()
 			var mod := Color(1, 1, 1, GHOST_ALPHA)
 			for c in cells:

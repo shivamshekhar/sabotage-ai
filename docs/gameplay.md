@@ -10,18 +10,42 @@
 | Heavy attack: the EMP gun on foot, the missile in the mech                           | **S**                       | **X** button              |
 | Start the game (title screen)                                                        | **Enter**                   | tap anywhere              |
 
-The PC keys can be changed in the settings (title screen, SETTINGS: click a key, press the new one); on a phone the settings list what the buttons (X, Y, A, B) do. Heavy attack on foot fires the **EMP gun**: the player takes the gun out (the `shoot` picture of the hero, with the gun drawn in the fist, made by `tools/art/generate_player.py` and shown by `PlayerSprite`, which also makes the figure vibrate a little with the recoil) and [`EmpGun`](../scripts/player/emp_gun.gd) keeps firing a stream of electricity
+The PC keys can be changed in the settings (title screen, SETTINGS: click a key, press the new one); on a phone the settings list what the buttons (X, Y, A, B) do. Heavy attack on foot depends on the torso ([HeavyAttack](../scripts/player/heavy_attack.gd)): the **martial-arts gi** holds the button for **0.6 s** while a glowing ball of energy forms between both hands (specks stream in), then fires the wave; the **shinobi vest** makes the fist glow and crackle with lightning for **0.6 s** (a lightning blade, no gun in the hand), then fires the same bolt of lightning from it; letting go before the charge is full fires nothing and costs nothing ([ChargeEffect](../scripts/common/effects/charge_effect.gd)). Every other torso fires the **EMP gun** at once: the player takes the gun out (the `shoot` picture of the hero, with the gun drawn in the fist, made by `tools/art/generate_player.py` and shown by `PlayerSprite`, which also makes the figure vibrate a little with the recoil) and [`EmpGun`](../scripts/player/emp_gun.gd) keeps firing a stream of electricity
 ([`ElectricArc`](../scripts/common/effects/electric_arc.gd): a bolt of lightning made of straight, jagged pieces that strikes a new path every 0.05 s, with hard forks, a soft glow that lights the level round it and sparks where it hits; in the martial-arts outfit, which has no gun (its `wave` pose has both hands held round a ball of energy), the stream is a wide wave of energy, [`EnergyBeam`](../scripts/common/effects/energy_beam.gd), that hits what it covers) straight ahead **for as long as the button is held**, like the mech's laser: **560 px** reach, stopped by a wall,
-**40 damage** to the first enemy it rests on every 0.6 s, and it uses the energy bar up very fast (**1.5 s** of firing for a full bar; no throwing meanwhile, and the bar refills only after you let go). In the mech the heavy attack is the missile instead.
+**40 damage** to the first enemy it rests on every 0.6 s, and it uses the energy bar up very fast (**1 s** of firing for a full bar, 50% more energy than before; no throwing meanwhile, and the bar refills only after you let go). In the mech the heavy attack is the missile instead.
 
 ## The title screen and the settings
 
 The game starts on the title screen ([scenes/title.tscn](../scenes/title.tscn), `scripts/ui/title/`): the logo in the middle with PRESS ENTER TO START (TAP ANYWHERE TO START on a phone), the menu down
 the left, the hero standing on the floor in front of an exit door, and a distant, out-of-focus stretch of a data center drifting behind (the real level backgrounds, floors, racks, pits
 with their creatures and pacing bros: `TitleBackdrop`, put out of focus by `defocus.gdshader`). The level's music plays on it and carries on into the game. Starting makes the hero
-walk to the door by himself and go in; the screen flashes white and level 1 clears away from the white. The menu (`TitleMenu`) has LEVELS, UPGRADES, VEHICLES and GADGETS as places for later (a tap says
-"coming soon") and a working SETTINGS (`SettingsPanel`): the music and sound-effect volumes (block meters: tap or drag), and the controls (see above). Settings are kept in `user://settings.cfg`
-(`Settings`, `KeyBindings`); music and effects play on the `Music` and `SFX` audio buses (`AudioBuses`, `Sfx`). Running with a level chosen (`SABOTAGE_LEVEL`, `-- --level-file=`) or `SABOTAGE_NO_TITLE=1` skips the title.
+walk to the door by himself and go in; the screen flashes white and level 1 clears away from the white. The menu (`TitleMenu`) has LEVELS and UPGRADES as places for later (a tap says
+"coming soon"), the **SHOP** (below), a working WARDROBE, an **EXIT GAME** button (red, last: it asks "are you sure you want to exit?" with a safe CANCEL focused, and only YES leaves: `ConfirmDialog`, `GameExit`; in a browser it closes the tab, or shows a blank page if the browser refuses) and a working SETTINGS (`SettingsPanel`): the music and sound-effect volumes (block meters: tap or drag), and the controls (see above). Settings are kept in `user://settings.cfg`
+(`Settings`, `KeyBindings`); music and effects play on the `Music` and `SFX` audio buses (`AudioBuses`, `Sfx`). Running with a level chosen (`LEVEL`, `-- --level-file=`) or `NO_TITLE=1` skips the title.
+
+## The hero's name
+
+The player names their hero (`PlayerProfile`, kept in `user://profile.cfg`). The first time they press Enter (or Start, or tap on a phone) on the title screen with no name, a dialog asks for one
+(`NameDialog`): **at most 10 characters** (letters, digits, spaces, `_` and `-`: the characters the game's font has), a text box that opens the **system keyboard** on Android, the reason a name is refused shown as
+they type, and, when OK is pressed with a good name, a last "**call your hero X? are you sure?**" (`ConfirmDialog`). Only a yes keeps the name, and then the hero walks to the gate and the game starts (Esc or CANCEL
+goes back to the title). The name is shown over the hero, in capitals, and wins over a name a level file sets. **Settings > PROFILE** (`ProfilePanel`) shows it and changes it with the same dialog.
+
+**Rude names are refused** by `ProfanityFilter`, offline (no service, no AI): it reads the word lists of two open-source projects: [better_profanity](https://github.com/snguyenthanh/better_profanity) (English, MIT) and the Hindi list (in Latin letters, "Hinglish") of
+[LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), fetched into `assets/data/profanity/` by `tools/fetch_profanity_words.py` (licences in the folder and
+in `LICENSE-ASSETS.md`), reads digits as the letters they look like (`sh1t`), ignores spaces and separators (`f_u_c_k`), and refuses a
+listed word inside a longer name (`xxfuckxx`) except inside innocent words such as `Hello` or `Grape`. That package is Python, which a phone or a browser cannot run, and there is no maintained Godot 4 library, so only the small
+amount of matching a name needs is ours. No filter is perfect: an innocent name may be refused, and a clever spelling may get by. `tools/tests/profile_test.gd` checks it.
+
+## Tokens and the shop
+
+**Tokens** are the currency of the game: round green microchips in the style of a circuit board (`tools/art/generate_token.py`; `Token`, `scripts/shop/token.gd`). A **defeated AI Bro drops 3** (they fly out, fall to the
+ground, bounce once and lie there), and the levels have some lying about (the **Token** tile of the level editor, group Pickups; `token` in the tile registry). Touching one picks it up (a token near the player is
+drawn in) and shows a green "+1". The count (`Wallet`, kept in `user://wallet.cfg` with what was bought) is in the HUD next to the score and at the top right of the shop.
+
+The title menu's **SHOP** (`ShopPanel`) has a column of categories: **GADGETS** and **VEHICLES** (nothing to sell yet: "coming soon", the gadgets and vehicles are no longer in the main menu) and **WARDROBE**, which sells the
+outfits: **painter 100**, **tropical 100**, **rocker 150**, **martial arts 250**, **masked ninja 250** Tokens (`price` in `WardrobeCatalog.OUTFITS`). A card shows the hero in the outfit, its price and BUY (off while the
+player cannot pay; it asks "buy it?" first, `ConfirmDialog`). A bought outfit stays in the shop **dimmed with a green tick** (`GreenTick`) and is in the **wardrobe** from then on: until it is bought, the OUTFIT arrows skip it
+and so are the single pieces that only come with it (its hair, torso, ...) and the random outfit, and a saved outfit that was not bought is not worn. The original look is free. `tools/tests/shop_test.gd` checks all of it.
 
 ## The wardrobe
 
@@ -49,14 +73,14 @@ and nothing can hurt them, `Player.walk_to()`), fades into the dark corridor, th
 
 **The light attack follows the torso** the hero wears ([LightAttack](../scripts/player/light_attack.gd); an outfit put together piece by piece follows its torso too):
 
-| Torso                                    | Light attack                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| original t-shirt, tank top, long sleeves | a random everyday object (below)                                                                                                                                                                                                                                                                                                                                        |
-| martial-arts gi                          | a **homing energy blast** ([HomingBlast](../scripts/player/homing_blast.gd)): chases the nearest enemy ahead and curves in on it like the mech's missile ([Homing](../scripts/common/util/homing.gd)); does **half** a thrown object's damage (**5**); it looks like a ball of cyan energy with a tail of streaks, flies at **516 px/s**, and ends in a burst of specks |
-| shinobi vest (ninja)                     | a **shuriken**                                                                                                                                                                                                                                                                                                                                                          |
-| leather vest (rocker)                    | one of four **electric guitars** (red, purple flying V, black, green) or a **vinyl disc**                                                                                                                                                                                                                                                                               |
-| smock (painter)                          | a **painting**, a **paintbrush** or a **palette**                                                                                                                                                                                                                                                                                                                       |
-| aloha shirt (tropical)                   | a **soap bubble** ([Bubble](../scripts/player/bubble.gd)) blown from a **toy gun** held in the hand in the throwing poses: it is blown from the toy gun's nozzle, drifts straight ahead for 380 px (it does not fall), hurts the first enemy it meets (**10**), then floats up for a second and pops                                                                    |
+| Torso                                    | Light attack                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| original t-shirt, tank top, long sleeves | a random everyday object (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| martial-arts gi                          | a **homing energy blast** ([HomingBlast](../scripts/player/homing_blast.gd)): chases the nearest enemy ahead and curves in on it like the mech's missile ([Homing](../scripts/common/util/homing.gd)); does **half** a thrown object's damage (**5**); it looks like a ball of cyan energy with a tail of streaks, starts slow and speeds up to **619 px/s** (stretching from a round ball into a drop as it goes), and costs **half** the energy of a throw (5% of the bar), and ends in a burst of specks |
+| shinobi vest (ninja)                     | a **shuriken**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| leather vest (rocker)                    | one of four **electric guitars** (red, purple flying V, black, green) or a **vinyl disc**                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| smock (painter)                          | a **painting**, a **paintbrush** or a **palette**                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| aloha shirt (tropical)                   | a **soap bubble** ([Bubble](../scripts/player/bubble.gd)) blown from a **toy gun** held in the hand in the throwing poses: it is blown from the toy gun's nozzle, drifts straight ahead for 380 px (it does not fall), hurts the first enemy it meets (**10**), then floats up for a second and pops                                                                                                                                                                                                        |
 
 The thrown objects fly as below. A shot costs the same energy and has the same cooldown whatever it is. `tools/tests/light_attack_test.gd` checks every row.
 
@@ -112,8 +136,8 @@ decorative wall, so the player is never hidden behind the D-pad or the buttons.
 on a PC, set an environment variable first; the left mouse button then acts as a finger:
 
 ```bash
-SABOTAGE_TOUCH=1 godot --path .        # Git Bash
-$env:SABOTAGE_TOUCH = "1"; godot --path .    # PowerShell
+TOUCH=1 godot --path .        # Git Bash
+$env:TOUCH = "1"; godot --path .    # PowerShell
 ```
 
 **Jump vs. climb.** Space / the B button always jump. Up (W / Up arrow / D-pad up) is both jump and
@@ -158,7 +182,7 @@ Art: `assets/powerups/box/` (the box, `box_base`, `box_question`, six `box_break
 
 ## HUD
 
-Floating text along the top of the screen, with no bar behind it (`scripts/ui/hud.gd`; thick outlines and a shadow keep it readable), shows the score (**SCORE:** on the left) and the level number (**WORLD:** on the right), both on one line in a small font, numbered like
+Floating text along the top of the screen, with no bar behind it (`scripts/ui/hud.gd`; thick outlines and a shadow keep it readable), shows the score (**SCORE:** on the left), the **Token count** (the token's picture and the number, beside it) and the level number (**WORLD:** on the right), both on one line in a small font, numbered like
 Super Mario Bros: the six levels of the game are 1-1 to 1-6 (the boss level is 1-6; `LevelData.STAGES_PER_WORLD` levels per world; a level file can set its own with
 `meta.stage`). Defeating an AI Bro scores 100 (`GameStats`). More items will be added to the row later. The level's name is no longer
 drawn on the background.

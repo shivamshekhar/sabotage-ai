@@ -10,7 +10,7 @@ scripts/
   common/                   Reusable pieces any feature can use
     constants/              Groups, InputActions, PhysicsLayers, AssetPaths: the names, layers and paths (no other script writes them as strings)
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
-    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, GlowPulse, WhiteFlash, GroundShadow, EffectWarmUp: anything that makes a visual effect
+    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, EffectWarmUp: anything that makes a visual effect
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
     util/                   Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper: small helpers (sprite settings, blend materials, segment/rectangle geometry, an energy tank, jobs done a few a frame, many tiles in a few nodes, things that sleep off screen)
   core/
@@ -32,11 +32,14 @@ scripts/
     light_attack.gd         Which light attack goes with which torso (thrown objects, homing blast, bubble)
     player_shot.gd          What the blast and the bubble share: hit the first enemy on the way, stop at a wall
     homing_blast.gd         The martial-arts energy blast (homing, half damage)
+    heavy_attack.gd         Which heavy attack goes with which torso (EMP gun at once, or a 1 s charge: ball of energy / crackling fist)
     bubble.gd               The aloha-shirt soap bubble (drifts, floats up, pops)
   enemy/                    AI Bro, pit creatures
   boss/                     RAM Saltman and the fight (BossFight)
   vehicle/                  The mech: rules (Mech), look and legs (MechVisual), missile, laser beam
   powerup/                  The power-up box and what it gives
+  core/                     (also) PlayerProfile (the hero's name), ProfanityFilter (rude names; the better_profanity word list in assets/data/profanity/), Wallet (tokens and purchases), DebugMode and DebugOptions (the debug build and its options), GameExit
+  shop/                     The economy: Token (the currency, dropped by Bros and lying in levels) and ShopPanel (what the Tokens buy); the Wallet is in core/
   level/
     level.gd                Builds a level from its tiles (sprites, colliders, hazards, lights)
     exit_door.gd            The exit door: slides open, takes the player in, finishes the level (also on the title screen)

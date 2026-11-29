@@ -14,6 +14,7 @@ extends RefCounted
 ##   "barrier"  an invisible wall: only the player is stopped by it (enemies walk through), nothing is drawn in the game (the level
 ##              editor shows its `sprite`)
 ##   "powerup"  a floating power-up box (see PowerUpBox): jump on it and it breaks open and gives the player a vehicle; not solid
+##   "token"    a Token lying in the level (see Token): the player picks it up by touching it; not solid
 ## The solver, the AI Bro checks and the physics only care about what a tile DOES, so physics_rows() turns a map into the
 ## handful of physical classes (solid, empty, ...) first.
 
@@ -40,7 +41,7 @@ static var _by_key := {}
 
 
 ## Read the registry file again (after it changed).
-static func reload() -> void:
+static func read_again() -> void:
 	_loaded = false
 	_ensure()
 

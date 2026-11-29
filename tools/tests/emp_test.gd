@@ -1,9 +1,17 @@
 extends SceneTree
-## The player's EMP gun (the heavy attack on foot): it keeps firing for as long as the button is held, and uses the energy bar up very fast (1.5 s for a full bar); it does 40 damage
+## The player's EMP gun (the heavy attack on foot): it keeps firing for as long as the button is held, and uses the energy bar up very fast (1 s for a full bar); it does 40 damage
 ## to the first enemy it rests on every 0.6 s, reaches 560 px, shows the gun in the hand and draws a held bolt of electricity; it stops when the button is let go or the energy runs
 ## out, hurts nothing out of reach, and does not fire in the mech (where the heavy attack is the missile). Played in the test arena (tools/tests/lib/test_arena.gd). Exits non-zero on
 ## failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/emp_test.gd
+
+# DRY_WAIT_CAP: the most frames to wait for the bar to run dry. DRY_FRAMES: how long the check then watches (frames); the bar refills 10% a second, which is less than the gun needs to fire.
+const DRY_WAIT_CAP := 300
+const DRY_FRAMES := 20
+
+# CHARGING_FRAMES: frames into the charge when the checks look at it (half of it). CHARGE_DONE_FRAMES: the frames to wait after that so the charge is done and the attack has been firing a little.
+const CHARGING_FRAMES := 18
+const CHARGE_DONE_FRAMES := 40
 
 var ok := true
 
@@ -49,6 +57,15 @@ func _waves(main: Node) -> int:
 	return count
 
 
+## How many glows of `kind` are on screen now (the ball gathered between the hands, the fist's lightning).
+func _glows(main: Node, kind: ChargeEffect.Kind) -> int:
+	var count := 0
+	for n in main.get_children():
+		if n is ChargeEffect and (n as ChargeEffect).kind == kind and (n as ChargeEffect).is_held():
+			count += 1
+	return count
+
+
 func _main() -> void:
 	InputSetup.register()
 	await _wait(2)
@@ -64,7 +81,7 @@ func _main() -> void:
 	player._facing = 1
 	await _wait(30)
 
-	_check("the numbers: 40 damage every 0.6 s, a full bar lasts 1.5 s", EmpGun.DAMAGE == 40 and is_equal_approx(EmpGun.HIT_INTERVAL, 0.6) and is_equal_approx(EmpGun.TIME, 1.5))
+	_check("the numbers: 40 damage every 0.6 s, a full bar lasts 1 s", EmpGun.DAMAGE == 40 and is_equal_approx(EmpGun.HIT_INTERVAL, 0.6) and is_equal_approx(EmpGun.TIME, 1.0))
 	_check("the gun is put away to begin with", not player.visuals().gun_shown())
 	player.energy.fill()
 
@@ -81,13 +98,17 @@ func _main() -> void:
 	_check("its muzzle is in front of the player, at about chest height", muzzle.x > player.global_position.x + 40.0 and muzzle.y < player.global_position.y - 40.0 and muzzle.y > player.global_position.y - 130.0, str(muzzle - player.global_position))
 	_check("it keeps firing while the button is held: another hit after 0.6 s", await _hit_again(near, health - EmpGun.DAMAGE, 50), "%d" % near.health)
 	_check("it is still one bolt (not a new one for each hit)", _arcs(main) == 1, str(_arcs(main)))
-	_check("it uses the energy fast: 1 / 1.5 of the bar a second", player.energy.level < energy - 0.3, "%.2f -> %.2f" % [energy, player.energy.level])
+	_check("it uses the energy fast: 1 / 1.0 of the bar a second", player.energy.level < energy - 0.3, "%.2f -> %.2f" % [energy, player.energy.level])
 
-	# it runs dry: the bar is used up in 1.5 s and the firing stops (until it has refilled a little)
-	await _wait(100)
+	# it runs dry: the bar is used up in 1 s and the firing stops (until it has refilled a little)
+	var waited := 0
+	while not player.energy.is_dry() and waited < DRY_WAIT_CAP:         # (as long as the bar takes to run dry, not a fixed number of frames)
+		await process_frame
+		waited += 1
+	await process_frame
 	_check("it stops when the energy is used up", not player._emp_firing and player.energy.is_dry())
 	var after_dry := near.health
-	await _wait(60)
+	await _wait(DRY_FRAMES)
 	_check("and the enemy takes no more damage while it is dry", near.health == after_dry)
 	Input.action_release(InputActions.ATTACK_HEAVY)
 	await _wait(int((ElectricArc.FADE_TIME + ElectricArc.TAIL) * 60.0) + 20)
@@ -107,19 +128,50 @@ func _main() -> void:
 	_check("an enemy beyond its reach is not hurt", far.health == far_health)
 	await _wait(int((ElectricArc.FADE_TIME + ElectricArc.TAIL) * 60.0) + 20)
 
-	# in the martial-arts outfit (no gun) the same attack is a wave of energy
+	# in the martial-arts outfit (no gun) the same attack is a wave of energy, after a charge: a ball of energy forms between the hands
 	Wardrobe.change(&"torso", &"martial_gi")
 	player.energy.fill()
 	var wave_target := _target(main, player.global_position.x + 400.0)
 	await _wait(10)
 	var wave_health := wave_target.health
 	Input.action_press(InputActions.ATTACK_HEAVY)
-	await _wait(6)
-	_check("in the martial-arts outfit the attack is an energy wave, one of them and no lightning", _waves(main) == 1 and _arcs(main) == 0, "%d waves, %d bolts" % [_waves(main), _arcs(main)])
+	await _wait(CHARGING_FRAMES)
+	_check("the martial-arts attack first charges: a glowing ball forms, nothing is fired yet and no energy is used", _glows(main, ChargeEffect.Kind.BALL) == 1 and _waves(main) == 0 and wave_target.health == wave_health and is_equal_approx(player.energy.level, 1.0),
+			"%d glows, %d waves, energy %.2f" % [_glows(main, ChargeEffect.Kind.BALL), _waves(main), player.energy.level])
+	_check("and the arm is out while it charges, with no gun", player.visuals().gun_shown() and player._emp_firing)
+	await _wait(CHARGE_DONE_FRAMES)
+	_check("then the attack is an energy wave, one of them and no lightning", _waves(main) == 1 and _arcs(main) == 0, "%d waves, %d bolts" % [_waves(main), _arcs(main)])
 	_check("the wave hits as hard as the bolt: 40 damage", wave_target.health == wave_health - EmpGun.DAMAGE, "%d -> %d" % [wave_health, wave_target.health])
+	_check("the ball stays in the hands while it fires", _glows(main, ChargeEffect.Kind.BALL) == 1)
 	Input.action_release(InputActions.ATTACK_HEAVY)
 	await _wait(int((EnergyBeam.FADE_TIME + EnergyBeam.TAIL) * 60.0) + 20)
-	_check("letting go ends the wave", _waves(main) == 0, str(_waves(main)))
+	_check("letting go ends the wave and the glow", _waves(main) == 0 and _glows(main, ChargeEffect.Kind.BALL) == 0, "%d waves, %d glows" % [_waves(main), _glows(main, ChargeEffect.Kind.BALL)])
+	# letting go before the charge is full fires nothing and costs nothing
+	player.energy.fill()
+	var energy_before := player.energy.level
+	Input.action_press(InputActions.ATTACK_HEAVY)
+	await _wait(CHARGING_FRAMES)
+	Input.action_release(InputActions.ATTACK_HEAVY)
+	await _wait(int(ChargeEffect.FADE_TIME * 60.0) + 15)
+	_check("letting go before the charge is full fires nothing and costs nothing", _waves(main) == 0 and is_equal_approx(player.energy.level, energy_before) and _glows(main, ChargeEffect.Kind.BALL) == 0)
+
+	# in the shinobi vest the fist glows and crackles (a lightning blade), then the same bolt flies, with no gun in the hand
+	Wardrobe.change(&"torso", &"shinobi_vest")
+	player.energy.fill()
+	wave_target.queue_free()                    # (two enemies on the same spot: the stream would hit either)
+	var blade_target := _target(main, player.global_position.x + 400.0)
+	await _wait(10)
+	var blade_health := blade_target.health
+	Input.action_press(InputActions.ATTACK_HEAVY)
+	await _wait(CHARGING_FRAMES)
+	_check("the ninja's fist glows while it charges, and nothing is fired yet", _glows(main, ChargeEffect.Kind.BLADE) == 1 and _arcs(main) == 0 and blade_target.health == blade_health)
+	_check("and the EMP gun is not in the hand (the picture of the pose has no gun)", OutfitComposer.part_image(Wardrobe.outfit(), "shoot", &"gun") == null)
+	await _wait(CHARGE_DONE_FRAMES)
+	await _hit_again(blade_target, blade_health, CHARGE_DONE_FRAMES)       # (the first hit lands as soon as the bolt rests on it: as long as that takes)
+	_check("then the same bolt of lightning is fired (40 damage)", _arcs(main) == 1 and blade_target.health == blade_health - EmpGun.DAMAGE, "%d bolts, %d -> %d" % [_arcs(main), blade_health, blade_target.health])
+	Input.action_release(InputActions.ATTACK_HEAVY)
+	await _wait(int((ElectricArc.FADE_TIME + ElectricArc.TAIL) * 60.0) + 20)
+	_check("letting go ends the bolt and the glow", _arcs(main) == 0 and _glows(main, ChargeEffect.Kind.BLADE) == 0)
 	Wardrobe.reset()
 	await _wait(int(EmpGun.POSE_TIME * 60.0) + 10)
 

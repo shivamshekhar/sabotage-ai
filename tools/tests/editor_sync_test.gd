@@ -28,6 +28,19 @@ func _main() -> void:
 			no_picture.append(str(kind["key"]))
 	_check("every tile kind in the registry has a picture", no_picture.is_empty(), str(no_picture))
 
+	# every kind that is not drawn with the solids is drawn in the editor by its picture (EditorCanvas._draw_registry_kind): one without would show as a magenta placeholder, which is
+	# how a thing that is in the level but cannot be seen in the editor (the power-up box once was) is caught
+	var placeholders := []
+	var drawn := 0
+	for item in catalog.palette_items():
+		var behavior := str(item.get("behavior", ""))
+		if behavior == "" or behavior in EditorCanvas.DRAWN_WITH_SOLIDS or not item.has("key") or TileRegistry.kind_for_key(str(item["key"])).is_empty():
+			continue
+		drawn += 1
+		if catalog.texture(item) == null:
+			placeholders.append(str(item["key"]))
+	_check("every kind of the registry has a picture the editor draws (no placeholder squares)", placeholders.is_empty() and drawn > 0, "%d kinds checked %s" % [drawn, placeholders])
+
 	# every kind is offered by the palette (unless the registry marks it hidden)
 	var offered := {}
 	for item in catalog.palette_items():

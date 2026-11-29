@@ -108,7 +108,7 @@ const HAZARD_DAMAGE_FRACTION := 0.2
 # Higher: room for longer names, but they may stick out past the sprite. Lower: shorter names only.
 const MAX_NAME_LENGTH := 10
 
-# DEFAULT_NAME: the name shown until players can choose their own (a menu is planned).
+# DEFAULT_NAME: the name shown until the player has named their hero (see PlayerProfile).
 const DEFAULT_NAME := "SABOTEUR"
 
 # PIT_DEATH_DELAY: seconds the player blinks at the bottom of a deadly pit (see PitHazard), after landing, before the
@@ -176,7 +176,7 @@ const ENERGY_BAR_SIZE := Vector2(76, 6)
 const ENERGY_BAR_FILL := Color("#3aa0ff")
 const ENERGY_BAR_BACK := Color("#14223c")
 
-# THROW_ENERGY_COST: the share of the energy bar one throw uses (0.1 = 10%); a throw needs this much energy left. ENERGY_RECOVERY: the share of the
+# THROW_ENERGY_COST: the share of the energy bar one throw uses (0.1 = 10%; an energy blast costs half: see LightAttack.BLAST_ENERGY_SHARE); a throw needs this much energy left. ENERGY_RECOVERY: the share of the
 # bar that comes back every second while the player is not throwing or firing the EMP gun (0.1 = 10% a second), a little every physics step. Bleeding halves it.
 const THROW_ENERGY_COST := 0.1
 const ENERGY_RECOVERY := 0.1
@@ -215,6 +215,7 @@ var display_name := DEFAULT_NAME:
 			_health_bar.set_title(display_name)
 
 var spawn := Vector2.ZERO
+var _shown_profile_version := 0     # the PlayerProfile version the name above the hero shows (it follows a change of name made in the settings)
 # The values below start as the constants above and may be changed per level by a level file (see apply_tuning()). Code
 # reads these variables, never the constants, so a level can make the player faster, floatier and so on.
 var run_speed := SPEED
@@ -298,6 +299,8 @@ func _ready() -> void:
 	_visuals = PlayerSprite.new()
 	add_child(_visuals)
 
+	display_name = PlayerProfile.display_name(display_name)
+	_shown_profile_version = PlayerProfile.version
 	_health_bar = HealthBar.new()
 	_health_bar.position = HEALTH_BAR_OFFSET
 	_health_bar.set_title(display_name)
@@ -318,6 +321,11 @@ func _ready() -> void:
 ## `source_x` is the x of whatever hit us, if it has a position: the knockback pushes away from it.
 func take_damage(amount: int, source_x: float = NAN, from_enemy := true) -> bool:
 	if _invuln_timer > 0.0 or _pit_dying or _pickup_frozen or is_walking_to():     # (nothing stops a player on their way into a door)
+		return false
+	if DebugOptions.infinite_health():
+		return false
+	amount = roundi(float(amount) * DebugOptions.damage_taken())           # (the debug option that makes hits weaker or stronger)
+	if amount <= 0:
 		return false
 	if mech != null:
 		return _mech_takes_damage(amount, source_x)
@@ -579,7 +587,9 @@ func interact() -> void:
 func attack_light() -> void:
 	if mech != null:
 		return    # in the mech the light attack is the laser: the Mech works it for as long as the button is held
-	if _throw_timer > 0.0 or _emp_firing or climbing or _stun_timer > 0.0 or not energy.spend(THROW_ENERGY_COST):
+	if _throw_timer > 0.0 or _emp_firing or climbing or _stun_timer > 0.0:
+		return
+	if not energy.spend(LightAttack.energy_cost(LightAttack.for_torso(Wardrobe.outfit().style(&"torso")))):     # (what the torso's attack costs: an energy blast half of a throw)
 		return
 	_energy_bar.set_ratio(energy.level)
 	_throw_timer = throw_cooldown
@@ -593,6 +603,8 @@ func _release_throw() -> void:
 	var from := global_position + Vector2(_facing * THROW_HAND.x, THROW_HAND.y)
 	if attack.get("toy_gun", false):
 		from = _visuals.toy_gun_muzzle(_facing)              # (a bubble is blown from the gun's nozzle, wherever the picture has it)
+	elif attack["kind"] == LightAttack.Kind.HOMING_BLAST:
+		from = _visuals.fist_front(_facing)                  # (and a blast of energy leaves the fist)
 	threw.emit(LightAttack.fire(get_parent(), attack, from, _facing, velocity, throw_range_scale()))
 
 
@@ -606,7 +618,7 @@ func attack_heavy() -> void:
 ## Apply a level's values (see the "player" and "terrain" sections of a level file; tools/level_editor/catalog.json lists them).
 ## Keys that are missing keep their defaults. Call it once, right after creating the player.
 func apply_tuning(player_values: Dictionary, terrain_values: Dictionary = {}) -> void:
-	display_name = str(player_values.get("name", display_name))
+	display_name = PlayerProfile.display_name(str(player_values.get("name", display_name)))      # (the name the player gave their hero wins over a level's)
 	run_speed = float(player_values.get("speed", run_speed))
 	run_accel = float(player_values.get("accel", run_accel))
 	jump_speed = float(player_values.get("jump_velocity", jump_speed))
@@ -699,12 +711,19 @@ func _physics_process(delta: float) -> void:
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
 	_stun_timer = maxf(0.0, _stun_timer - delta)
 	_status_step(delta)
+	if _shown_profile_version != PlayerProfile.version:
+		_shown_profile_version = PlayerProfile.version
+		display_name = PlayerProfile.display_name(DEFAULT_NAME)
 	_throw_timer = maxf(0.0, _throw_timer - delta)
 	_emp_firing = _emp.work(self, mech == null and not climbing and _stun_timer <= 0.0 and not is_walking_to() and Input.is_action_pressed(InputActions.ATTACK_HEAVY), delta)
 	if _emp_firing:
 		_emp_pose_timer = EmpGun.POSE_TIME
 	if mech == null:
 		_recover_energy(delta)
+	if DebugOptions.infinite_energy():
+		energy.fill()
+		if mech != null:
+			mech.energy.fill()
 	_throw_pose_timer = maxf(0.0, _throw_pose_timer - delta)
 	_emp_pose_timer = maxf(0.0, _emp_pose_timer - delta)
 	if _windup >= 0.0:
@@ -754,7 +773,7 @@ func _physics_process(delta: float) -> void:
 		var accel := 500.0 if _stun_timer > 0.0 else run_accel
 		if mech != null:
 			accel = 500.0 if _stun_timer > 0.0 else Mech.ACCEL
-		velocity.x = move_toward(velocity.x, dir * (Mech.SPEED if mech != null else SPEED), accel * delta)
+		velocity.x = move_toward(velocity.x, dir * (Mech.SPEED if mech != null else SPEED) * DebugOptions.player_speed(), accel * delta)
 		if ladder_jump:
 			velocity.y = jump_speed
 		elif not is_on_floor():

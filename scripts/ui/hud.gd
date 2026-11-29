@@ -26,10 +26,17 @@ const CAPTION := Color(0.55, 1.0, 0.78)
 const OUTLINE := Color(0.02, 0.03, 0.06, 0.95)
 const SHADOW := Color(0, 0, 0, 0.7)
 
+# TOKEN_ICON: the size (px) of the token's picture in the counter. TOKEN_GAP: the space between the score and the counter. TOKEN_COLOR: the colour of the number.
+const TOKEN_ICON := 40.0
+const TOKEN_GAP := 40.0
+const TOKEN_COLOR := Color(0.5, 1.0, 0.65)
+
 # BUTTON_GAP: the space (px) between the level number and the menu button.
 const BUTTON_GAP := 22
 
 var _score_label: Label
+var _tokens_label: Label
+var _shown_tokens := -1
 var _stage_label: Label
 var _shown_score := -1
 var _pending_stage := ""
@@ -60,6 +67,11 @@ func _ready() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(row)
 	_score_label = _item(row, "SCORE:", "000000", HORIZONTAL_ALIGNMENT_LEFT)
+	var token_gap := Control.new()
+	token_gap.custom_minimum_size = Vector2(TOKEN_GAP, 0.0)
+	token_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(token_gap)
+	_tokens_label = _token_counter(row)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -74,6 +86,25 @@ func _ready() -> void:
 	menu_button.pressed.connect(func() -> void: PauseMenu.open(get_parent()))
 	row.add_child(menu_button)
 	refresh()
+
+
+## The Token counter: the token's picture and how many the player has (in the Wallet). Returns the number's label.
+func _token_counter(row: HBoxContainer) -> Label:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	var icon := TextureRect.new()
+	icon.name = "TokenIcon"
+	icon.texture = SpriteLibrary.tile("token")
+	icon.custom_minimum_size = Vector2(TOKEN_ICON, TOKEN_ICON)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(icon)
+	var count := _label("0", VALUE_SIZE, TOKEN_COLOR, HORIZONTAL_ALIGNMENT_LEFT)
+	line.add_child(count)
+	return count
 
 
 ## One item of the row: the caption and the value side by side on one line, in the same size. Returns the value's label.
@@ -117,10 +148,12 @@ func refresh() -> void:
 		_stage_label.text = _pending_stage
 	_shown_score = GameStats.score
 	_score_label.text = "%06d" % _shown_score
+	_shown_tokens = Wallet.tokens
+	_tokens_label.text = str(_shown_tokens)
 
 
 func _process(_delta: float) -> void:
-	if _shown_score != GameStats.score:
+	if _shown_score != GameStats.score or _shown_tokens != Wallet.tokens:
 		refresh()
 
 

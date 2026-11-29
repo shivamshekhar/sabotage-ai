@@ -18,7 +18,7 @@ var mark_y := 0.0
 
 
 func _initialize() -> void:
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 
@@ -152,7 +152,7 @@ func _process(_d: float) -> bool:
 				_tp(300.0, 840.0)
 				_next(8)
 		8:  # On a phone the D-pad's up must not jump (keyboard up still does, tested above)
-			OS.set_environment("SABOTAGE_TOUCH", "1")
+			OS.set_environment("TOUCH", "1")
 			Input.action_press(InputActions.MOVE_UP)
 			if t == 12:
 				_check("phone: D-pad up does not jump", player.global_position.y > 835.0, "y=%s" % player.global_position.y)
@@ -161,7 +161,7 @@ func _process(_d: float) -> bool:
 			if t == 16:
 				_check("phone: the JUMP button still jumps", player.global_position.y < 835.0, "y=%s" % player.global_position.y)
 				_release_all()
-				OS.set_environment("SABOTAGE_TOUCH", "")
+				OS.set_environment("TOUCH", "")
 				print("ALL PASS" if ok else "SOME FAILED")
 				quit(0 if ok else 1)
 	return false

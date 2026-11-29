@@ -25,7 +25,7 @@ relative to the project root (so `levels/my.sablevel.json`).
 4. Fine-tune: `place`, `set-tile`, `fill`, `set player speed=450`, `minigame add ...`; `show` to look at the map.
 5. Chain it into the game: `tools/level_cli.sh set levels/level_05/level.sablevel.json meta next=level_06` (a level's `meta.next`
    names the level after it; none = the game restarts).
-6. Play it: `SABOTAGE_LEVEL=level_06 godot --path .`, or `godot --path . -- --level-file=levels/level_06/level.sablevel.json`, or open it in the editor.
+6. Play it: `LEVEL=level_06 godot --path .`, or `godot --path . -- --level-file=levels/level_06/level.sablevel.json`, or open it in the editor.
 
 Rules for a plan: start with `["flat", n, "PK"]` (spawn + checkpoint), end with one `["exit"]`, give each `tunnel` its own laser
 id 1-9, keep `drop` to 6 rows or fewer, flats with a Bro (`B`) need at least 7 columns, aim for 100-140 columns in total.

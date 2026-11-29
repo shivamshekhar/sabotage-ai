@@ -29,7 +29,7 @@ func _check(name: String, cond: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
-	OS.set_environment("SABOTAGE_LEVEL", "test")
+	OS.set_environment("LEVEL", "test")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	var model := LevelSolver.new(LevelData.test_level())

@@ -23,5 +23,8 @@ tmp/
 # Local settings of AI tools (the shared rules in .claude/ are committed)
 .claude/settings.local.json
 
+# Makes a build a DEBUG build (the debug options): written by tools/export_preset.sh for one export, never committed (see scripts/core/debug_mode.gd)
+debug_build.json
+
 # Node tools (prettier)
 node_modules/

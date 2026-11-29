@@ -1,16 +1,16 @@
 extends SceneTree
 ## Prints what the solver finds for a level. Usage:
-##   SABOTAGE_LEVEL=level_02 godot --headless --path . --script res://tools/solve_level.gd
+##   LEVEL=level_02 godot --headless --path . --script res://tools/solve_level.gd
 ## Not a pass/fail test; use it while designing a level. See tools/tests/levels_test.gd for the checks. (The command-line tool's
 ## `solve` command, tools/level_cli.sh solve <file>, does the same for any level file.)
 
 
 func _init() -> void:
-	var id := OS.get_environment("SABOTAGE_LEVEL")
+	var id := OS.get_environment("LEVEL")
 	if id == "":
 		id = LevelData.DEFAULT_ID
 	var map := LevelData.map(id)
-	if OS.get_environment("SABOTAGE_PRINT") != "":
+	if OS.get_environment("PRINT") != "":
 		for row in map:
 			print(row)
 	var t0 := Time.get_ticks_msec()

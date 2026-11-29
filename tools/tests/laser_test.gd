@@ -35,7 +35,7 @@ func _find_gate_one() -> void:
 
 func _initialize() -> void:
 	_find_gate_one()
-	OS.set_environment("SABOTAGE_LEVEL", "level_01")
+	OS.set_environment("LEVEL", "level_01")
 	HackPopup.force_game = "sequence"   # the level asks for a random puzzle; this test plays the memory one
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)

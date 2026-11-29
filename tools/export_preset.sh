@@ -3,6 +3,8 @@
 #
 # Usage:  tools/export_preset.sh "<preset name>" <output file> [debug|release]     (default: release)
 #   Optional env vars:  GODOT=/path/to/Godot_..._console.exe   (default: the winget install)
+#                       DEBUG_BUILD=1   make a DEBUG build: it has the debug options (settings > DEBUG OPTIONS, see scripts/core/debug_mode.gd). Without it the build is always
+#                       a production build: a stale debug flag file is removed before the export, so a production build can never carry the options.
 #
 # Why it does not simply call `godot --export-...` and wait: by default Godot runs `adb kill-server` when it quits ("Shutdown ADB on
 # Exit"), and on Windows that call can block forever, so *every* headless Godot command hangs once the Android SDK is configured. The
@@ -25,6 +27,15 @@ if ! command -v "$GODOT" > /dev/null; then
   echo "Set GODOT=/path/to/Godot_v4.7.2-stable_win64_console.exe" >&2
   exit 2
 fi
+
+# DEBUG_FLAG: the file that makes a build a debug build (scripts/core/debug_mode.gd reads it). It is git-ignored and exists only while a debug export runs.
+DEBUG_FLAG="debug_build.json"
+rm -f "$DEBUG_FLAG"
+if [ "${DEBUG_BUILD:-}" = "1" ]; then
+  echo '{"debug": true}' > "$DEBUG_FLAG"
+  echo "DEBUG build: the debug options are in it."
+fi
+trap 'rm -f "$DEBUG_FLAG"' EXIT
 
 LOG="$OUT.log"
 mkdir -p "$(dirname "$OUT")"

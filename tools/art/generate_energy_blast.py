@@ -18,9 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "assets", "projectiles", "energy_blast")
 
 # FLY_SIZE / FLY_FRAMES: the size (w, h, px) and the number of the pictures of the ball in flight. HEAD_X: where the middle of the ball is across it (the tail fills the rest).
-FLY_SIZE = (96, 48)
+FLY_SIZE = (112, 64)
 FLY_FRAMES = 4
-HEAD_X = 76.0
+HEAD_X = 88.0
+
+# EDGE_FADE: over how many px (at the top, bottom and right; the tail may reach the left edge) the picture fades to nothing, so that its glow never ends in a visible straight edge.
+EDGE_FADE = 12.0
 
 # HIT_SIZE / HIT_FRAMES: the size (px) and the number of the pictures of the burst.
 HIT_SIZE = 64
@@ -105,6 +108,10 @@ def fly_frame(k):
     over(c, SWIRL, swirl * 0.55)
     core = np.hypot((xs - cx + 1.5) / 1.1, ys - cy)
     over(c, WHITE, np.clip(1.0 - core / (radius * CORE_RATIO), 0.0, 1.0) ** 0.7)
+    fade_x = np.clip((w - 1 - xs) / EDGE_FADE, 0.0, 1.0)
+    fade_y = np.clip(np.minimum(ys, h - 1 - ys) / EDGE_FADE, 0.0, 1.0)
+    left = np.clip(xs / 6.0, 0.0, 1.0)
+    c[..., 3] *= (fade_x * fade_y * left) ** 1.5
     return c
 
 
@@ -135,6 +142,8 @@ def hit_frame(k):
                     mask = np.zeros((n, n), np.float32)
                     mask[py, px] = fade
                     over(c, colour, mask)
+    edge = np.clip((n / 2.0 - np.maximum(np.abs(xs - n / 2.0), np.abs(ys - n / 2.0))) / EDGE_FADE, 0.0, 1.0)
+    c[..., 3] *= edge ** 1.5
     return c
 
 

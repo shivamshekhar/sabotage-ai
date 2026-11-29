@@ -62,12 +62,12 @@ func _main() -> void:
 
 	# ---- skipping the title
 	_check("the title is not skipped by default", not TitleScreen.should_skip())
-	OS.set_environment("SABOTAGE_NO_TITLE", "1")
-	_check("SABOTAGE_NO_TITLE skips it", TitleScreen.should_skip())
-	OS.set_environment("SABOTAGE_NO_TITLE", "")
-	OS.set_environment("SABOTAGE_LEVEL", "level_02")
+	OS.set_environment("NO_TITLE", "1")
+	_check("NO_TITLE skips it", TitleScreen.should_skip())
+	OS.set_environment("NO_TITLE", "")
+	OS.set_environment("LEVEL", "level_02")
 	_check("so does choosing a level", TitleScreen.should_skip())
-	OS.set_environment("SABOTAGE_LEVEL", "")
+	OS.set_environment("LEVEL", "")
 
 	# ---- the screen on a PC
 	var title := _make_title()
@@ -96,6 +96,67 @@ func _main() -> void:
 	await _wait(3)
 	_check("and it can be closed", title._settings == null)
 
+	# ---- the exit button asks first, and only a yes leaves the game
+	title._on_menu(&"exit")
+	await _wait(3)
+	_check("the exit button asks 'are you sure' and does not leave by itself", title._exit_question != null and is_instance_valid(title._exit_question) and not title._started)
+	title._unhandled_input(_enter())
+	_check("Enter does not start the game while the question is open", not title._started)
+	title._on_menu(&"exit")
+	_check("a second tap does not ask again", title.find_children("*", "ConfirmDialog", true, false).size() == 1)
+	title._exit_question.cancel()
+	await _wait(3)
+	_check("cancelling closes the question and the game goes on", title._exit_question == null and not title._started)
+	var asked := ConfirmDialog.open(root, "A", "B", "YES")
+	var answers: Array[String] = []
+	asked.confirmed.connect(func() -> void: answers.append("yes"))
+	asked.cancelled.connect(func() -> void: answers.append("no"))
+	await _wait(3)
+	_check("the safe button has the focus", asked._cancel.has_focus())
+	asked.confirm()
+	asked.cancel()
+	await _wait(3)
+	_check("a dialog answers once: yes, and nothing after", answers == ["yes"], str(answers))
+	_check("the web build closes the tab, or goes to a blank page if the browser refuses", GameExit.WEB_CLOSE.contains("window.close()") and GameExit.WEB_CLOSE.contains("location.replace"))
+
+	# ---- a hero with no name is asked for one before the game starts
+	PlayerProfile.forget()
+	var unnamed := _make_title()
+	await _wait(5)
+	unnamed._unhandled_input(_enter())
+	await _wait(3)
+	_check("Enter with no name asks for one first: a dialog, and the game has not started", unnamed._naming != null and is_instance_valid(unnamed._naming) and not unnamed._started)
+	unnamed._unhandled_input(_enter())
+	_check("Enter while the dialog is open starts nothing", not unnamed._started)
+	unnamed._naming.cancel()
+	await _wait(3)
+	_check("cancelling the dialog leaves the title as it was, still with no name", unnamed._naming == null and not unnamed._started and not PlayerProfile.has_name())
+	unnamed._unhandled_input(_enter())
+	await _wait(3)
+	var dialog: NameDialog = unnamed._naming
+	dialog._box.text = "fuck"
+	dialog._on_text_changed("fuck")
+	dialog._try_to_accept()
+	await _wait(3)
+	_check("a rude name is refused: no question, no name, no start", dialog._question == null and not PlayerProfile.has_name() and not unnamed._started)
+	dialog._box.text = "Arjun"
+	dialog._on_text_changed("Arjun")
+	dialog._try_to_accept()
+	await _wait(3)
+	_check("a good name is asked about once more ('are you sure?') before it is kept", dialog._question != null and not PlayerProfile.has_name() and not unnamed._started)
+	dialog._question.confirm()
+	await _wait(3)
+	_check("then the hero has the name and the game starts: the door opens", PlayerProfile.hero_name() == "Arjun" and unnamed._started and unnamed._door.is_open())
+	unnamed.queue_free()
+	await _wait(3)
+	var named := _make_title()
+	await _wait(5)
+	named._unhandled_input(_enter())
+	await _wait(3)
+	_check("with a name Enter starts at once, with no question", named._naming == null and named._started)
+	named.queue_free()
+	await _wait(3)
+
 	# ---- starting with Enter
 	var starting := [false]
 	title.game_starting.connect(func() -> void: starting[0] = true)
@@ -116,13 +177,13 @@ func _main() -> void:
 	await _wait(3)
 
 	# ---- the screen on a phone
-	OS.set_environment("SABOTAGE_TOUCH", "1")
+	OS.set_environment("TOUCH", "1")
 	var phone := _make_title()
 	await _wait(10)
 	_check("on a phone the prompt says to tap", phone._prompt.text == TitleScreen.PROMPT_TOUCH)
 	phone._unhandled_input(_tap())
 	_check("a tap anywhere starts it", phone._started)
-	OS.set_environment("SABOTAGE_TOUCH", "")
+	OS.set_environment("TOUCH", "")
 	phone.queue_free()
 	await _wait(3)
 	ScreenFlash.arriving = false

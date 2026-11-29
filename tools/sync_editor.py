@@ -23,7 +23,7 @@ TILE_FOLDERS = (os.path.join("assets", "levels", "common", "tiles", "data_center
 NEXT_DECOR_ID = 1000                      # decor and anything else starts here (see the registry's own doc)
 GROUP_PREFIX = "Extra decor: "
 # BUILT_IN_FAMILIES: tile families the game picks by building the name (SpriteLibrary.TILE_CATEGORIES): ground_start / _middle / _end ..., ledge_*, ladder_* ...
-BUILT_IN_FAMILIES = {"ground", "ledge", "ladder", "spikes", "monitor", "panel", "gear", "canister", "siren", "lamp", "sign", "arrow", "powerup", "barrier"}
+BUILT_IN_FAMILIES = {"ground", "ledge", "ladder", "spikes", "monitor", "panel", "gear", "canister", "siren", "lamp", "sign", "arrow", "powerup", "barrier", "token"}
 
 
 def tile_pictures():

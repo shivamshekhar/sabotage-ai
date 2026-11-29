@@ -40,6 +40,7 @@ const TILE_REGISTRY := LEVELS_COMMON + "tile_registry.json"
 const CAPTCHA_MANIFEST := CAPTCHA + "manifest.json"
 const MUSIC_LEVEL := MUSIC + "the_mountain_retro_game.mp3"
 const MUSIC_BOSS := MUSIC + "ihatetuesdays_boss_fight.mp3"
+const PROFANITY_WORDLIST := ASSETS + "data/profanity/wordlist.json"     # the words a name may not contain (from the better_profanity package; see ProfanityFilter)
 const MAIN_SCENE := "res://scenes/main.tscn"                      # the game itself: a level
 const TITLE_SCENE := "res://scenes/title.tscn"                    # the title screen (what the game starts on)
 const DEFOCUS_SHADER := "res://scripts/ui/title/defocus.gdshader"        # puts a picture out of focus (the title screen's distant backdrop)

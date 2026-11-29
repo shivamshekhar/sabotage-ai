@@ -31,28 +31,29 @@ const FIXED_COLORS := {
 
 # OUTFITS: whole looks the wardrobe puts on at once (its OUTFIT row steps through them, the first is the original look). "slots" is slot -> [style id, colour id] for the slots the outfit
 # sets (an empty colour id keeps the style's own: see STYLE_COLORS); a slot it does not mention is the original. Every id must be one the catalog has (wardrobe_test checks it).
+# "price": what the outfit costs in the shop, in Tokens (see ShopPanel); an outfit with no price is free (the original look). Only an outfit that has been bought is in the wardrobe, and so
+# are the single pieces (styles) that only come with outfits that have been bought (see style_unlocked()).
 const OUTFITS := [
 	{"id": &"original", "label": "ORIGINAL", "slots": {}},
-	{"id": &"martial_arts", "label": "MARTIAL ARTS", "slots": {
+	{"id": &"martial_arts", "label": "MARTIAL ARTS", "price": 250, "slots": {
 		&"hair": [&"spiky", &"yellow"], &"goggles": [&"none", &""], &"torso": [&"martial_gi", &""], &"gloves": [&"wristbands", &""], &"pants": [&"martial_gi", &""],
 		&"boots": [&"martial_boots", &""]}},
-	{"id": &"painter", "label": "PAINTER", "slots": {
+	{"id": &"painter", "label": "PAINTER", "price": 100, "slots": {
 		&"hair": [&"beret", &"red"], &"goggles": [&"glasses", &"black"], &"torso": [&"smock", &"white"], &"gloves": [&"paint_stained", &""], &"pants": [&"painted", &"blue"],
 		&"boots": [&"work_boots", &"brown"]}},
-	{"id": &"rocker", "label": "ROCKER", "slots": {
+	{"id": &"rocker", "label": "ROCKER", "price": 150, "slots": {
 		&"hair": [&"mohawk", &"pink"], &"goggles": [&"shades", &"black"], &"torso": [&"leather_vest", &"black"], &"gloves": [&"studded", &"black"], &"pants": [&"ripped_jeans", &"black"],
 		&"boots": [&"combat_boots", &"black"]}},
-	{"id": &"tropical", "label": "TROPICAL", "slots": {
+	{"id": &"tropical", "label": "TROPICAL", "price": 100, "slots": {
 		&"hair": [&"slick", &"brown"], &"goggles": [&"none", &""], &"torso": [&"aloha_shirt", &"sky"], &"gloves": [&"none", &""], &"pants": [&"slacks", &"white"],
 		&"boots": [&"sneakers", &"white"]}},
-	{"id": &"masked_ninja", "label": "MASKED NINJA", "slots": {
+	{"id": &"masked_ninja", "label": "MASKED NINJA", "price": 250, "slots": {
 		&"hair": [&"swept", &"white"], &"goggles": [&"mask_and_band", &""], &"torso": [&"shinobi_vest", &"navy"], &"gloves": [&"arm_guards", &"black"], &"pants": [&"bandaged", &"navy"],
 		&"boots": [&"sandals", &"navy"]}},
 ]
 
-# WAVE_TORSO: the torso style whose heavy attack is the energy wave (see EmpGun) and not the EMP gun, and WAVE_POSE: the picture of the shooting pose then (the whole figure with both hands
-# held round a ball of energy and no gun: files player_wave_<part>.png).
-const WAVE_TORSO := &"martial_gi"
+# WAVE_POSE: the picture of the shooting pose when the heavy attack is the energy wave (see HeavyAttack; the whole figure with both hands held out for a ball of energy and no gun: files
+# player_wave_<part>.png).
 const WAVE_POSE := "wave"
 
 # NONE_LABELS: the slots that can be left empty, and what the screen says for that (the last style of the slot, with the id NO_PART and no picture).
@@ -144,6 +145,37 @@ static func fixed_color(slot: StringName, style: StringName) -> StringName:
 	return FIXED_COLORS.get(slot, {}).get(style, &"")
 
 
+## What the outfit `id` costs in Tokens (0: it is free).
+static func price(id: StringName) -> int:
+	return int(outfit_preset(id).get("price", 0))
+
+
+## The outfits that are sold in the shop (the ones with a price), in the order of OUTFITS.
+static func shop_outfits() -> Array:
+	return OUTFITS.filter(func(preset: Dictionary) -> bool: return int(preset.get("price", 0)) > 0)
+
+
+## True if the outfit `id` can be worn: it is free, or `owns` (a Callable taking an outfit id: Wallet.owns) says it has been bought.
+static func outfit_available(id: StringName, owns: Callable) -> bool:
+	return price(id) == 0 or bool(owns.call(id))
+
+
+## True if the single piece `style` of `slot` can be picked in the wardrobe: it is part of no outfit that is sold (the original pieces, the pieces that belong to no outfit, the empty style), or
+## `owns` says an outfit that has it has been bought.
+static func style_unlocked(slot: StringName, style: StringName, owns: Callable) -> bool:
+	if style == NO_PART or style == ORIGINAL_STYLES[slot]:
+		return true
+	var sold := false
+	for preset: Dictionary in OUTFITS:
+		var entry: Array = (preset["slots"] as Dictionary).get(slot, [])
+		if entry.is_empty() or entry[0] != style:
+			continue
+		if outfit_available(preset["id"], owns):
+			return true
+		sold = true
+	return not sold
+
+
 ## The outfit preset with this id (see OUTFITS), or an empty dictionary.
 static func outfit_preset(id: StringName) -> Dictionary:
 	for preset: Dictionary in OUTFITS:
@@ -154,7 +186,7 @@ static func outfit_preset(id: StringName) -> Dictionary:
 
 ## The pose picture to show for `pose` when the torso is `torso_style` (the shooting pose is the energy wave's in the martial-arts top).
 static func pose_for(torso_style: StringName, pose: String) -> String:
-	return WAVE_POSE if pose == "shoot" and torso_style == WAVE_TORSO else pose
+	return WAVE_POSE if pose == "shoot" and HeavyAttack.is_wave(HeavyAttack.for_torso(torso_style)) else pose
 
 
 static func default_style(slot: StringName) -> StringName:

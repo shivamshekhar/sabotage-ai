@@ -14,7 +14,7 @@ extends RefCounted
 ##   "test"   the original prototype level, kept exactly as it was as a small sandbox for the automated tests, built in code
 ##            below. Do not change its map.
 ##   "file"   a level file given on the command line (`-- --level-file=path`, see use_file()).
-## Play one with the environment variable SABOTAGE_LEVEL=<id> (see docs/level-design.md). New levels are made with the level
+## Play one with the environment variable LEVEL=<id> (see docs/level-design.md). New levels are made with the level
 ## editor (tools/level_editor.sh) or the level command-line tool (tools/level_cli.sh).
 ##
 ## Tiles are kinds in levels/common/tile_registry.json (TileRegistry): level files store their numbers as CSV; inside the game each kind is one
@@ -54,10 +54,10 @@ const COMMON_FOLDER := "common"
 # BACKGROUND_FOLDER: the name of the folder of a level's background layers, inside its art folder (art_dir()).
 const BACKGROUND_FOLDER := "background"
 
-# DEFAULT_ID: the level the game starts on when SABOTAGE_LEVEL is not set.
+# DEFAULT_ID: the level the game starts on when LEVEL is not set.
 const DEFAULT_ID := "level_01"
 
-# TEST_ID: the id of the test level (what to put in SABOTAGE_LEVEL to play it).
+# TEST_ID: the id of the test level (what to put in LEVEL to play it).
 const TEST_ID := "test"
 
 # FILE_ID: the id under which a level loaded from a level file given on the command line is played (see use_file()).
@@ -73,7 +73,7 @@ static var file_data := {}
 ## The folder that file was loaded from (its background folder is looked for there).
 static var file_dir := ""
 
-## The level to play next when the game restarts after a level is finished; empty = use SABOTAGE_LEVEL or the default.
+## The level to play next when the game restarts after a level is finished; empty = use LEVEL or the default.
 static var selected_id := ""
 
 ## The id of the level being played (set by Level when it starts).

@@ -92,6 +92,10 @@ jobs:
           echo "name=$v" >> "$GITHUB_OUTPUT"
           echo "Game version: $v"
 
+      - name: "Make sure this is a production build (no debug options)"
+        run: |
+          if [ -e debug_build.json ]; then echo "debug_build.json must not exist in a release build"; exit 1; fi
+
       - name: Export the APK
         run: |
           mkdir -p build

@@ -1629,6 +1629,16 @@
       "sprite": {
         "tile": "powerup_box"
       }
+    },
+    {
+      "id": 902,
+      "key": "token",
+      "name": "Token",
+      "group": "Pickups",
+      "behavior": "token",
+      "sprite": {
+        "tile": "token"
+      }
     }
   ]
 }

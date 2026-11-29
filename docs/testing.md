@@ -30,7 +30,7 @@ godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ener
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/carry_test.gd          # carry-over between levels, points text, repair, spikes, walls
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/wardrobe_test.gd            # the wardrobe: every style and colour has its pictures, the outfit (set, step, save, load), the pictures made for an outfit, the hero's sprite wearing it, the window
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ground_shadow_test.gd      # the player's shadow lies on the floor under the feet, stays there in a jump, shrinks and fades with the height, is gone with no floor in reach
-godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/emp_test.gd            # the EMP gun: fires while the button is held, 40 damage every 0.6 s, 1.5 s of energy, reach, one held bolt, the gun in the hand, no fire in the mech
+godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/emp_test.gd            # the EMP gun: fires while the button is held, 40 damage every 0.6 s, 1 s of energy, reach, one held bolt, the gun in the hand, no fire in the mech
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/door_test.gd           # the exit door: opens as you near it, takes you in (on foot and in the mech), finishes the level once
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/settings_test.gd       # volumes and audio buses, key bindings (change, clash, reserved, file), the block meter, the settings window
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/pause_menu_test.gd    # the in-game menu button and pause menu: resume, settings, quit to title
@@ -48,11 +48,11 @@ each one five times to find flakiness); tests of one element's behaviour run in 
 a real level; tests of the real levels are generic (`lib/level_checks.gd`) and never look at where a tile is placed; scratch scripts and screenshots go in
 `tmp/`, which is git-ignored.
 
-Most tests pin the **test level** (they set `SABOTAGE_LEVEL=test` themselves), because they rely on its
+Most tests pin the **test level** (they set `LEVEL=test` themselves), because they rely on its
 exact layout. `level_bot.gd` is specific to the test level's layout. `levels_test.gd` checks every level in `levels/`
 with `tools/tests/lib/level_solver.gd`, which simulates the player's jumps from every spot to build a
 map of where you can get to. To inspect a level while designing it:
-`SABOTAGE_LEVEL=level_01 godot_console --headless --path . --script res://tools/solve_level.gd`.
+`LEVEL=level_01 godot_console --headless --path . --script res://tools/solve_level.gd`.
 `--fixed-fps 60` makes the simulation deterministic and fast.
 
 Two traps if you write your own headless tests:
@@ -70,6 +70,24 @@ Two traps if you write your own headless tests:
 - **Text files:** [prettier](https://prettier.io) on the docs, workflows and settings (`npm ci` installs the pinned version; settings in `.prettierrc.json`). GDScript is not formatted by it. What a tool writes itself (levels, the tile registry, generated manifests) is listed in `.prettierignore`: add a new generated file there.
 
 The same checks run in CI ([ci.yml](../.github/workflows/ci.yml)): lint, asset audit, every test, and the web, Windows, Linux and Android builds, on every push and pull request.
+
+## Debug builds and the debug options
+
+The settings window has a **DEBUG OPTIONS** button only in a **debug build** ([DebugMode](../scripts/core/debug_mode.gd)); it opens a scrolling list of options ([DebugOptions](../scripts/core/debug_options.gd),
+window: [DebugPanel](../scripts/ui/debug_panel.gd)): unlock all outfits, infinite health, infinite energy, one-hit kills, damage taken, player speed, game speed, add 100 / 1000 tokens, empty the wallet, reset.
+A new option is one entry in `DebugOptions.PARAMS` (and an accessor where the game uses it). The options are **kept between runs** in `user://debug_options.cfg` (debug builds only; a production build neither reads nor writes it).
+
+- **Running the project** from the Godot editor or with `godot --path .` is a debug run.
+- **A debug export** is made with the environment variable: `DEBUG_BUILD=1 tools/build_apk.sh` (or `tools/export_preset.sh ...`, `tools/build_all.sh`). The script writes the git-ignored flag file
+  `debug_build.json` for that one export and removes it afterwards.
+- **A production build** has no such file, so it has no debug options: the exported game never reads an environment variable, so a player cannot turn them on. The release workflows
+  (`android-release.yml`, `pages.yml`) fail if the file exists, no workflow sets `DEBUG_BUILD`, and the export script removes a stale file before every export: **the APK and the web page published from GitHub are
+  always production builds**. `tools/tests/debug_mode_test.gd` checks the rule, the guards and every option.
+
+## The level editor and the tests
+
+The level editor follows the game by itself (see [tools/level_editor/README.md](../tools/level_editor/README.md)): `tools/hooks/claude_post_edit.py` (a Claude Code hook, `.claude/settings.json`) runs
+`sync_editor.py` and the editor tests after an AI agent edits anything the editor depends on, and reports what the editor lacks. `editor_sync_test.gd` and `editor_test.gd` are the parity tests.
 
 ## Before every commit (the pre-commit hook)
 

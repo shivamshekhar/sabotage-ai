@@ -30,7 +30,7 @@ const TILE_CATEGORIES := {
 	"block": "structure", "ladder": "structure", "scaffold": "structure",
 	"pipe": "structure", "rail": "structure", "glass": "structure", "door": "structure",
 	"monitor": "equipment", "panel": "equipment", "gear": "equipment", "canister": "equipment",
-	"spikes": "hazards", "hazard": "hazards", "barrier": "hazards", "powerup": "powerups",
+	"spikes": "hazards", "hazard": "hazards", "barrier": "hazards", "powerup": "powerups", "token": "pickups",
 	"siren": "lights", "lamp": "lights",
 	"arrow": "signage", "sign": "signage",
 }
@@ -98,11 +98,18 @@ const PROJECTILES := {
 }
 
 static var _cache := {}
+static var _reread := false      # set by clear_cache(): pictures are then read from disk again even if Godot still holds an older copy
 
 
 ## A deadly-pit image: kind is a key of PIT_KINDS, part one of PIT_PARTS (or PIT_FISH_PARTS for the piranha tank).
 static func pit(kind: String, part: String) -> Texture2D:
 	return _load("%s%s/pit_%s_%s.png" % [PIT_DIR, kind, kind, part])
+
+
+## Forget every picture read so far (the next ask reads the file again): for the level editor, which reloads what changed on disk.
+static func clear_cache() -> void:
+	_cache.clear()
+	_reread = true
 
 
 ## The names in PROJECTILES that live in the group folder `group` (say "paintings").
@@ -165,5 +172,5 @@ static func character_pose(character: String, pose: String) -> Texture2D:
 
 static func _load(path: String) -> Texture2D:
 	if not _cache.has(path):
-		_cache[path] = load(path)
+		_cache[path] = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) if _reread else load(path)
 	return _cache[path]

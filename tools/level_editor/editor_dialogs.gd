@@ -18,7 +18,8 @@ Select tool: click a thing to select it, drag it to move (it turns transparent w
 Ctrl+drag copies, drag on empty space to box-select a group of tiles
 Delete remove    Ctrl+D duplicate    Arrow keys nudge the selection by one tile
 Ctrl+C copy    Ctrl+X cut    Ctrl+V paste at the mouse (then it is selected and can be dragged)
-Rectangle tool: Shift = outline only
+Rectangle tool: Alt = outline only
+Move the map: Hand tool (H) and drag, or hold Shift (or Space) and drag with any tool, or the middle mouse button
 
 [b]Placing[/b]
 Machines are placed by their bottom-left tile and grow to the right and up; the area must be free.
