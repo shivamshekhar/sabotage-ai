@@ -32,7 +32,7 @@ const MACHINES := COMMON + "machines/data_center/"
 const PIT_HAZARDS := COMMON + "pit_hazards/"
 const DOOR := COMMON + "door/"                                # the exit door's frame, corridor and leaf (see ExitDoor)
 
-# Level data (not art): levels/<id>/level.sablevel.json, and the tile registry every level shares.
+# Level data (not art): levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json, and the tile registry every level shares.
 const LEVELS := "res://levels/"
 const LEVELS_COMMON := LEVELS + "common/"
 

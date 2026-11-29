@@ -4,7 +4,7 @@ extends SceneTree
 ## nothing can fly over a gate. The checks are in lib/level_checks.gd and know nothing about where anything is placed. Exits non-zero on failure.
 ##
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/level_traversal_test.gd
-## One level: set the environment variable LEVEL to a folder name (LEVEL=level_03) or LEVEL_FILE to a level file, for example while designing one.
+## One level: set the environment variable LEVEL to a folder name (LEVEL=level_01_03) or LEVEL_FILE to a level file, for example while designing one.
 
 var ok := true
 

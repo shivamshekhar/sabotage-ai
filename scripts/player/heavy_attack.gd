@@ -10,7 +10,7 @@ extends RefCounted
 enum Beam { BOLT, WAVE }
 
 # CHARGE_TIME: seconds the hero holds the button and gathers energy before the attack is fired: the glow forms in the hand, and letting go before then fires nothing (and costs nothing).
-const CHARGE_TIME := 0.6
+const CHARGE_TIME := 0.3
 
 # DEFAULT: the heavy attack of a torso that has none of its own: the EMP gun, no charging. The keys of every attack: "beam" (see Beam), "charge" (seconds), "gun" (the EMP gun is in the hand:
 # false shows the empty fist or hands) and, if it has one, "glow" (the ChargeEffect.Kind gathered in the hand while charging and firing).

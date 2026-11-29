@@ -1,5 +1,5 @@
 extends SceneTree
-## Laser force fields, computers and the puzzle popup, played in level_01. Exits non-zero on failure.
+## Laser force fields, computers and the puzzle popup, played in level_01_01. Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/laser_test.gd
 
 # The test plays the first floor's tunnel gate (laser 1) and its computer. Where they are is read from the map
@@ -22,8 +22,8 @@ func _check(name: String, cond: bool, detail := "") -> void:
 
 
 func _find_gate_one() -> void:
-	var rows := LevelData.map("level_01")
-	for t in LevelData.terminals("level_01"):
+	var rows := LevelData.map("level_01_01")
+	for t in LevelData.terminals("level_01_01"):
 		if t["laser"] == "1":
 			near_x = (t["c"] + 1.0) * 70.0
 			feet_y = (t["r"] + 1) * 70.0
@@ -35,7 +35,7 @@ func _find_gate_one() -> void:
 
 func _initialize() -> void:
 	_find_gate_one()
-	OS.set_environment("LEVEL", "level_01")
+	OS.set_environment("LEVEL", "level_01_01")
 	HackPopup.force_game = "sequence"   # the level asks for a random puzzle; this test plays the memory one
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)

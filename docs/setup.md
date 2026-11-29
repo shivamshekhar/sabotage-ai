@@ -45,11 +45,11 @@ Stick to Godot 4.7.x. The project files and the export templates must be the sam
 5. Run the game:
    ```bash
    godot --path .                       # play
-   LEVEL=test godot --path .   # the test level (a small sandbox) instead of the first level (other ids: `level_02` ... `level_05`, the folders in `levels/`)
+   LEVEL=test godot --path .   # the test level (a small sandbox) instead of the first level (other ids: `level_01_02` ... `level_01_05`, the level folders in `levels/<world>/`)
    PREVIEW=1 godot --path .    # zoomed-out view of the whole level (debug aid)
    START="39,78" godot --path .  # start on map tile column,row (debug aid for a big level)
    ```
-   With no `LEVEL`, the game starts on `level_01`. In PowerShell set the variable first:
+   With no `LEVEL`, the game starts on `level_01_01`. In PowerShell set the variable first:
    `$env:LEVEL = "test"; godot --path .`
    Or open the folder in the Godot editor (Project Manager > Import > pick `project.godot`) and press F5.
 

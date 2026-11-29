@@ -1,5 +1,5 @@
 extends SceneTree
-## The boss stage demo (level_06, played through the game's Main scene): RAM Saltman is 2.16 times the player's height, hovers where thrown objects can reach it,
+## The boss stage demo (level_01_05, played through the game's Main scene): RAM Saltman is 2.16 times the player's height, hovers where thrown objects can reach it,
 ## swoops over the player and turns upside down to spray hardware (and cannot be hurt then), flips back and hovers again, and is
 ## defeated by MAX_HEALTH hit points of damage. Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/boss_test.gd
@@ -36,11 +36,11 @@ func _until(boss: SaltShakerBoss, state: SaltShakerBoss.State, seconds: float) -
 
 
 func _main() -> void:
-	_check("level 5 leads to the boss level", LevelData.next_id("level_05") == "level_06" and BossFight.boss_of("level_06") == "salt_shaker")
-	_check("it is the last level", LevelData.next_id("level_06") == "" and LevelData.level_ids().back() == "level_06")
-	_check("the HUD calls it 1-6", LevelData.stage_label("level_06") == "1-6")
-	_check("no other level has a boss", BossFight.boss_of("level_01") == "" and BossFight.boss_of("level_05") == "")
-	LevelData.selected_id = "level_06"
+	_check("level 1-4 leads to the boss level", LevelData.next_id("level_01_04") == "level_01_05" and BossFight.boss_of("level_01_05") == "salt_shaker")
+	_check("it is the last level", LevelData.next_id("level_01_05") == "" and LevelData.level_ids().back() == "level_01_05")
+	_check("the HUD calls it 1-5 (the fifth level of the world is the boss fight)", LevelData.stage_label("level_01_05") == "1-5")
+	_check("no other level has a boss", BossFight.boss_of("level_01_01") == "" and BossFight.boss_of("level_01_04") == "")
+	LevelData.selected_id = "level_01_05"
 	var main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(3)
@@ -67,7 +67,7 @@ func _main() -> void:
 	_check("the boss is in the enemies group (thrown objects find it)", boss.is_in_group(Groups.ENEMIES))
 
 	# the level has no visible walls at its sides, only invisible ones that keep the player in
-	var rows := LevelData.map("level_06")
+	var rows := LevelData.map("level_01_05")
 	var open_sides := true
 	for r in range(1, 10):
 		open_sides = open_sides and not (rows[r].begins_with("#") or rows[r].ends_with("#"))
@@ -190,7 +190,7 @@ func _main() -> void:
 	await _wait(3)
 
 	# losing: the fight starts again in the same level, without loading it again
-	LevelData.selected_id = "level_06"
+	LevelData.selected_id = "level_01_05"
 	var again = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(again)
 	await _wait(3)

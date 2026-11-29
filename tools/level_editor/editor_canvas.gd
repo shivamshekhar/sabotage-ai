@@ -782,7 +782,7 @@ func _draw_backdrop(level_rect: Rect2, tl: Vector2, br: Vector2) -> void:
 		draw_rect(level_rect, BACKDROP_SHADE)
 	var title := str(doc.get_setting("meta", "title"))
 	if title != "":
-		draw_string(ThemeDB.fallback_font, Vector2(150, 260), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1, 1, 1, 0.3))
+		draw_string(EditorTheme.font(), Vector2(150, 260), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1, 1, 1, 0.3))
 
 
 func _draw_simple(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
@@ -866,7 +866,7 @@ func _draw_gate(ch: String, c: int, r: int) -> void:
 	var rect := Rect2(c * T, r * T, T, T)
 	draw_rect(rect, Color(1.0, 0.1, 0.25, 0.22))
 	draw_line(Vector2(c * T + T / 2.0, r * T), Vector2(c * T + T / 2.0, (r + 1) * T), Color(1.0, 0.3, 0.4, 0.9), 4.0)
-	draw_string(ThemeDB.fallback_font, Vector2(c * T + 8, r * T + 26), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.9, 0.9))
+	draw_string(EditorTheme.font(), Vector2(c * T + 8, r * T + 26), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.9, 0.9))
 
 
 func _draw_solids(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
@@ -929,7 +929,7 @@ func _draw_registry_kind(entry: Dictionary, ch: String, c: int, r: int) -> void:
 		return
 	draw_rect(Rect2(c * T, r * T, T, T), Color(PLACEHOLDER_COLOR, 0.45))
 	draw_rect(Rect2(c * T, r * T, T, T), PLACEHOLDER_COLOR, false, 2.0 / zoom)
-	draw_string(ThemeDB.fallback_font, Vector2(c * T + 4, (r + 1) * T - 8), str(entry.get("key", ch)).left(PLACEHOLDER_LABEL_LENGTH), HORIZONTAL_ALIGNMENT_LEFT, T - 8, PLACEHOLDER_FONT_SIZE, Color.WHITE)
+	draw_string(EditorTheme.font(), Vector2(c * T + 4, (r + 1) * T - 8), str(entry.get("key", ch)).left(PLACEHOLDER_LABEL_LENGTH), HORIZONTAL_ALIGNMENT_LEFT, T - 8, PLACEHOLDER_FONT_SIZE, Color.WHITE)
 
 
 func _draw_pits(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
@@ -964,7 +964,7 @@ func _draw_names() -> void:
 		var c := int(p[0])
 		var r := int(p[1])
 		var base_y := (r + 1) * T - 130.0 if str(o.get("type", "")) != "lock_terminal" else (r - 2) * T - 12.0
-		draw_string(ThemeDB.fallback_font, Vector2(c * T - 10, base_y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 0.7, 0.95))
+		draw_string(EditorTheme.font(), Vector2(c * T - 10, base_y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 0.7, 0.95))
 
 
 func _draw_grid(c0: int, c1: int, r0: int, r1: int) -> void:
@@ -1009,7 +1009,7 @@ func _draw_ghost_char(ch: String, c: int, r: int, mod: Color) -> void:
 		return
 	if ch >= "1" and ch <= "9":
 		draw_rect(Rect2(c * T, r * T, T, T), Color(1.0, 0.1, 0.25, 0.3) * mod)
-		draw_string(ThemeDB.fallback_font, Vector2(c * T + 8, r * T + 26), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, mod)
+		draw_string(EditorTheme.font(), Vector2(c * T + 8, r * T + 26), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, mod)
 		return
 	var tex := _entry_tex(e) if not e.is_empty() else null
 	if tex == null:
@@ -1078,7 +1078,7 @@ func _draw_move_ghost() -> void:
 
 
 func _draw_label(text: String, cell: Vector2i, color: Color) -> void:
-	var font := ThemeDB.fallback_font
+	var font := EditorTheme.font()
 	var fs := int(16.0 / zoom)
 	var pos := Vector2(cell.x * T, cell.y * T - 8.0 / zoom)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

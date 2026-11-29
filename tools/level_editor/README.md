@@ -52,7 +52,7 @@ ground, a lamp that is not on solid ground). While a selection is dragged its or
 ## Files
 
 - **File > New** asks for the size and starts a level with a floor, walls, the spawn and the exit.
-- **File > Open game level** opens a level of the game (`levels/<id>/level.sablevel.json`) for editing in place: Save overwrites its
+- **File > Open game level** opens a level of the game (`levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json`) for editing in place: Save overwrites its
   file. The test level (built in code) is converted to the editor format so you can start from
   it; use Save as to keep it. **Open recent** remembers the last files. A copy of unsaved work is written to
   `user://level_editor_autosave.sablevel.json` every minute (**File > Recover autosave**).
@@ -114,3 +114,5 @@ The editor is built from the game's own data, so most changes need no editor wor
 - `python tools/sync_editor.py` adds a registry entry for every new tile picture; it runs by itself after an AI agent's edit (`tools/hooks/claude_post_edit.py`, set up in
   `.claude/settings.json`) and in the pre-commit hook, and `tools/tests/editor_sync_test.gd` / `editor_test.gd` fail if the game has something the editor cannot show or edit;
 - an open editor reads the registry, catalog and pictures again when its window gets focus after they changed (**File > Reload tiles and pictures**, `Ctrl+R`, does it at once).
+
+The editor is set in a plain system sans-serif (Segoe UI, Roboto, ... see `EditorTheme.FONT_NAMES`), not the game's 8-bit font: `EditorTheme.font()` is the one font of the window and of what the canvas draws.

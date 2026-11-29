@@ -326,6 +326,7 @@ func _ui_smoke() -> void:
 		await process_frame
 	var canvas: EditorCanvas = ed.canvas
 	var d: EditorDocument = ed.doc
+	_check("the editor is set in a plain system font, not the game's 8-bit font", EditorTheme.build().default_font is SystemFont and ed.theme.default_font == EditorTheme.font())
 	_check("editor window builds", canvas != null and d != null and ed.palette != null and ed.inspector != null and ed.minigames != null)
 	d.new_level(40, 20)
 	canvas.zoom = 0.5

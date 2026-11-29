@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prints what the solver finds for a level. Usage:
-##   LEVEL=level_02 godot --headless --path . --script res://tools/solve_level.gd
+##   LEVEL=level_01_02 godot --headless --path . --script res://tools/solve_level.gd
 ## Not a pass/fail test; use it while designing a level. See tools/tests/levels_test.gd for the checks. (The command-line tool's
 ## `solve` command, tools/level_cli.sh solve <file>, does the same for any level file.)
 

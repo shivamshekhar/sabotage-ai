@@ -1,15 +1,17 @@
 class_name LevelData
 extends RefCounted
 ## Where levels come from. Every level of the real game is a level file (*.sablevel.json; the format is in
-## tools/level_editor/FORMAT.md) in its own folder:
+## tools/level_editor/FORMAT.md) in its own folder, and the folders are grouped by world, the way the HUD numbers the levels (1-1, 1-2, ...): a world has up to
+## LEVELS_PER_WORLD levels, the last of them its boss fight.
 ##
-##   levels/<id>/level.sablevel.json   the level: tiles, objects, player and terrain values, puzzles, title, next level
+##   levels/level_<world>/level_<world>_<stage>/<world>_<stage>_<title>.sablevel.json
+##       e.g. levels/level_01_01/level_01_02/1_2_cooling_plant.sablevel.json: the level: tiles, objects, player and terrain values, puzzles, title, next level
 ##   levels/common/tile_registry.json  the kinds of tile every level shares
 ## and the pictures, the same way (data in levels/, art in assets/levels/):
 ##   assets/levels/<id>/background/    that level's parallax background layers (see LevelBackground.LAYERS)
 ##   assets/common/             art every level shares: tiles/, machines/, pit_hazards/ (see SpriteLibrary)
 ##
-## The ids are the folder names (level_01, level_02, ...). The game starts on DEFAULT_ID and finishing a level loads the one
+## The ids are the names of the level folders (level_01_01, level_01_02, ...). The game starts on DEFAULT_ID and finishing a level loads the one
 ## named in its meta.next. Two ids are special:
 ##   "test"   the original prototype level, kept exactly as it was as a small sandbox for the automated tests, built in code
 ##            below. Do not change its map.
@@ -44,18 +46,22 @@ extends RefCounted
 ##
 ## The `_s_*` pieces and seq_build_plan() further down are the level builder behind `tools/level_cli.sh from-plan`.
 
-# LEVELS_DIR / LEVEL_FILE_NAME: where the levels are (one folder each) and what the file in each folder is called.
+# LEVELS_DIR / LEVEL_FILE_SUFFIX: where the levels are (a folder for each world, a folder for each level in it) and how the one file in a level's folder ends (it is named
+# <world>_<stage>_<title>: see file_name_for()).
 const LEVELS_DIR := AssetPaths.LEVELS
-const LEVEL_FILE_NAME := "level.sablevel.json"
+const LEVEL_FILE_SUFFIX := ".sablevel.json"
 
-# COMMON_FOLDER: the folder inside LEVELS_DIR that holds what all levels share (the tile registry); it is not a level.
+# COMMON_FOLDER: the folder inside LEVELS_DIR that holds what all levels share (the tile registry); it is not a world.
 const COMMON_FOLDER := "common"
+
+# LEVELS_PER_WORLD: how many levels make a world, as in Super Mario Bros: four levels and the boss fight (1-1 to 1-4, then the boss as 1-5); the next world would start at 2-1.
+const LEVELS_PER_WORLD := 5
 
 # BACKGROUND_FOLDER: the name of the folder of a level's background layers, inside its art folder (art_dir()).
 const BACKGROUND_FOLDER := "background"
 
 # DEFAULT_ID: the level the game starts on when LEVEL is not set.
-const DEFAULT_ID := "level_01"
+const DEFAULT_ID := "level_01_01"
 
 # TEST_ID: the id of the test level (what to put in LEVEL to play it).
 const TEST_ID := "test"
@@ -80,15 +86,14 @@ static var selected_id := ""
 static var current_id := DEFAULT_ID
 
 static var _cache := {}   # level id -> parsed level file
+static var _folders := {}  # level id -> the folder of that level ("res://levels/<world>/<id>/"), found by looking at levels/ (once)
 
 
-## The ids of the levels of the real game: every folder in levels/ that holds a level file, in name order.
+## The ids of the levels of the real game, in playing order: the folders of each world (in name order) that hold a level file, world after world.
 static func level_ids() -> Array[String]:
+	_find_folders()
 	var out: Array[String] = []
-	for folder in DirAccess.get_directories_at(LEVELS_DIR):
-		if folder != COMMON_FOLDER and FileAccess.file_exists(file_path(folder)):
-			out.append(folder)
-	out.sort()
+	out.assign(_folders.keys())
 	return out
 
 
@@ -108,13 +113,54 @@ static func is_campaign(id: String) -> bool:
 	return level_ids().has(id)
 
 
-## The folder of a level ("res://levels/<id>/") and its level file.
+## The folder of a level ("res://levels/<world>/<id>/"): where it is, or (for an id that is not a level of the game) where it would be.
 static func level_dir(id: String) -> String:
-	return LEVELS_DIR + id + "/"
+	_find_folders()
+	return _folders.get(id, LEVELS_DIR + id + "/")
 
 
+## The level file of a level (the one *.sablevel.json in its folder), or "" if it has none.
 static func file_path(id: String) -> String:
-	return level_dir(id) + LEVEL_FILE_NAME
+	var folder := level_dir(id)
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(LEVEL_FILE_SUFFIX):
+			return folder + file
+	return ""
+
+
+## The name of the level file of a level: "<world>_<stage>_<title>.sablevel.json" ("1_2_cooling_plant.sablevel.json"), from the numbers of its id and its title.
+static func file_name_for(id: String, level_title: String) -> String:
+	var numbers := _numbers(id)
+	var snake := ""
+	for character in level_title.to_lower():
+		snake += character if (character >= "a" and character <= "z") or (character >= "0" and character <= "9") else "_"
+	var words := Array(snake.split("_", false))
+	return "%d_%d_%s%s" % [numbers.x, numbers.y, "_".join(words), LEVEL_FILE_SUFFIX]
+
+
+## The world and the stage in a level id ("level_01_02" is world 1, stage 2), as a Vector2i; (0, 0) for an id that is not of that form.
+static func _numbers(id: String) -> Vector2i:
+	var parts := id.split("_")
+	if parts.size() == 3 and parts[0] == "level" and parts[1].is_valid_int() and parts[2].is_valid_int():
+		return Vector2i(int(parts[1]), int(parts[2]))
+	return Vector2i.ZERO
+
+
+## Look at levels/ once: the folders of the worlds, and in each the folders of its levels that hold a level file.
+static func _find_folders() -> void:
+	if not _folders.is_empty():
+		return
+	var worlds := Array(DirAccess.get_directories_at(LEVELS_DIR))
+	worlds.sort()
+	for world: String in worlds:
+		if world == COMMON_FOLDER:
+			continue
+		var levels := Array(DirAccess.get_directories_at(LEVELS_DIR + world))
+		levels.sort()
+		for level: String in levels:
+			var folder := "%s%s/%s/" % [LEVELS_DIR, world, level]
+			if Array(DirAccess.get_files_at(folder)).any(func(file: String) -> bool: return file.ends_with(LEVEL_FILE_SUFFIX)):
+				_folders[level] = folder
 
 
 ## Play a level file (parsed by LevelFile) instead of a level of the game: afterwards the level id FILE_ID is playable. `dir` is
@@ -140,6 +186,7 @@ static func data_for(id: String) -> Dictionary:
 ## Forget the level files read so far (after editing them).
 static func clear_cache() -> void:
 	_cache.clear()
+	_folders.clear()
 
 
 ## The name of the level (shown by the level editor and in the "Next:" line when a level is finished; it is not drawn in the level).
@@ -149,24 +196,18 @@ static func title(id: String) -> String:
 	return str(LevelFile.value(data_for(id), "meta", "title", id.to_upper()))
 
 
-# STAGES_PER_WORLD: how many levels make a world in the numbering shown on the HUD, as in Super Mario Bros: the six levels of the first world
-# (the five data centers and the boss) are 1-1 to 1-6, and the next level would be 2-1. Higher: more levels per world.
-const STAGES_PER_WORLD := 6
-
-
-## The level's number as the HUD shows it, "world-stage" like Super Mario Bros ("1-1", "1-2", ...): the position of the level in the
-## game (see STAGES_PER_WORLD), unless the level file names its own in meta "stage" (for a level that is not part of the count). The test level
-## is "TEST".
+## The level's number as the HUD shows it, "world-stage" like Super Mario Bros ("1-1", "1-2", ...): the numbers in its id (level_01_02 is "1-2"), unless the level file names its own in
+## meta "stage" (for a level that is not part of the count). The test level is "TEST".
 static func stage_label(id: String) -> String:
 	if id == TEST_ID:
 		return "TEST"
 	var own := str(LevelFile.value(data_for(id), "meta", "stage", ""))
 	if own != "":
 		return own
-	var index := level_ids().find(id)
-	if index < 0:
+	var numbers := _numbers(id)
+	if numbers == Vector2i.ZERO or not level_ids().has(id):
 		return "-"
-	return "%d-%d" % [index / STAGES_PER_WORLD + 1, index % STAGES_PER_WORLD + 1]
+	return "%d-%d" % [numbers.x, numbers.y]
 
 
 ## The map of a level, as rows of text (top row first). An unknown id gives the test level.

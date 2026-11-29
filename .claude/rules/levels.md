@@ -1,10 +1,12 @@
 # Level and editor rules
 
-- Levels are data (`levels/<id>/level.sablevel.json`); tile kinds are entries in `levels/common/tile_registry.json`. A level is made with the level editor
+- Levels are data, grouped by world: `levels/level_<world>/level_<world>_<stage>/<world>_<stage>_<title>.sablevel.json` (the id is the folder name, e.g. `level_01_02` is 1-2).
+  **A world has 5 levels: four, then the boss fight as the fifth** (1-5); after the boss the next world would start at 2-1. A level's art is `assets/levels/<id>/`.
+- tile kinds are entries in `levels/common/tile_registry.json`. A level is made with the level editor
   (`tools/level_editor.sh`) or the CLI (`tools/level_cli.sh`, docs in `tools/level_editor/CLI.md`).
 - Every level can be traversed from start to exit (or ends with a boss fight): `LEVEL=<id> godot --headless --path . --script res://tools/tests/level_traversal_test.gd`
   checks it. Every laser gate is sealed from the floor to the ceiling (a vehicle with a booster must not fly over it), has its computer in front of it, and
-  really blocks the way. Every level has exactly one power-up box that a player can reach.
+  really blocks the way.
 - Every level has room for its exit door (3 tiles up and one beside it, nothing solid; checked by `LevelChecks`).
 - Every deadly pit has its warning sign on the ground before it (`PitSigns`; `tools/level_cli.sh pit-signs <file>` adds the missing ones; `solve` fails without them).
 - **The editor follows the game by itself; keep it that way.** Write editor code so that a new game feature needs no editor change:

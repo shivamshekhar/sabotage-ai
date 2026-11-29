@@ -65,7 +65,7 @@ func _main() -> void:
 	OS.set_environment("NO_TITLE", "1")
 	_check("NO_TITLE skips it", TitleScreen.should_skip())
 	OS.set_environment("NO_TITLE", "")
-	OS.set_environment("LEVEL", "level_02")
+	OS.set_environment("LEVEL", "level_01_02")
 	_check("so does choosing a level", TitleScreen.should_skip())
 	OS.set_environment("LEVEL", "")
 

@@ -60,15 +60,18 @@ func _initialize() -> void:
 	_check("info counts things", r["ok"] and r["counts"]["bros"] >= 2, str(r["counts"]))
 
 	# a built-in level as a file, and the reference data
-	r = LevelCli.run(["convert", "level_02", "user://cli_l2.sablevel.json"])
+	r = LevelCli.run(["convert", "level_01_02", "user://cli_l2.sablevel.json"])
 	_check("convert a built-in level", r["ok"] and r["problems"].is_empty(), str(r))
 	r = LevelCli.run(["list"])
 	_check("list shows the levels of the game", r["ok"] and r["levels"].size() >= 3 and r["levels"][0]["id"] == LevelData.DEFAULT_ID, str(r.get("levels", []).size()))
-	# a level made inside levels/<id>/ gets that id and its own background folder (assets/levels/<id>/background/)
-	var folder := LevelData.LEVELS_DIR + "zz_cli_test"
-	r = LevelCli.run(["new", folder + "/level.sablevel.json", "--cols", "30", "--rows", "16"])
-	var made := LevelFile.load_file(folder + "/level.sablevel.json")
-	_check("a level in levels/<id>/ takes the folder name as its id", r["ok"] and (made["data"]["meta"] as Dictionary)["id"] == "zz_cli_test", str(r))
+	# a level made inside levels/<world>/<id>/ gets that id and its own background folder (assets/levels/<id>/background/)
+	var world := LevelData.LEVELS_DIR + "zz_cli_world"
+	var folder := world + "/zz_cli_test"
+	var level_file := folder + "/" + LevelData.file_name_for("level_09_09", "Zz Cli Test")
+	_check("a level file is named <world>_<stage>_<title>", level_file.get_file() == "9_9_zz_cli_test.sablevel.json", level_file.get_file())
+	r = LevelCli.run(["new", level_file, "--cols", "30", "--rows", "16"])
+	var made := LevelFile.load_file(level_file)
+	_check("a level in levels/<world>/<id>/ takes the folder name as its id", r["ok"] and (made["data"]["meta"] as Dictionary)["id"] == "zz_cli_test", str(r))
 	var art := LevelData.art_dir("zz_cli_test")
 	var background := art + LevelData.BACKGROUND_FOLDER
 	_check("and gets its own background folder in assets/levels/, copied from the first level's", r["needs_import"] and FileAccess.file_exists(background + "/far.png"))
@@ -76,9 +79,11 @@ func _initialize() -> void:
 		DirAccess.remove_absolute(background + "/" + f)
 	DirAccess.remove_absolute(background)
 	DirAccess.remove_absolute(art)
-	DirAccess.remove_absolute(folder + "/level.sablevel.json")
+	DirAccess.remove_absolute(level_file)
 	DirAccess.remove_absolute(folder)
-	_check("(test level folders removed again)", not DirAccess.dir_exists_absolute(folder) and not DirAccess.dir_exists_absolute(art))
+	DirAccess.remove_absolute(world)
+	LevelData.clear_cache()
+	_check("(test level folders removed again)", not DirAccess.dir_exists_absolute(folder) and not DirAccess.dir_exists_absolute(world) and not DirAccess.dir_exists_absolute(art))
 	r = LevelCli.run(["catalog", "objects"])
 	_check("catalog lists objects", r["ok"] and r["objects"].size() >= 5)
 	r = LevelCli.run(["pieces"])

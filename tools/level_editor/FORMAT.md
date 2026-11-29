@@ -25,7 +25,7 @@ panels from them, so a new tile or a new tunable value is a data entry, not an e
 - `format` is `2`. Version 1 (the tiles as rows of text characters) is still read and is written as version 2 the next time the
   level is saved (`tools/level_cli.sh upgrade <file>` does that without opening the editor).
 - `meta.id` is the level's id (letters, digits, `_` and `-`). `meta.title` is the level's name (shown in the editor and in the "Next:" line). `meta.stage` (optional) is the number the HUD shows for the level; without it the HUD counts the levels like Super Mario Bros: 1-1, 1-2, 1-3, 1-4, 2-1, ...
-  `meta.boss` (optional) puts a boss fight in the level (`"salt_shaker"` = RAM Saltman): the game adds the boss, takes over the camera (it stops at the first and last `invisible_wall` tiles of the row above the floor) and finishes the level when the boss is beaten. See `levels/level_06`.
+  `meta.boss` (optional) puts a boss fight in the level (`"salt_shaker"` = RAM Saltman): the game adds the boss, takes over the camera (it stops at the first and last `invisible_wall` tiles of the row above the floor) and finishes the level when the boss is beaten. See `levels/level_01_05`.
   `meta.next` is the id of the level to play after this one is finished (`""` = the game restarts from the first level).
 - `grid.cols` x `grid.rows` is the size in tiles (one tile = 70 px, `Level.T`). `tiles` has exactly `rows` strings (row 0 is
   the top), each a CSV row of exactly `cols` tile numbers.

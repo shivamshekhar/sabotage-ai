@@ -17,15 +17,15 @@ relative to the project root (so `levels/my.sablevel.json`).
 
 1. Write a plan: a JSON list of pieces (see `pieces`). Example, saved as `plan.json`:
    `[["flat",8,"PK"],["hurdle"],["pit",3,"A"],["rise",4],["flat",8,"B"],["tunnel","1"],["flat",7,"B"],["drop",3],["flat",6,"K"],["exit"]]`
-2. `tools/level_cli.sh from-plan levels/level_06/level.sablevel.json --plan @plan.json --title "MY LEVEL"`. A level lives in
-   `levels/<id>/level.sablevel.json`: the id is the folder name, and the level gets its own `assets/levels/<id>/background/` folder (copied
-   from level_01's, or `--background-from <id>`; the wrapper then makes Godot import the images). `levels/common/` holds what
+2. `tools/level_cli.sh from-plan levels/level_01/level_01_05/1_5_my_level.sablevel.json --plan @plan.json --title "MY LEVEL"`. A level lives in
+   `levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json`: the id is the name of its folder, and the level gets its own `assets/levels/<id>/background/` folder (copied
+   from level_01_01's, or `--background-from <id>`; the wrapper then makes Godot import the images). `levels/common/` holds what
    all levels share (the tile registry) and is not a level.
-3. `tools/level_cli.sh solve levels/level_06/level.sablevel.json` proves the exit is reachable, with no dead ends, and gates open in order.
+3. `tools/level_cli.sh solve levels/level_01/level_01_05/1_5_my_level.sablevel.json` proves the exit is reachable, with no dead ends, and gates open in order.
 4. Fine-tune: `place`, `set-tile`, `fill`, `set player speed=450`, `minigame add ...`; `show` to look at the map.
-5. Chain it into the game: `tools/level_cli.sh set levels/level_05/level.sablevel.json meta next=level_06` (a level's `meta.next`
+5. Chain it into the game: `tools/level_cli.sh set levels/level_01/level_01_04/1_4_reactor_core.sablevel.json meta next=level_01_05` (a level's `meta.next`
    names the level after it; none = the game restarts).
-6. Play it: `LEVEL=level_06 godot --path .`, or `godot --path . -- --level-file=levels/level_06/level.sablevel.json`, or open it in the editor.
+6. Play it: `LEVEL=level_01_05 godot --path .`, or `godot --path . -- --level-file=levels/level_01/level_01_05/1_5_my_level.sablevel.json`, or open it in the editor.
 
 Rules for a plan: start with `["flat", n, "PK"]` (spawn + checkpoint), end with one `["exit"]`, give each `tunnel` its own laser
 id 1-9, keep `drop` to 6 rows or fewer, flats with a Bro (`B`) need at least 7 columns, aim for 100-140 columns in total.

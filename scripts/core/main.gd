@@ -86,7 +86,7 @@ func _ready() -> void:
 
 ## Which level to load, in this order: a level file given on the command line (`-- --level-file=path`) or in the environment
 ## variable LEVEL_FILE; the level chosen by finishing the previous one (LevelData.selected_id); the environment
-## variable LEVEL (a folder name in levels/, such as "level_02", or "test" for the test level);
+## variable LEVEL (a folder name in levels/, such as "level_01_02", or "test" for the test level);
 ## otherwise the default level. An unknown value warns and falls back to the default.
 func _chosen_level_id() -> String:
 	var path := _level_file_path()

@@ -54,8 +54,8 @@ func _main() -> void:
 	for id in ids:
 		if id != LevelData.TEST_ID:
 			labels.append(LevelData.stage_label(id))
-	_check("the six levels of the game are numbered 1-1 to 1-6 (the boss level is 1-6, not called BOSS)", labels == ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6"], str(labels))
-	_check("the world holds six stages, so the next level would be 2-1", LevelData.STAGES_PER_WORLD == 6)
+	_check("the five levels of the world are numbered 1-1 to 1-5 (the boss level is 1-5, not called BOSS)", labels == ["1-1", "1-2", "1-3", "1-4", "1-5"], str(labels))
+	_check("the world holds five levels (four and the boss), so the next level would be 2-1", LevelData.LEVELS_PER_WORLD == 5)
 	_check("the test level is called TEST", LevelData.stage_label(LevelData.TEST_ID) == "TEST")
 
 	# the bar

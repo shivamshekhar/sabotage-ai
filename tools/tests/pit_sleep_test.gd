@@ -33,7 +33,7 @@ func _awake_zone() -> Rect2:
 
 func _main() -> void:
 	InputSetup.register()
-	OS.set_environment("LEVEL", "level_05")
+	OS.set_environment("LEVEL", "level_01_04")
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(40)

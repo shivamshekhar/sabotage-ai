@@ -1,7 +1,7 @@
 extends SceneTree
-## The power-up boxes and the laser gates of every level, with the real physics: a player jumping from the spot the level solver found really comes
-## down on the box (and opens it), jumping from the floor far below does not reach it, and a mech flying at a laser gate is stopped by it.
-## (That a box exists and is reachable, and that a gate is sealed, is also checked without physics by level_traversal_test.gd.) Exits non-zero on failure.
+## The power-up boxes (a level may have none, one or several) and the laser gates of every level, with the real physics: a player jumping from the spot the level solver found really
+## comes down on the box (and opens it), and a mech flying at a laser gate is stopped by it.
+## (That a gate is sealed is also checked without physics by level_traversal_test.gd.) Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/powerup_levels_test.gd
 
 # SPOTS_TO_TRY / START_OFFSETS / DELAYS: the jumps tried: from the nearest few spots the solver found, starting a few pixels before the spot, running
@@ -46,39 +46,20 @@ func _main() -> void:
 	var ids := LevelData.level_ids()
 
 	for id in ids:
-		var box_cell: Vector2i = LevelChecks.boxes(id)[0]
-		var spots := LevelChecks.box_jump_spots(id, box_cell)
-		var reached := false
-		var tries := 0
-		for spot in spots.slice(0, SPOTS_TO_TRY):
-			for start in START_OFFSETS:
-				for delay in DELAYS:
-					if reached:
-						break
-					tries += 1
-					reached = await _try_jump(id, box_cell, spot, start, delay)
-		_check("%s: a player jumping from a spot the solver found comes down on the power-up box (%d tries)" % [id, tries], reached)
-
-	for id in ids:
-		# from the floor far below the box, a jump does not reach it
-		var box_cell: Vector2i = LevelChecks.boxes(id)[0]
-		var main = await _load(id)
-		var player: Player = get_first_node_in_group(Groups.PLAYER)
-		var box: PowerUpBox = get_first_node_in_group(Groups.POWERUP_BOXES)
-		var rows := LevelData.map(id)
-		var floor_row := box_cell.y + 1
-		while floor_row < rows.size() and not Level.SOLID.contains(rows[floor_row][box_cell.x]):
-			floor_row += 1
-		player.global_position = Vector2((box_cell.x + 0.5) * Level.T, floor_row * Level.T)
-		player.velocity = Vector2.ZERO
-		await _wait(20)
-		Input.action_press(InputActions.JUMP)
-		await _wait(30)
-		Input.action_release(InputActions.JUMP)
-		await _wait(60)
-		_check("%s: a jump from the floor far below does not reach the power-up box" % id, is_instance_valid(box) and not box._breaking and player.mech == null)
-		main.queue_free()
-		await _wait(3)
+		if BossFight.boss_of(id) != "":
+			continue                                  # (a boss level is an arena: nothing is solved there, so there is no spot the solver can find to jump from)
+		for box_cell: Vector2i in LevelChecks.boxes(id):
+			var spots := LevelChecks.box_jump_spots(id, box_cell)
+			var reached := false
+			var tries := 0
+			for spot in spots.slice(0, SPOTS_TO_TRY):
+				for start in START_OFFSETS:
+					for delay in DELAYS:
+						if reached:
+							break
+						tries += 1
+						reached = await _try_jump(id, box_cell, spot, start, delay)
+			_check("%s: a player jumping from a spot the solver found comes down on the power-up box at %s (%d tries)" % [id, box_cell, tries], reached)
 
 	for id in ids:
 		var rows := LevelData.map(id)

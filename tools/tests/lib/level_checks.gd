@@ -2,15 +2,15 @@ class_name LevelChecks
 extends RefCounted
 ## Generic checks for ANY level, given only its id (a folder in levels/, or LevelData.FILE_ID after LevelData.use_file()). They never look at where
 ## things are placed: they ask whether the level can be played. Can the player get from the start to the exit? Is there a spot they can reach and
-## never leave? Does every laser gate have its computer in front of it, and does a gate really block the way? Can the power-up box be reached?
+## never leave? Does every laser gate have its computer in front of it, and does a gate really block the way?
 ## Each check returns a result {"name": String, "ok": bool, "detail": String}; run() returns all of them. The level solver (level_solver.gd) walks
 ## the level the way the player moves.
 ##
-##   for r in LevelChecks.run("level_03"):
+##   for r in LevelChecks.run("level_01_03"):
 ##       print(("PASS  " if r["ok"] else "FAIL  ") + r["name"])
 ##
 ## Boss levels (meta "boss") are arenas: there is nothing to traverse, so only the structure checks apply to them.
-## `campaign` is true for the game's own levels, which must also have exactly one power-up box; a level made for a test or a draft has none.
+## A level needs no power-up box (it may have none, one or several): nothing here asks for one.
 
 # The player's jump (pixels), worked out from the player's own numbers: how high a standing jump takes the feet.
 const JUMP_HEIGHT := Player.JUMP_VELOCITY * Player.JUMP_VELOCITY / (2.0 * Player.GRAVITY)
@@ -58,7 +58,7 @@ static func _gates_as_walls(rows: Array[String], on_ids: Array) -> Array[String]
 
 
 ## Every check for the level `id`.
-static func run(id: String, campaign := true) -> Array[Dictionary]:
+static func run(id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rows := LevelData.map(id)
 	var tag := "%s: " % id
@@ -67,8 +67,6 @@ static func run(id: String, campaign := true) -> Array[Dictionary]:
 	var is_boss := BossFight.boss_of(id) != ""
 	out.append(_result(tag + "one start, and %s" % ("no exit (the boss ends it)" if is_boss else "one exit"),
 			_count(rows, "P") == 1 and _count(rows, "E") == (0 if is_boss else 1)))
-	if campaign:
-		out.append_array(_box_checks(id))
 	out.append_array(_gate_seal_checks(id, rows))
 	out.append(_sign_check(id, rows))
 	if is_boss:
@@ -206,11 +204,3 @@ static func _sign_check(id: String, rows: Array[String]) -> Dictionary:
 			"missing at %s" % str(missing.map(func(s: Dictionary) -> String: return "col %d, row %d (%s)" % [s["col"], s["row"], s["liquid"]])))
 
 
-## One power-up box, and a player can reach it (the solver finds a spot to jump onto it from).
-static func _box_checks(id: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var found := boxes(id)
-	out.append(_result("%s: exactly one power-up box" % id, found.size() == 1, str(found)))
-	if found.size() == 1:
-		out.append(_result("%s: the power-up box can be reached by a jump" % id, not box_jump_spots(id, found[0]).is_empty()))
-	return out

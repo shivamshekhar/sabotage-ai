@@ -26,8 +26,26 @@ const ERROR := Color(1.0, 0.4, 0.4)
 # WARN: colour of validation warnings and soft-rule hints.
 const WARN := Color(1.0, 0.8, 0.3)
 
+# FONT_NAMES: the fonts the editor's text is set in, the first the computer has (a plain, easy-to-read sans-serif; the game's own 8-bit font is for the game, not for a tool people read all day).
+# If the computer has none of them the engine's own font is used.
+const FONT_NAMES: Array[String] = ["Segoe UI", "Roboto", "Helvetica Neue", "Noto Sans", "DejaVu Sans", "Arial", "sans-serif"]
+
 # FONT_SIZE: default text size in pixels for the whole editor. Raise it for a bigger, roomier interface.
 const FONT_SIZE := 14
+
+
+static var _font: Font
+
+
+## The font of all the editor's text (also what the canvas draws names and labels with): a plain system sans-serif, made once.
+static func font() -> Font:
+	if _font == null:
+		var system := SystemFont.new()
+		system.font_names = PackedStringArray(FONT_NAMES)
+		system.antialiasing = TextServer.FONT_ANTIALIASING_LCD
+		system.fallbacks = [ThemeDB.fallback_font]
+		_font = system
+	return _font
 
 
 static func _box(color: Color, border: Color = Color(0, 0, 0, 0), radius: int = 4, margin: int = 6) -> StyleBoxFlat:
@@ -54,6 +72,7 @@ static func panel_box() -> StyleBoxFlat:
 ## The Theme applied to the whole editor window.
 static func build() -> Theme:
 	var t := Theme.new()
+	t.default_font = font()
 	t.default_font_size = FONT_SIZE
 	for type in ["Label", "CheckBox", "Button", "OptionButton", "LineEdit", "SpinBox", "ItemList", "RichTextLabel", "MenuButton", "TabContainer"]:
 		t.set_color("font_color", type, TEXT)

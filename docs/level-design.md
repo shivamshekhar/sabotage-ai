@@ -6,15 +6,18 @@ plays them as they are.
 ```
 levels/                       the data
   common/tile_registry.json   every kind of tile
-  level_01/
-    level.sablevel.json       the level: tiles, objects, player/terrain values, puzzles, title, next level
-  level_02/ ...
+  level_01/                   world 1 (levels 1-1 to 1-4 and the boss fight 1-5)
+    level_01_01/
+      1_1_server_hall.sablevel.json   the level: tiles, objects, player/terrain values, puzzles, title, next level
+    level_01_02/
+      1_2_cooling_plant.sablevel.json
+    ...
 assets/levels/                the art, the same shape (see art.md)
   common/                     art every level shares
     tiles/  machines/  pit_hazards/
-  level_01/
+  level_01_01/
     background/               this level's parallax background layers (far, mid_base, mid_leds_a, mid_leds_b, cables)
-  level_02/ ...
+  level_01_02/ ...
 ```
 
 | Way to make a level                                                   | Use it for                                           | Docs                                                            |
@@ -30,34 +33,36 @@ The file format is described in [tools/level_editor/FORMAT.md](../tools/level_ed
 
 ## The levels
 
-The ids are the folder names. The game starts on `level_01`; finishing a level loads the one named in its `meta.next`, and after
+**5 levels per world, as in Super Mario Bros:** world 1 is 1-1 to 1-4 and the boss fight as 1-5 (the next world would be 2-1). A level's id is the name of its folder (`level_<world>_<stage>`), the folder is in its world's folder, and its file is named `<world>_<stage>_<title>.sablevel.json`.
+
+The game starts on `level_01_01`; finishing a level loads the one named in its `meta.next`, and after
 the last one it starts again.
 
-| Id         | Title         | Theme                                                                                                 |
-| ---------- | ------------- | ----------------------------------------------------------------------------------------------------- |
-| `level_01` | SERVER HALL   | toxic waste, a first Bro, a ladder climb, a first laser gate                                          |
-| `level_02` | COOLING PLANT | robotic-piranha tanks, a ledge climb, a gallery of ledges                                             |
-| `level_03` | THE FOUNDRY   | lava, a stepped pyramid, stepping stones, a gauntlet                                                  |
-| `level_04` | REACTOR CORE  | nuclear waste, a tall ladder, two laser gates                                                         |
-| `level_05` | THE MAINFRAME | everything, three laser gates and a final arena with a boss Bro                                       |
-| `test`     | TEST LEVEL    | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it |
+| Id            | Title             | Theme                                                                                                 |
+| ------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `level_01_01` | SERVER HALL       | toxic waste, a first Bro, a ladder climb, a first laser gate                                          |
+| `level_01_02` | COOLING PLANT     | robotic-piranha tanks, a ledge climb, a gallery of ledges                                             |
+| `level_01_03` | THE FOUNDRY       | lava, a stepped pyramid, stepping stones, a gauntlet                                                  |
+| `level_01_04` | REACTOR CORE      | nuclear waste, a tall ladder, two laser gates                                                         |
+| `level_01_05` | BOSS: RAM SALTMAN | the boss fight (RAM Saltman), 1-5                                                                     |
+| `test`        | TEST LEVEL        | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it |
 
-Pick one with `LEVEL=<id>` (for example `LEVEL=level_03 godot --path .`). `tools/level_cli.sh list` shows them all.
+Pick one with `LEVEL=<id>` (for example `LEVEL=level_01_03 godot --path .`). `tools/level_cli.sh list` shows them all.
 
-Each level has its own colour-graded copy of the background (`tools/art/make_level_backgrounds.py` makes levels 2 to 5 from level 1's).
+Each level has its own colour-graded copy of the background (`tools/art/make_level_backgrounds.py` makes levels 1-2 to 1-4 from 1-1's).
 
 ## Making a new level
 
-1. `tools/level_cli.sh from-plan levels/level_06/level.sablevel.json --plan @plan.json --title "MY LEVEL"` builds it from pieces and gives
+1. `tools/level_cli.sh from-plan levels/level_01/level_01_05/1_5_my_level.sablevel.json --plan @plan.json --title "MY LEVEL"` builds it from pieces and gives
    it its own `background/` folder (see [CLI.md](../tools/level_editor/CLI.md)); or open the editor (`tools/level_editor.sh`) and
-   draw it by hand, saving into `levels/level_06/`.
-2. `tools/level_cli.sh solve levels/level_06/level.sablevel.json` proves the exit can be reached and the laser gates work in order.
-3. Chain it: `tools/level_cli.sh set levels/level_05/level.sablevel.json meta next=level_06`.
+   draw it by hand, saving into `levels/level_01_05/`.
+2. `tools/level_cli.sh solve levels/level_01/level_01_05/1_5_my_level.sablevel.json` proves the exit can be reached and the laser gates work in order.
+3. Chain it: `tools/level_cli.sh set levels/level_01/level_01_04/1_4_reactor_core.sablevel.json meta next=level_01_05`.
 4. `tools/run_tests.sh` checks every level folder (`tools/tests/levels_test.gd`).
 
 ## Tiles
 
-A level's tiles are a **CSV grid of tile numbers** (like Tiled's CSV layers): row after row of numbers in `level.sablevel.json`
+A level's tiles are a **CSV grid of tile numbers** (like Tiled's CSV layers): row after row of numbers in the level file
 (`tools/level_cli.sh export-csv` / `import-csv` convert to and from a plain `.csv`). Every number is the permanent `id` of a kind in
 `levels/common/tile_registry.json`, which is built for any number of tile kinds (1000+ is fine):
 
@@ -79,7 +84,7 @@ The limits come from the movement constants in `scripts/player/player.gd` (the c
 
 Keep steps and gaps comfortably inside them. `tools/tests/lib/level_solver.gd` simulates the player's jumps from every spot; the
 level tests and `tools/level_cli.sh solve` use it to prove a level can be finished and has no dead ends. To print and solve one
-level: `LEVEL=level_02 godot_console --headless --path . --script res://tools/solve_level.gd`.
+level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools/solve_level.gd`.
 
 ## Hazards, enemies, checkpoints
 
@@ -117,4 +122,4 @@ The hero is the `player` character (our own art in `assets/characters/saboteur/`
 
 A laser gate must close its corridor completely: the gate fills the corridor from the floor to the slab above it, and above the slab a pillar of ground tiles runs on up to the ceiling (a vehicle with a booster could otherwise fly over the slab). `tools/tests/powerup_levels_test.gd` checks that every gate column is solid from the ceiling down to the gate and that a flying mech cannot get past any gate.
 
-Every level has exactly one power-up box (tile `powerup_box`, group "Pickups"), placed as a challenge: over a pit or gap, a tile or two past a ledge's end and two rows above the ledge (105 px above its top), so the player has to jump from the ledge and come down on it. The test checks that a player on foot can reach it and that it cannot be reached from the floor far below.
+A level may have power-up boxes (none, one or several; tile `powerup_box`, group "Pickups"): none is required. Where a box goes is up to the designer (a good one is a challenge: over a pit or gap, a tile or two past a ledge's end and two rows above it, so the player jumps from the ledge to come down on it). `powerup_levels_test` checks, for every box in a level that is not a boss arena, that a player on foot can reach it.

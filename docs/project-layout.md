@@ -60,7 +60,7 @@ scripts/
     settings_panel.gd       The settings window: volumes, and the keys (PC) or the touch buttons (phone)
     wardrobe_panel.gd       The wardrobe window: the hero as dressed, a row per slot (style arrows, colour swatches)
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view, defocus.gdshader), TitleMenu, TitleBro
-levels/                     Level data only: one folder per level (level.sablevel.json) and common/ (the tile registry)
+levels/                     Level data only: a folder per world (level_01/) with a folder per level in it (level_01_01/, ...) holding its 1_1_<title>.sablevel.json, and common/ (the tile registry)
 assets/                     ALL pictures and sounds, as <category>/<feature>/:
   common/                   art that does not belong to one level: tiles/, machines/, door/, pit_hazards/, effects/ (generic), powerups/box/, vehicles/mech/, ui/ (icons/, captcha/, title/)
   levels/                   only a level's own art: <id>/background/

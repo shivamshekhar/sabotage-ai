@@ -52,7 +52,7 @@ Most tests pin the **test level** (they set `LEVEL=test` themselves), because th
 exact layout. `level_bot.gd` is specific to the test level's layout. `levels_test.gd` checks every level in `levels/`
 with `tools/tests/lib/level_solver.gd`, which simulates the player's jumps from every spot to build a
 map of where you can get to. To inspect a level while designing it:
-`LEVEL=level_01 godot_console --headless --path . --script res://tools/solve_level.gd`.
+`LEVEL=level_01_01 godot_console --headless --path . --script res://tools/solve_level.gd`.
 `--fixed-fps 60` makes the simulation deterministic and fast.
 
 Two traps if you write your own headless tests:
