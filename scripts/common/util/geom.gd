@@ -22,6 +22,12 @@ static func segment_entry(a: Vector2, b: Vector2, r: Rect2) -> float:
 	return t0
 
 
+## The transform that turns whatever it is applied to by `degrees` clockwise about the point `pivot`.
+static func turned_about(pivot: Vector2, degrees: float) -> Transform2D:
+	var angle := deg_to_rad(degrees)
+	return Transform2D(angle, pivot - pivot.rotated(angle))
+
+
 ## True if the segment a-b touches the rectangle.
 static func segment_hits_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
 	return segment_entry(a, b, r) >= 0.0

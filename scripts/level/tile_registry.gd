@@ -96,6 +96,13 @@ static func kind_for_key(key: String) -> Dictionary:
 	return _by_key.get(key, {})
 
 
+## True if a tile of this map character may be turned (see LevelFile.turn()): a kind says so with "rotatable"; without that, the blocks and decor that are only registry
+## entries can be, and everything else cannot (a ladder, a pit or an enemy on its side would mean nothing).
+static func is_rotatable(ch: String) -> bool:
+	var kind := kind_for_char(ch)
+	return not kind.is_empty() and bool(kind.get("rotatable", str(kind.get("behavior", "")) in ["solid", "decor"]))
+
+
 ## The kind a map character stands for, or {}.
 static func kind_for_char(ch: String) -> Dictionary:
 	_ensure()

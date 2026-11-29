@@ -40,8 +40,8 @@ static func _is_gate(ch: String) -> bool:
 	return ch >= GATE_FIRST and ch <= GATE_LAST
 
 
-static func _solve(rows: Array[String]) -> LevelSolver:
-	var solver := LevelSolver.new(rows)
+static func _solve(rows: Array[String], rotations: Dictionary) -> LevelSolver:
+	var solver := LevelSolver.new(rows, rotations)
 	solver.solve()
 	return solver
 
@@ -101,7 +101,7 @@ static func _door_room_check(id: String, rows: Array[String]) -> Dictionary:
 static func _traversal_checks(id: String, rows: Array[String]) -> Array[Dictionary]:
 	var tag := "%s: " % id
 	var out: Array[Dictionary] = []
-	var solver := _solve(rows)
+	var solver := _solve(rows, LevelData.rotations(id))
 	var route := solver.route()
 	out.append(_result(tag + "the exit can be reached from the start", not route.is_empty(), "%d steps" % route.size()))
 	var stuck := solver.stuck_nodes()
@@ -131,9 +131,9 @@ static func _gate_checks(id: String, rows: Array[String]) -> Array[Dictionary]:
 	out.append(_result(tag + "every laser gate has a computer", terminals.size() == gates.size(), "%d computers, %d gates" % [terminals.size(), gates.size()]))
 	if ids.is_empty():
 		return out
-	out.append(_result(tag + "with every gate closed the exit cannot be reached (no way round a gate)", _solve(_gates_as_walls(rows, ids)).route().is_empty()))
+	out.append(_result(tag + "with every gate closed the exit cannot be reached (no way round a gate)", _solve(_gates_as_walls(rows, ids), LevelData.rotations(id)).route().is_empty()))
 	for k in ids.size():
-		var world := _solve(_gates_as_walls(rows, ids.slice(k)))
+		var world := _solve(_gates_as_walls(rows, ids.slice(k)), LevelData.rotations(id))
 		var computer := {}
 		for t in terminals:
 			if t["laser"] == ids[k]:
@@ -184,7 +184,7 @@ static func boxes(id: String) -> Array[Vector2i]:
 ## below the box's top, close enough sideways, and no further below it than a jump plus the body's height reaches. Nearest first.
 static func box_jump_spots(id: String, box: Vector2i) -> Array[Vector2]:
 	var rows := LevelData.map(id)
-	var solver := _solve(rows)
+	var solver := _solve(rows, LevelData.rotations(id))
 	var centre := Vector2((box.x + 0.5) * Level.T, (box.y + 0.5) * Level.T)
 	var top := centre.y - PowerUpBox.HALF
 	var spots: Array[Vector2] = []

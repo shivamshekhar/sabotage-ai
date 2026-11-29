@@ -10,6 +10,7 @@ Ctrl+N new    Ctrl+O open    Ctrl+S save    Ctrl+Shift+S save as    F5 play-test
 [b]Tools[/b]
 V select / move    B paint    R rectangle    L line    E eraser    I eyedropper    Esc put the item down
 Left click place / select    Right click erase    Middle mouse or Space+drag pan    Mouse wheel zoom
+T rotate the painted or selected tiles (Shift+T the other way): spikes, buzzsaws, crates and decor
 F fit the level in the view    1 zoom 100%    G grid on/off    Ctrl+B hide/show the drawer    Ctrl+F search the palette
 
 [b]Editing[/b]

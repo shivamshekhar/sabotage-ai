@@ -368,6 +368,7 @@ func _set_char(c: int, r: int, ch: String) -> void:
 	if row[c] == ch:
 		return
 	tiles[r] = row.substr(0, c) + ch + row.substr(c + 1)
+	LevelFile.turn(data, c, r, 0)       # (another tile starts upright)
 	_touch("tiles")
 
 
@@ -438,7 +439,7 @@ func problem_for(rows_arr: Array, c: int, r: int, ch: String) -> Dictionary:
 		var span := LevelData.bro_flat_span(typed, c, r)
 		if span < LevelData.bro_min_flat_tiles():
 			return {"level": "warn", "text": "An AI Bro needs %d tiles of flat ground (%d here)." % [LevelData.bro_min_flat_tiles(), span]}
-	elif ch == "l" or ch == "i" or ch == "c":
+	elif (ch == "l" or ch == "i" or ch == "c") and LevelFile.rotation_at(data, c, r) == 0:     # (a turned one may hang or stick out of a wall)
 		if r + 1 >= h or not SOLID.contains(TileRegistry.physics_char((rows_arr[r + 1] as String)[c])):
 			return {"level": "warn", "text": "%s must stand on a solid tile." % _name_of(ch)}
 	return {}
@@ -475,7 +476,7 @@ func find_char(ch: String) -> Vector2i:
 
 ## Put ch at (c, r). Unique things (spawn, exit) move there. Returns {"ok": bool, "text": String, "level": String}; errors
 ## (outside the level, machine overlap) refuse the placement, warnings (Bro without room, lamp in the air) allow it.
-func place(c: int, r: int, ch: String) -> Dictionary:
+func place(c: int, r: int, ch: String, degrees: int = 0) -> Dictionary:
 	if ch.length() != 1:
 		return {"ok": false, "text": "Nothing to place.", "level": "error"}
 	var prob := placement_problem(c, r, ch)
@@ -488,19 +489,22 @@ func place(c: int, r: int, ch: String) -> Dictionary:
 			_take_object_entry(old)
 			_set_char(old.x, old.y, ".")
 	_set_char(c, r, ch)
+	if TileRegistry.is_rotatable(ch) and LevelFile.rotation_at(data, c, r) != degrees:
+		LevelFile.turn(data, c, r, degrees)
+		_touch("objects")
 	_prune_objects()
 	end_edit()
 	return {"ok": true, "text": str(prob.get("text", "")), "level": str(prob.get("level", ""))}
 
 
 ## Put ch on every cell of a list (a stroke). Returns how many cells were changed. Cells that break a rule are skipped.
-func place_cells(cells: Array[Vector2i], ch: String) -> int:
+func place_cells(cells: Array[Vector2i], ch: String, degrees: int = 0) -> int:
 	var n := 0
 	begin_edit()
 	for cell in cells:
-		if get_cell(cell.x, cell.y) == ch:
+		if get_cell(cell.x, cell.y) == ch and (not TileRegistry.is_rotatable(ch) or LevelFile.rotation_at(data, cell.x, cell.y) == degrees):
 			continue
-		if bool(place(cell.x, cell.y, ch)["ok"]):
+		if bool(place(cell.x, cell.y, ch, degrees)["ok"]):
 			n += 1
 	end_edit()
 	return n
@@ -675,6 +679,7 @@ func _simulate(rows_in: Array, objs_in: Dictionary, block: Dictionary, at: Vecto
 		for dc in dest.size.x:
 			if src[dc] != ".":
 				s = s.substr(0, dest.position.x + dc) + src[dc] + s.substr(dest.position.x + dc + 1)
+				objs.erase("%d,%d" % [dest.position.x + dc, dest.position.y + dr])      # (what was stored for the tile that was there)
 		rows_sim[dest.position.y + dr] = s
 	for key in (block["objects"] as Dictionary):
 		var p2 := (key as String).split(",")
@@ -819,6 +824,23 @@ func duplicate_selection() -> Dictionary:
 	return {"ok": false, "text": str(last.get("text", "No room to duplicate."))}
 
 
+## Turn every tile of the selection that can be turned by `quarters` quarter turns (clockwise; negative the other way). Returns how many were turned.
+func turn_selection(quarters: int) -> int:
+	var turned := 0
+	if not has_selection():
+		return turned
+	begin_edit()
+	for r in range(sel.position.y, sel.end.y):
+		for c in range(sel.position.x, sel.end.x):
+			if in_bounds(c, r) and TileRegistry.is_rotatable(get_cell(c, r)):
+				LevelFile.turn(data, c, r, LevelFile.rotation_at(data, c, r) + quarters * LevelFile.QUARTER)
+				turned += 1
+	if turned > 0:
+		_touch("objects")
+	end_edit()
+	return turned
+
+
 # ---------------------------------------------------------------- objects: names and values
 
 ## The type of the object whose marker is at (c, r) ("ai_bro", "tank_settings"...), or "" if none.
@@ -953,6 +975,12 @@ func _prune_objects() -> void:
 			var c := int(parts[0])
 			var r := int(parts[1])
 			var e: Dictionary = objects[key]
+			if e.has(LevelFile.ROTATION):
+				if in_bounds(c, r) and TileRegistry.is_rotatable(get_cell(c, r)):
+					e[LevelFile.ROTATION] = int(e[LevelFile.ROTATION])
+					continue                 # a turned tile: what is stored is how far
+				e.erase(LevelFile.ROTATION)
+				_touch("objects")
 			removable = object_type_at(c, r) == "" or object_type_at(c, r) != str(e.get("type", ""))
 			if not removable and str(e.get("name", "")) == "" and (e.get("props", {}) as Dictionary).is_empty():
 				removable = true

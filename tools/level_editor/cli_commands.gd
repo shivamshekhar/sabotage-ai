@@ -38,6 +38,7 @@ Make a level
 Edit a level
   set-tile <file> <col> <row> <tile>             one tile: a tile number (12), key (ground, decor_lamp_pole_green) or built-in map character (#)
   fill <file> <col0> <row0> <col1> <row1> <tile> a rectangle of tiles ('0' / '.' erases)
+  rotate <file> <col> <row> <degrees>            turn a tile clockwise (0, 90, 180, 270): spikes, buzzsaws, crates and decor
   place <file> <type> <col> <row> [--name TEXT] [--prop key=value ...] [--id DIGIT --height N]
                                                  put an object: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, laser_gate
                                                  (laser_gate needs --id 1-9 and --height: it grows upward from <row>), tank_settings
@@ -103,6 +104,8 @@ static func run(args: Array) -> Dictionary:
 			return _edit(pos, 4, func(d: Dictionary) -> Dictionary: return _set_tile_cmd(d, pos))
 		"fill":
 			return _edit(pos, 6, func(d: Dictionary) -> Dictionary: return _fill_cmd(d, pos))
+		"rotate":
+			return _edit(pos, 4, func(d: Dictionary) -> Dictionary: return _rotate_cmd(d, pos))
 		"place":
 			return _edit(pos, 4, func(d: Dictionary) -> Dictionary: return _place_cmd(d, pos, flags))
 		"remove":
@@ -272,6 +275,8 @@ static func _row_set(data: Dictionary, c: int, r: int, ch: String) -> String:
 	if r < 0 or r >= tiles.size() or c < 0 or c >= (tiles[r] as String).length():
 		return "Tile (%d, %d) is outside the %d x %d level." % [c, r, (tiles[0] as String).length(), tiles.size()]
 	var row: String = tiles[r]
+	if row[c] != ch:
+		LevelFile.turn(data, c, r, 0)       # (another tile starts upright)
 	tiles[r] = row.substr(0, c) + ch + row.substr(c + 1)
 	return ""
 
@@ -599,6 +604,22 @@ static func _pit_signs_cmd(data: Dictionary) -> Dictionary:
 			return {"ok": false, "error": err}
 		added.append({"col": spot["col"], "row": spot["row"], "pit": spot["liquid"]})
 	return {"ok": true, "added": added, "changed": added.size()}
+
+
+## Turn the tile on (col, row) to the given degrees clockwise (0, 90, 180 or 270).
+static func _rotate_cmd(data: Dictionary, pos: Array) -> Dictionary:
+	var c := int(pos[1])
+	var r := int(pos[2])
+	var degrees := int(pos[3])
+	var rows: Array = data["tiles"]
+	if r < 0 or r >= rows.size() or c < 0 or c >= (rows[0] as String).length():
+		return {"ok": false, "error": "Tile (%d, %d) is outside the level." % [c, r]}
+	if degrees % LevelFile.QUARTER != 0:
+		return {"ok": false, "error": "Degrees must be 0, 90, 180 or 270."}
+	if not TileRegistry.is_rotatable((rows[r] as String)[c]):
+		return {"ok": false, "error": "The tile on (%d, %d) cannot be turned." % [c, r]}
+	LevelFile.turn(data, c, r, degrees)
+	return {"ok": true, "rotation": LevelFile.rotation_at(data, c, r), "changed": 1}
 
 
 static func _fill_cmd(data: Dictionary, pos: Array) -> Dictionary:

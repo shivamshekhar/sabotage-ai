@@ -6,7 +6,7 @@ extends Control
 # Menu command ids.
 enum Cmd {
 	NEW, OPEN, SAVE, SAVE_AS, RECOVER, QUIT,
-	UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, DESELECT,
+	UNDO, REDO, CUT, COPY, PASTE, DUPLICATE, DELETE, DESELECT, ROTATE, ROTATE_BACK,
 	GRID, BACKGROUND, FIT, ZOOM_IN, ZOOM_OUT, ZOOM_100, DRAWER,
 	HELP, ABOUT, PLAY, RELOAD,
 }
@@ -193,6 +193,8 @@ func _build_menu_bar() -> Control:
 	_edit_menu.add_item("Copy    Ctrl+C", Cmd.COPY)
 	_edit_menu.add_item("Paste    Ctrl+V", Cmd.PASTE)
 	_edit_menu.add_item("Duplicate    Ctrl+D", Cmd.DUPLICATE)
+	_edit_menu.add_item("Rotate    T", Cmd.ROTATE)
+	_edit_menu.add_item("Rotate back    Shift+T", Cmd.ROTATE_BACK)
 	_edit_menu.add_item("Delete    Del", Cmd.DELETE)
 	_edit_menu.add_item("Deselect    Esc", Cmd.DESELECT)
 	_edit_menu.about_to_popup.connect(_refresh_edit_menu)
@@ -266,6 +268,7 @@ func _build_toolbar() -> Control:
 	_tb("Fit", "Fit the whole level in the view (F)", bar, func() -> void: _on_command(Cmd.FIT))
 	_tb("Grid", "Show or hide the grid (G)", bar, func() -> void: _on_command(Cmd.GRID))
 	bar.add_child(VSeparator.new())
+	_tb("Rotate (T)", "Turn the tile being painted, or the selected tiles, a quarter turn (Shift+T: the other way)", bar, func() -> void: _on_command(Cmd.ROTATE))
 	var play := _tb("Play (F5)", "Save to a temporary file and start the game on it", bar, func() -> void: _on_command(Cmd.PLAY))
 	play.add_theme_color_override("font_color", EditorTheme.ACCENT)
 	return bar
@@ -341,6 +344,7 @@ func _select_tool(t: EditorCanvas.Tool) -> void:
 
 
 func _on_item_picked(entry: Dictionary) -> void:
+	canvas.brush_rotation = 0
 	canvas.set_armed(entry)
 	if canvas.tool == EditorCanvas.Tool.SELECT or canvas.tool == EditorCanvas.Tool.ERASER or canvas.tool == EditorCanvas.Tool.EYEDROPPER or canvas.tool == EditorCanvas.Tool.PAN:
 		_select_tool(EditorCanvas.Tool.PAINT)
@@ -358,6 +362,16 @@ func _disarm() -> void:
 	canvas.set_armed({})
 	palette.clear_armed()
 	_select_tool(EditorCanvas.Tool.SELECT)
+
+
+## Turn what is being painted, or else the selected tiles, by `quarters` quarter turns (clockwise; negative the other way).
+func _rotate(quarters: int) -> void:
+	if canvas.turn_brush(quarters):
+		_set_hint("Painting turned %d degrees." % canvas.brush_rotation)
+	elif doc.turn_selection(quarters) > 0:
+		_set_hint("Rotated.")
+	else:
+		_set_hint("Nothing to rotate: arm or select a tile that can be turned (spikes, buzzsaws, crates, decor).")
 
 
 func _jump_to(cell: Vector2i) -> void:
@@ -403,6 +417,10 @@ func _on_command(id: int) -> void:
 		Cmd.DUPLICATE:
 			var res := doc.duplicate_selection()
 			_set_hint("Duplicated." if bool(res["ok"]) else "Cannot duplicate: " + str(res["text"]))
+		Cmd.ROTATE:
+			_rotate(1)
+		Cmd.ROTATE_BACK:
+			_rotate(-1)
 		Cmd.DELETE:
 			doc.delete_selection()
 		Cmd.DESELECT:
@@ -502,6 +520,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_E: _select_tool(EditorCanvas.Tool.ERASER)
 			KEY_I: _select_tool(EditorCanvas.Tool.EYEDROPPER)
 			KEY_H: _select_tool(EditorCanvas.Tool.PAN)
+			KEY_T: _on_command(Cmd.ROTATE_BACK if k.shift_pressed else Cmd.ROTATE)
 			KEY_G: _on_command(Cmd.GRID)
 			KEY_F: _on_command(Cmd.FIT)
 			KEY_1: _on_command(Cmd.ZOOM_100)

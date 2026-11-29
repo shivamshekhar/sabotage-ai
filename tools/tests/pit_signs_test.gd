@@ -112,7 +112,7 @@ func _main() -> void:
 	_check("and running it again adds nothing", LevelCli._pit_signs_cmd(data)["changed"] == 0)
 
 	# ---- the two red lights on every sign glow and dim in turn
-	LevelData.selected_id = "level_01_01"
+	TestHall.use()
 	var main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	for i in 5:
@@ -120,7 +120,7 @@ func _main() -> void:
 	LevelData.selected_id = ""
 	var lights: Array[GlowPulse] = []
 	_collect_lights(main, lights)
-	var signs_in_level := PitSigns.spots(LevelData.map("level_01_01")).size()
+	var signs_in_level := PitSigns.spots(LevelData.map(LevelData.FILE_ID)).size()
 	_check("every sign has two red lights", lights.size() == 2 * signs_in_level and signs_in_level > 0, "%d lights, %d signs" % [lights.size(), signs_in_level])
 	var first := lights[0]
 	var second := lights[1]

@@ -206,8 +206,8 @@ func _main() -> void:
 	_check("no orphan nodes are left behind", int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) <= 2, str(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)))
 	await _drop_world()
 
-	# ---- sleeping: Bros far from the player do no work (Level 1)
-	OS.set_environment("LEVEL", "level_01_01")
+	# ---- sleeping: Bros far from the player do no work (the test hall)
+	TestHall.use()
 	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(40)
@@ -220,7 +220,7 @@ func _main() -> void:
 			far_count += 1
 			if not e.is_physics_processing():
 				asleep += 1
-	_check("Level 1 has Bros far from the start", far_count >= 3, str(far_count))
+	_check("the hall has Bros far from the start", far_count >= 3, str(far_count))
 	_check("Bros far from the player are asleep (no physics at all)", asleep == far_count, "%d of %d" % [asleep, far_count])
 	var target: AIBro = null
 	for e in get_nodes_in_group(Groups.ENEMIES):

@@ -15,17 +15,20 @@ const CEILING_BOX := Rect2(10, 0, 50, 40)
 var _column := 0
 var _row := 0
 var _on_floor := true
+var _degrees := 0
 
 
-## Spikes in map cell (column, row); `on_floor` false hangs them from the ceiling.
-func _init(column: int = 0, row: int = 0, on_floor: bool = true) -> void:
+## Spikes in map cell (column, row); `on_floor` false hangs them from the ceiling. `degrees` turns them clockwise in their tile, hurt box and all.
+func _init(column: int = 0, row: int = 0, on_floor: bool = true, degrees: int = 0) -> void:
+	_degrees = degrees
 	_column = column
 	_row = row
 	_on_floor = on_floor
 
 
 func _ready() -> void:
-	position = Vector2(_column * TILE, _row * TILE)
+	var corner := Vector2(_column * TILE, _row * TILE)
+	transform = Geom.turned_about(corner + Vector2(TILE, TILE) / 2.0, _degrees) * Transform2D(0.0, corner)
 	z_index = 1
 	_build_look()
 	var box := _local_box()
@@ -61,5 +64,4 @@ func _local_box() -> Rect2:
 
 ## The world-space rectangle that hurts (used by the level solver and tests).
 func hurt_rect() -> Rect2:
-	var box := _local_box()
-	return Rect2(position + box.position, box.size)
+	return transform * _local_box()

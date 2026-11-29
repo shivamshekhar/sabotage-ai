@@ -218,8 +218,8 @@ func _main() -> void:
 	main.queue_free()
 	await _wait(5)
 
-	# ---- deadly pits kill whoever falls in (the first toxic-waste pit of Level 1, read from the map)
-	OS.set_environment("LEVEL", "level_01_01")
+	# ---- deadly pits kill whoever falls in (the first toxic-waste pit of the test hall, read from the map)
+	TestHall.use()
 	main = load(AssetPaths.MAIN_SCENE).instantiate()
 	root.add_child(main)
 	await _wait(5)
@@ -236,7 +236,7 @@ func _main() -> void:
 	# the first toxic-waste pit: its liquid starts at (pit_c, pit_r); the floor's walking surface is the row above
 	var pit_c := 0
 	var pit_r := 0
-	var map := LevelData.map("level_01_01")
+	var map := LevelData.map(LevelData.FILE_ID)
 	for r in map.size():
 		var c: int = map[r].find("A")
 		if c >= 0 and pit_r == 0:

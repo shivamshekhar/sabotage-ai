@@ -14,7 +14,7 @@ func _init() -> void:
 		for row in map:
 			print(row)
 	var t0 := Time.get_ticks_msec()
-	var solver := LevelSolver.new(map)
+	var solver := LevelSolver.new(map, LevelData.rotations(id))
 	solver.solve()
 	var ms := Time.get_ticks_msec() - t0
 	print("level %s: %d nodes, %d sims, %d ms" % [id, solver.nodes.size(), solver.sim_count, ms])

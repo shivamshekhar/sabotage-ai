@@ -390,6 +390,11 @@ static func _s_gallery(grid: LevelGrid, c: int, g: int, liquid: String) -> int:
 	return c + 20
 
 
+## The turned tiles of a level: Vector2i(column, row) -> degrees clockwise (see LevelFile.turn()).
+static func rotations(id: String) -> Dictionary:
+	return LevelFile.rotations(data_for(id))
+
+
 ## The computers you can use, found by reading the map: every lock terminal ("L") belongs to the nearest laser
 ## gate (a digit) and switches it off. "c"/"r" is the terminal's bottom-left tile, "laser" the gate's id and
 ## "game" which puzzle to show ("random" = a different silly one each time; see HackPopup.GAME_NAMES). The level file may say

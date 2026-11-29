@@ -35,10 +35,14 @@ var sim_count := 0
 # Lookup grids (one byte per map cell, row by row) so the thousands of simulated frames stay cheap.
 var _solid_grid := PackedByteArray()
 var _oneway_grid := PackedByteArray()
-var _hazard_grid := PackedByteArray()   # 1 = floor spikes, 2 = ceiling spikes, 3 = deadly pit liquid
+var _hazard_grid := PackedByteArray()   # 1 = floor spikes, 2 = ceiling spikes, 3 = deadly pit liquid, 4 = spikes on the left side of the tile, 5 = on its right
+
+# HAZARD_SIDES: the codes of a spike-like hazard by the side of its tile it sits on, going clockwise from the floor (so turning one a quarter moves it one along).
+const HAZARD_SIDES := [1, 4, 2, 5]
 
 
-func _init(map: Array[String]) -> void:
+## `map` is the level's rows; `rotations` its turned tiles (LevelData.rotations()), which move a spike or a saw to another side of its tile.
+func _init(map: Array[String], rotations: Dictionary = {}) -> void:
 	rows = TileRegistry.physics_rows(map)   # tiles the game has no built-in character for become what they do (solid or nothing)
 	cols = rows[0].length()
 	_solid_grid.resize(rows.size() * cols)
@@ -53,16 +57,13 @@ func _init(map: Array[String]) -> void:
 			if ch == "=" or (ch == "H" and (r == 0 or rows[r - 1][c] != "H")):
 				_oneway_grid[i] = 1
 			match ch:
-				"Z":
-					_hazard_grid[i] = 1          # a buzzsaw hurts like floor spikes
+				"^", "v", "Z":          # a buzzsaw hurts like floor spikes
+					var from := HAZARD_SIDES.find(2 if ch == "v" else 1)
+					_hazard_grid[i] = HAZARD_SIDES[(from + int(rotations.get(Vector2i(c, r), 0)) / LevelFile.QUARTER) % HAZARD_SIDES.size()]
 				"P":
 					spawn = Vector2i(int((c + 0.5) * T), (r + 1) * T)
 				"E":
 					exit_rect = Rect2(c * T, (r - 1) * T, T, 2 * T)
-				"^":
-					_hazard_grid[i] = 1
-				"v":
-					_hazard_grid[i] = 2
 				"A", "F", "N", "W":
 					_hazard_grid[i] = 3
 	# Ladders: contiguous H runs in a column.
@@ -135,6 +136,12 @@ func in_hazard(x: float, y: float) -> bool:
 						return true
 				3:
 					if box.intersects(Rect2(c * T, r * T, T, T)):
+						return true
+				4:
+					if box.intersects(Rect2(c * T, r * T + 10, 40, 50)):
+						return true
+				5:
+					if box.intersects(Rect2(c * T + 30, r * T + 10, 40, 50)):
 						return true
 	return false
 

@@ -92,6 +92,8 @@ Catalog section `objects` lists each object type, the marker character it writes
 (key, label, type, default, range). Types the editor must support in the inspector: `float`, `int`, `string`, `choice`
 (`options` list), `bool`. Only changed values are stored under `props`.
 
+- **Rotation.** A tile of a rotatable kind (`"rotatable": true` in the registry, and any registry-only block or decor) may be turned: its cell's entry in `objects` has
+  `"rotation": 90`, `180` or `270` (degrees clockwise). A turned spike or buzzsaw hurts on the side it now sits on.
 - `ai_bro` (`B`): health (hit points), damage (health points per hit), patrol_speed, chase_speed, jump_velocity, patrol_radius,
   sight_range, sight_height, lose_range, hit_range, hit_cooldown.
 - `checkpoint` (`K`), `exit` (`E`), `player_spawn` (`P`): a name only.

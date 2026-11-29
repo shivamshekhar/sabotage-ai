@@ -31,9 +31,7 @@ func _main() -> void:
 	_check("physics: it is its own class, not solid ground and not empty air", TileRegistry.physics_char(ch) == TileRegistry.BARRIER_CHAR and not Level.SOLID.contains(TileRegistry.BARRIER_CHAR))
 	_check("the editor has a picture for it", SpriteLibrary.tile(str((kind["sprite"] as Dictionary)["tile"])) != null)
 
-	var arena := LevelData.file_path("level_01_05")          # (the boss level: fenced by two columns of invisible wall)
-	var loaded := LevelFile.load_file(arena)
-	LevelData.use_file(loaded["data"], arena.get_base_dir())
+	TestBossArena.use()                                      # (an arena fenced by two columns of invisible wall)
 	var level := Level.new()
 	level.level_id = LevelData.FILE_ID
 	root.add_child(level)

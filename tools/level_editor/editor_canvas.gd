@@ -89,6 +89,8 @@ var catalog: EditorCatalog
 var tool: Tool = Tool.SELECT
 var armed: Dictionary = {}
 var _gate_char := ""   # the laser gate id being drawn, see _armed_char()
+## How far (degrees clockwise) the brush paints its tiles turned (only kinds that can be turned, see brush_degrees()).
+var brush_rotation := 0
 var zoom := 0.6
 var pan := Vector2(40, 40)
 
@@ -225,6 +227,20 @@ func set_tool(t: Tool) -> void:
 
 ## The map character the armed item puts down. For the laser gate (one palette item for all nine ids) it is the lowest id no gate
 ## in the level uses yet, kept for a whole stroke so one drag draws one gate; it is chosen again for the next gate.
+## The turn the tile being painted will have: brush_rotation for a kind that can be turned, else 0.
+func brush_degrees() -> int:
+	return brush_rotation if TileRegistry.is_rotatable(_armed_char()) else 0
+
+
+## Turn the brush by `quarters` quarter turns. False if what is armed cannot be turned (or nothing is painting).
+func turn_brush(quarters: int) -> bool:
+	if armed.is_empty() or not (tool == Tool.PAINT or tool == Tool.RECT or tool == Tool.LINE) or not TileRegistry.is_rotatable(_armed_char()):
+		return false
+	brush_rotation = posmod(brush_rotation + quarters * LevelFile.QUARTER, LevelFile.FULL_TURN)
+	queue_redraw()
+	return true
+
+
 func _armed_char() -> String:
 	var ch := str(armed.get("char", "."))
 	if not bool(armed.get("auto_id", false)):
@@ -426,7 +442,7 @@ func _left_up(cell: Vector2i, e: InputEventMouseButton) -> void:
 
 
 func _place_single(cell: Vector2i) -> void:
-	var res := doc.place(cell.x, cell.y, _armed_char())
+	var res := doc.place(cell.x, cell.y, _armed_char(), brush_degrees())
 	if bool(res["ok"]):
 		hint.emit(str(res["text"]) if str(res["text"]) != "" else "Placed %s at (%d,%d)." % [str(armed["name"]), cell.x, cell.y])
 	else:
@@ -440,7 +456,7 @@ func _paint_to(cell: Vector2i) -> void:
 	var ch := _armed_char()
 	for c in cells:
 		if doc.in_bounds(c.x, c.y) and doc.get_cell(c.x, c.y) != ch:
-			var res := doc.place(c.x, c.y, ch)
+			var res := doc.place(c.x, c.y, ch, brush_degrees())
 			if not bool(res["ok"]):
 				hint.emit("Cannot place: " + str(res["text"]))
 	_stroke.append(cell)
@@ -463,7 +479,7 @@ func _commit_cells(cells: Array[Vector2i]) -> void:
 	for c in cells:
 		if doc.in_bounds(c.x, c.y):
 			inside.append(c)
-	var n := doc.place_cells(inside, _armed_char())
+	var n := doc.place_cells(inside, _armed_char(), brush_degrees())
 	hint.emit("Placed %d tiles." % n)
 
 
@@ -477,6 +493,7 @@ func _eyedrop(cell: Vector2i) -> void:
 		hint.emit("That tile is not in the catalog.")
 		return
 	entry_picked.emit(e)
+	brush_rotation = LevelFile.rotation_at(doc.data, cell.x, cell.y)      # (picked up as it is turned)
 
 
 # --- select tool
@@ -799,6 +816,19 @@ func _draw_simple(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 				draw_rect(Rect2(c * T, (r - fp.y + 1) * T, fp.x * T, fp.y * T), Color(col, 0.7))
 
 
+## Draw what follows turned `degrees` clockwise about the middle of cell (c, r), until _unturn().
+func _turn_cell(c: int, r: int, degrees: int) -> void:
+	if degrees == 0:
+		return
+	var angle := deg_to_rad(degrees)
+	var middle := Vector2(c + 0.5, r + 0.5) * T
+	draw_set_transform(pan + (middle - middle.rotated(angle)) * zoom, angle, Vector2(zoom, zoom))
+
+
+func _unturn() -> void:
+	draw_set_transform(pan, 0.0, Vector2(zoom, zoom))
+
+
 func _draw_decor(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 	var cmin := maxi(c0 - 3, 0)
 	var rmax := mini(r1 + 2, doc.rows() - 1)
@@ -808,6 +838,8 @@ func _draw_decor(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 			var ch := row[c]
 			if ch == ".":
 				continue
+			var degrees := LevelFile.rotation_at(doc.data, c, r)
+			_turn_cell(c, r, degrees)
 			match ch:
 				"H":
 					_tile("ladder_top" if _ch(rows, c, r - 1) != "H" else "ladder_middle", c, r)
@@ -844,6 +876,8 @@ func _draw_decor(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 						_draw_gate(ch, c, r)
 					else:
 						_draw_registry_kind(catalog.entry_for_char(ch), ch, c, r)
+			if degrees != 0:
+				_unturn()
 
 
 func _draw_machine(ch: String, c: int, r: int, mod: Color) -> void:
@@ -873,6 +907,8 @@ func _draw_solids(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 	for r in range(r0, r1 + 1):
 		var row: String = rows[r]
 		for c in range(c0, c1 + 1):
+			var degrees := LevelFile.rotation_at(doc.data, c, r) if row[c] != "." else 0
+			_turn_cell(c, r, degrees)
 			match row[c]:
 				"#":
 					_tile(_ground_name(rows, c, r), c, r)
@@ -890,6 +926,8 @@ func _draw_solids(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 					var kind := catalog.entry_for_char(row[c])
 					if str(kind.get("behavior", "")) in DRAWN_WITH_SOLIDS:   # a block that is only a registry entry (a barrier is invisible in the game, shown here)
 						_tile(str((kind.get("sprite", {}) as Dictionary).get("tile", "")), c, r)
+			if degrees != 0:
+				_unturn()
 
 
 func _draw_feet_sprite(tex: Texture2D, c: int, r: int, mod: Color) -> void:
@@ -1002,7 +1040,14 @@ func _ghost_mod(prob: Dictionary) -> Color:
 
 
 ## Draw one map character the way the palette entry looks, at a cell, with a colour multiplier (used for ghosts).
-func _draw_ghost_char(ch: String, c: int, r: int, mod: Color) -> void:
+func _draw_ghost_char(ch: String, c: int, r: int, mod: Color, degrees: int = 0) -> void:
+	_turn_cell(c, r, degrees)
+	_draw_ghost_picture(ch, c, r, mod)
+	if degrees != 0:
+		_unturn()
+
+
+func _draw_ghost_picture(ch: String, c: int, r: int, mod: Color) -> void:
 	var e := catalog.entry_for_char(ch)
 	if catalog.is_machine(ch):
 		_draw_machine(ch, c, r, mod)
@@ -1032,7 +1077,7 @@ func _draw_tool_overlay() -> void:
 			var mod := Color(1, 1, 1, GHOST_ALPHA)
 			for c in cells:
 				if doc.in_bounds(c.x, c.y):
-					_draw_ghost_char(ch, c.x, c.y, mod)
+					_draw_ghost_char(ch, c.x, c.y, mod, brush_degrees())
 			return
 		"box":
 			var a := Vector2i(mini(_drag_start.x, _drag_cell.x), mini(_drag_start.y, _drag_cell.y))
@@ -1049,7 +1094,7 @@ func _draw_tool_overlay() -> void:
 	var ch2 := _armed_char()
 	if ch2 == ".":
 		return
-	_draw_ghost_char(ch2, _hover.x, _hover.y, _ghost_mod(_ghost_problem))
+	_draw_ghost_char(ch2, _hover.x, _hover.y, _ghost_mod(_ghost_problem), brush_degrees())
 	if not _ghost_problem.is_empty():
 		_draw_label(str(_ghost_problem["text"]), _hover, EditorTheme.ERROR if str(_ghost_problem["level"]) == "error" else EditorTheme.WARN)
 
@@ -1069,7 +1114,8 @@ func _draw_move_ghost() -> void:
 		var s: String = brows[dr]
 		for dc in int(_move_block["w"]):
 			if s[dc] != ".":
-				_draw_ghost_char(s[dc], src.position.x + dc + d.x, src.position.y + dr + d.y, mod)
+				var stored: Dictionary = (_move_block["objects"] as Dictionary).get("%d,%d" % [dc, dr], {})
+				_draw_ghost_char(s[dc], src.position.x + dc + d.x, src.position.y + dr + d.y, mod, int(stored.get(LevelFile.ROTATION, 0)))
 	var dest := Rect2(Vector2(src.position + d) * T, Vector2(src.size) * T)
 	var col := Color(1, 1, 1, 0.8) if mod.r == 1.0 and mod.g == 1.0 and mod.b == 1.0 else Color(mod.r, mod.g, mod.b, 0.9)
 	draw_rect(dest, col, false, 2.0 / zoom)

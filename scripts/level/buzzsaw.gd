@@ -51,7 +51,7 @@ class Blade extends Node2D:
 		preset.spread = Buzzsaw.SPARK_SPREAD
 		preset.speed_min = Buzzsaw.SPARK_SPEED.x
 		preset.speed_max = Buzzsaw.SPARK_SPEED.y
-		preset.gravity = Buzzsaw.SPARK_GRAVITY
+		preset.gravity = Buzzsaw.SPARK_GRAVITY.rotated(-global_rotation)       # (down is down, however the saw is turned)
 		preset.scale_min = Buzzsaw.SPARK_SIZE.x
 		preset.scale_max = Buzzsaw.SPARK_SIZE.y
 		preset.colors = ParticlePreset.fade_gradient([Color(1.0, 0.97, 0.8, 1.0), Color(1.0, 0.62, 0.15, 1.0), Color(0.9, 0.25, 0.05, 0.0)])
@@ -99,9 +99,9 @@ class Blade extends Node2D:
 var blade: Blade
 
 
-## A saw in map cell (column, row).
-func _init(column: int = 0, row: int = 0) -> void:
-	super(column, row, true)
+## A saw in map cell (column, row), turned `degrees` clockwise (180: hanging from a ceiling; 90 or 270: out of a wall).
+func _init(column: int = 0, row: int = 0, degrees: int = 0) -> void:
+	super(column, row, true, degrees)
 
 
 func _build_look() -> void:

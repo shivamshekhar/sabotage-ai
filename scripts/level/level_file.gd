@@ -217,6 +217,51 @@ static func value(data: Dictionary, section: String, key: String, fallback: Vari
 	return fallback
 
 
+## ROTATION: the key, in a cell's entry of "objects", of how far its tile is turned clockwise, in degrees: 90, 180 or 270 (a tile that is not turned has none). QUARTER and FULL_TURN:
+## the degrees of one step of turning and of a whole turn.
+const ROTATION := "rotation"
+const QUARTER := 90
+const FULL_TURN := 360
+
+
+## How far (degrees clockwise: 0, 90, 180 or 270) the tile on (c, r) is turned.
+static func rotation_at(data: Dictionary, c: int, r: int) -> int:
+	return posmod(int(object_at(data, c, r).get(ROTATION, 0)), FULL_TURN)
+
+
+## Every turned cell of a level: Vector2i(column, row) -> degrees clockwise.
+static func rotations(data: Dictionary) -> Dictionary:
+	var out := {}
+	var objects: Variant = data.get("objects", {})
+	if typeof(objects) != TYPE_DICTIONARY:
+		return out
+	for key: String in objects:
+		var parts := key.split(",")
+		if parts.size() == 2 and typeof(objects[key]) == TYPE_DICTIONARY:
+			var degrees := posmod(int((objects[key] as Dictionary).get(ROTATION, 0)), FULL_TURN)
+			if degrees != 0:
+				out[Vector2i(int(parts[0]), int(parts[1]))] = degrees
+	return out
+
+
+## Turn the tile on (c, r) to `degrees` clockwise (rounded to a quarter turn); 0 puts it back upright.
+static func turn(data: Dictionary, c: int, r: int, degrees: int) -> void:
+	if typeof(data.get("objects")) != TYPE_DICTIONARY:
+		data["objects"] = {}
+	var objects: Dictionary = data["objects"]
+	var key := "%d,%d" % [c, r]
+	var wanted := posmod(roundi(float(degrees) / QUARTER) * QUARTER, FULL_TURN)
+	if wanted != 0:
+		if not objects.has(key):
+			objects[key] = {}
+		(objects[key] as Dictionary)[ROTATION] = wanted
+	elif objects.has(key):
+		var entry: Dictionary = objects[key]
+		entry.erase(ROTATION)
+		if entry.is_empty():
+			objects.erase(key)
+
+
 ## The extra information stored for the object on tile (c, r): {} if there is none. Keys: "type", "name", "props".
 static func object_at(data: Dictionary, c: int, r: int) -> Dictionary:
 	var objects: Variant = data.get("objects", {})

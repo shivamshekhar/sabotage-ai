@@ -191,6 +191,7 @@ var _pits: Array[PitHazard] = []
 var _player_node: Node2D
 var _lasers := {}      # id -> LaserField
 var _screens_at := {}  # Vector2i(column, row of a machine's letter) -> its MonitorScreens
+var _rotations := {}                   # Vector2i(column, row) -> degrees: the turned tiles (see LevelFile.turn())
 var _batch := SpriteBatch.new()       # the still tiles, drawn with a few nodes (see SpriteBatch); made at the end of _ready()
 var sleeper := OffscreenSleeper.new() # puts the live screens, pulsing lights and laser fields to sleep while they are far from the camera
 
@@ -217,6 +218,7 @@ func _ready() -> void:
 		LevelData.gravity_scale = float(terrain_tuning.get("gravity_scale", 1.0))
 	_kinds = LevelData.map(level_id)             # every tile as the registry knows it
 	_map = TileRegistry.physics_rows(_kinds)     # what each tile does (solid, one-way, ladder, hazard...): the rest of this class reads this
+	_rotations = LevelData.rotations(level_id)
 	var cols := _map[0].length()
 	for r in _map.size():
 		if _map[r].length() != cols:
@@ -252,7 +254,7 @@ func _is_solid(c: int, r: int) -> bool:
 
 ## A still picture of a tile (it is not a node: SpriteBatch draws it with all the others that look the same).
 func _place(sprite_name: String, c: int, r: int, z: int = 0, tint: Color = Color.WHITE) -> void:
-	_batch.add(SpriteLibrary.tile(sprite_name), Vector2(c * T, r * T), z, tint)
+	_batch.add(SpriteLibrary.tile(sprite_name), Vector2(c * T, r * T), z, tint, _turn(c, r))
 
 
 ## The picture of a tile as a node of its own, for the things that need one (a lamp has a glow of its own, a decor tile may have pulsing lights on it).
@@ -260,7 +262,7 @@ func _place_node(sprite_name: String, c: int, r: int, z: int = 0) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = SpriteLibrary.tile(sprite_name)
 	s.centered = false
-	s.position = Vector2(c * T, r * T)
+	s.transform = _turn(c, r) * Transform2D(0.0, Vector2(c * T, r * T))
 	s.z_index = z
 	add_child(s)
 	return s
@@ -270,7 +272,8 @@ func _place_node(sprite_name: String, c: int, r: int, z: int = 0) -> Sprite2D:
 func _place_solid(sprite_name: String, c: int, r: int) -> void:
 	_place(sprite_name, c, r)
 	if FOREGROUND_SHADOW_COLOR.a > 0.0:
-		_batch.add(SpriteLibrary.tile(sprite_name), Vector2(c * T, r * T) + FOREGROUND_SHADOW_OFFSET, -1, FOREGROUND_SHADOW_COLOR)   # (over the scenery, under the solid tile and the player)
+		var shadow := Transform2D(0.0, FOREGROUND_SHADOW_OFFSET) * _turn(c, r) * Transform2D(0.0, -FOREGROUND_SHADOW_OFFSET)   # (turned with its tile)
+		_batch.add(SpriteLibrary.tile(sprite_name), Vector2(c * T, r * T) + FOREGROUND_SHADOW_OFFSET, -1, FOREGROUND_SHADOW_COLOR, shadow)   # (over the scenery, under the solid tile and the player)
 
 
 ## A decor tile as a node (the siren and the lamp have lights on them, a decor tile of the registry may have pulsing ones).
@@ -278,6 +281,16 @@ func _decor(sprite_name: String, c: int, r: int, z: int = -5, tint: Color = Colo
 	var s := _place_node(sprite_name, c, r, z)
 	s.modulate = tint
 	return s
+
+
+## How far (degrees clockwise) the tile in cell (c, r) is turned, and the transform that turns a picture of it where it lies.
+func _degrees(c: int, r: int) -> int:
+	return int(_rotations.get(Vector2i(c, r), 0))
+
+
+func _turn(c: int, r: int) -> Transform2D:
+	var degrees := _degrees(c, r)
+	return Transform2D.IDENTITY if degrees == 0 else Geom.turned_about(Vector2(c + 0.5, r + 0.5) * T, degrees)
 
 
 ## Pick <prefix>_start / _middle / _end (and _single when available) from neighbours.
@@ -330,11 +343,11 @@ func _build_tiles() -> void:
 				"=": _place_solid(_run_name("ledge", "=", c, r, true), c, r)
 				"H": _place("ladder_top" if _cell(c, r - 1) != "H" else "ladder_middle", c, r, -2)
 				"^":
-					add_child(SpikeTrap.new(c, r, true))
+					add_child(SpikeTrap.new(c, r, true, _degrees(c, r)))
 				"v":
-					add_child(SpikeTrap.new(c, r, false))
+					add_child(SpikeTrap.new(c, r, false, _degrees(c, r)))
 				"Z":
-					var saw := Buzzsaw.new(c, r)
+					var saw := Buzzsaw.new(c, r, _degrees(c, r))
 					add_child(saw)
 					sleeper.watch(saw.blade, Rect2(c * T, r * T, T, T))
 				"k": _decor(_run_name("panel_controls", "k", c, r, false), c, r)
@@ -386,7 +399,7 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 				var pulse := GlowPulse.make(Vector2(float(glow["at"][0]), float(glow["at"][1])), Color(float(colour[0]), float(colour[1]), float(colour[2])), float(glow["size"]), float(glow["phase"]))
 				decor.add_child(pulse)
 				var reach := float(glow["size"]) * GLOW_SLEEP_REACH
-				sleeper.watch(pulse, Rect2(decor.position + pulse.position - Vector2(reach, reach) / 2.0, Vector2(reach, reach)))
+				sleeper.watch(pulse, Rect2(decor.transform * pulse.position - Vector2(reach, reach) / 2.0, Vector2(reach, reach)))
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn
 			pass
 		"token":     # a Token lying in the level (the player picks it up; see Token)
@@ -419,7 +432,7 @@ func _add_light(lamp: Sprite2D, c: int, lens: Vector2, color: Color, radius: flo
 	var glow := Sprite2D.new()
 	glow.texture = _glow_texture()
 	glow.material = _glow_material()
-	glow.position = lamp.position + lens
+	glow.position = lamp.transform * lens
 	glow.scale = Vector2.ONE * (radius * 2.0 / float(_glow_texture().width))
 	glow.modulate = Color(color, GLOW_MIN)
 	glow.z_index = -2  # above the lamp, below the player
