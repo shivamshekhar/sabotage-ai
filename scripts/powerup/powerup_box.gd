@@ -1,7 +1,7 @@
 class_name PowerUpBox
 extends Node2D
 ## A floating power-up box (the "powerup_box" tile): a flat slate cube with a "?" because what is inside is random. It hovers and
-## bobs. When the player's body touches it (from any side, on foot or in a vehicle) it breaks apart in a few frames (assets/powerups/box_break_*.png,
+## bobs. When the player's body touches it (from any side, on foot or in a vehicle) it breaks apart in a few frames (assets/common/powerups/box_break_*.png,
 ## made by tools/art/generate_powerup.py) and the power-up inside, picked at random (see PowerUps), is given to the player, with a bright white flash
 ## (WhiteFlash). A player who already has that vehicle gets it mended and its energy filled, and 500 points.
 

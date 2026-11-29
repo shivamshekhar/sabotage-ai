@@ -40,7 +40,7 @@ const CATEGORY_BUTTON := Vector2(200.0, 62.0)
 const CATEGORY_COLOR := Color(0.15, 0.23, 0.36)
 const CATEGORY_ACTIVE_COLOR := Color(0.2, 0.5, 0.85)
 
-# CATEGORIES: the categories from top to bottom: the id, the name, its icon (a picture in assets/ui/icons/) and the text shown instead of goods when it sells nothing yet ("" for the
+# CATEGORIES: the categories from top to bottom: the id, the name, its icon (a picture in assets/common/ui/icons/) and the text shown instead of goods when it sells nothing yet ("" for the
 # one that sells something).
 const CATEGORIES := [
 	{"id": &"gadgets", "label": "GADGETS", "icon": "icon_gadgets", "empty": "NEW GADGETS ARE COMING SOON."},

@@ -19,7 +19,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # WATCHED: the paths (regular expressions on the path from the project root, with "/") whose change can make the editor fall behind the game: tile pictures, the tile registry, the
 # constants, the level file format, the minigames, the sprite library, the level code, and the editor itself.
 WATCHED = [
-    r"^assets/levels/common/",
+    r"^assets/common/",
     r"^levels/common/tile_registry\.json$",
     r"^scripts/level/",
     r"^scripts/common/constants/",

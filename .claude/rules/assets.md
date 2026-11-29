@@ -6,8 +6,8 @@
 - **Nothing unused is checked in.** `python tools/audit_assets.py` lists files nothing refers to; fix every entry (delete it, or make the code use it).
   Unused pictures may exist locally as untracked files, but must not be committed.
 - **Every picture and sound lives in `assets/`**, grouped `assets/<category>/<feature>/` (never loose in a category folder, never in `levels/`,
-  `scripts/` or `scenes/`; the audit fails on that). Generic effect pictures live in `assets/effects/`; a feature's own pictures live in its folder
-  (a vehicle's in `assets/vehicles/<name>/`, not under power-ups). Load pictures through `AssetPaths`, not a path string.
+  `scripts/` or `scenes/`; the audit fails on that). Art that does not belong to one level lives in `assets/common/<feature>/` (tiles, machines, door, pit hazards, effects, power-ups, vehicles, the interface), a level's own art in `assets/levels/<id>/`; a feature's own pictures live in its folder
+  (a vehicle's in `assets/common/vehicles/<name>/`, not under power-ups). Load pictures through `AssetPaths`, not a path string.
 - **Licence.** The project's own assets are All Rights Reserved and the code is GPLv3 (see `LICENSE-ASSETS.md`). Anything that is not our own work (a pack,
   a recording, a font) must be CC0 or similarly free, credited in the folder's `CREDITS.md`/`License.txt` and listed in the table of `LICENSE-ASSETS.md`.
 - New tile pictures: run `python tools/sync_editor.py` so the level editor offers them (see levels.md).

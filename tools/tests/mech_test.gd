@@ -57,7 +57,7 @@ func _main() -> void:
 	var effects := ["spark", "spark_blue", "smoke_1", "smoke_2", "smoke_3", "missile_glow", "laser_orb"]
 	for i in Explosion.FRAMES:
 		effects.append("explosion_%d" % (i + 1))
-	_check("every generic effect (explosion, smoke, fire, sparks, glows) has its picture in assets/effects", effects.all(func(f: String) -> bool: return ResourceLoader.exists(AssetPaths.EFFECTS + f + ".png")))
+	_check("every generic effect (explosion, smoke, fire, sparks, glows) has its picture in assets/common/effects", effects.all(func(f: String) -> bool: return ResourceLoader.exists(AssetPaths.EFFECTS + f + ".png")))
 
 	var q0 := PowerUpBox.question_color(0.0)
 	var colors := {}

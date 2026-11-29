@@ -1,7 +1,7 @@
 """Draws the mech's damage effects, its missile and the weapon effects. Run generate_mech.py first (this one draws on its body).
 
 Usage (from the repo root; needs Pillow, numpy and opencv):
-    python tools/art/generate_mech_effects.py       writes the mech's own pictures into assets/vehicles/mech/ and the generic effects (explosion, smoke, sparks, glows) into assets/effects/
+    python tools/art/generate_mech_effects.py       writes the mech's own pictures into assets/common/vehicles/mech/ and the generic effects (explosion, smoke, sparks, glows) into assets/common/effects/
 
 DAMAGE (the mech survives two hits and is destroyed by the third; each one shows on the mech itself):
     body_cracks.png, canopy_cracks.png   hit 1: cracks across the cab, the engine block and the cockpit glass. They are drawn ON the
@@ -32,12 +32,12 @@ import art_lib  # noqa: E402
 from art_lib import S, lit, outline, solid  # noqa: E402
 
 OUT = gm.OUT                                                      # the mech's own pictures
-FX = os.path.join(art_lib.ROOT, "assets", "effects")               # effects any vehicle, enemy or boss can use
+FX = os.path.join(art_lib.ROOT, "assets", "common", "effects")               # effects any vehicle, enemy or boss can use
 EFFECT_PREFIXES = ("explosion_", "smoke_", "spark", "missile_glow", "laser_orb")
 
 
 def out_path(name):
-    """The file for a picture called `name`: effects go to assets/effects, the mech's own parts next to the mech."""
+    """The file for a picture called `name`: effects go to assets/common/effects, the mech's own parts next to the mech."""
     folder = FX if name.startswith(EFFECT_PREFIXES) else OUT
     os.makedirs(folder, exist_ok=True)
     return os.path.join(folder, name)

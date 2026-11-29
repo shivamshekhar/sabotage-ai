@@ -1,13 +1,13 @@
 """Draws the game's title logo, SABOTAGE.AI, for the title screen:
 
-    assets/ui/title/logo.png     "SABOTAGE" in heavy stencil letters of lit steel with a hazard-yellow rim and a slab of shadow under them, sliced through by a glowing
+    assets/common/ui/title/logo.png     "SABOTAGE" in heavy stencil letters of lit steel with a hazard-yellow rim and a slab of shadow under them, sliced through by a glowing
                                  cyan cut (a sabotage: the two halves are knocked apart and throw sparks), and ".AI" under it in glitching cyan neon, with circuit traces
 
 The lettering uses two free fonts (SIL Open Font License 1.1), downloaded into tmp/fonts/ the first time this runs and never checked in:
 Black Ops One (Castle Type) and Orbitron (Matt McInerney). The picture made from them is what the game ships.
 
 Usage (from the repo root; needs Pillow, numpy, opencv):
-    python tools/art/generate_title_logo.py       writes assets/ui/title/logo.png and tmp/art_previews/logo.png (on a dark stage, for looking at only)
+    python tools/art/generate_title_logo.py       writes assets/common/ui/title/logo.png and tmp/art_previews/logo.png (on a dark stage, for looking at only)
 """
 import math
 import os
@@ -20,7 +20,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 import art_lib
 from art_lib import S, lit, outline, solid, paste, glow, gradient_y, gradient_x, blur
 
-OUT = os.path.join(art_lib.ROOT, "assets", "ui", "title")
+OUT = os.path.join(art_lib.ROOT, "assets", "common", "ui", "title")
 FONT_DIR = os.path.join(art_lib.ROOT, "tmp", "fonts")
 FONTS = {
     "BlackOpsOne-Regular.ttf": "https://github.com/google/fonts/raw/main/ofl/blackopsone/BlackOpsOne-Regular.ttf",

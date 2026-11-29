@@ -11,7 +11,7 @@ signal chosen(id: StringName)
 # EXIT_COLOR: the colour of the exit button (a red one, apart from the others).
 const EXIT_COLOR := Color(0.55, 0.2, 0.18)
 
-# ENTRIES: the menu from top to bottom: the id it reports, its name, its icon (a picture in assets/ui/icons/, see AssetPaths.ui) and whether it works yet (and, if it has one, its own "color").
+# ENTRIES: the menu from top to bottom: the id it reports, its name, its icon (a picture in assets/common/ui/icons/, see AssetPaths.ui) and whether it works yet (and, if it has one, its own "color").
 const ENTRIES := [
 	{"id": &"levels", "label": "LEVELS", "icon": "icon_levels", "ready": false},
 	{"id": &"upgrades", "label": "UPGRADES", "icon": "icon_upgrades", "ready": false},

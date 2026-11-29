@@ -23,7 +23,7 @@ Every command prints one JSON object; its "ok" field says whether it worked. Fil
 to the project root. Commands that change a file change it in place and add the level's current "problems" to the result.
 
 Where levels live: levels/<id>/level.sablevel.json (levels/common/ holds what every level shares), with the level's background layers in
-assets/levels/<id>/background/ (assets/levels/common/ holds the art every level shares). Give `new` / `from-plan` a file of that form and
+assets/levels/<id>/background/ (assets/common/ holds the art every level shares). Give `new` / `from-plan` a file of that form and
 the level's id is the folder name and its background folder is created (copied from level_01's, or --background-from <id>); `needs_import` in the result says Godot has to
 import the copied images (tools/level_cli.sh does that for you). Chain levels with `set <file> meta next=<id>`.
 

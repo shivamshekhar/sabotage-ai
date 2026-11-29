@@ -7,7 +7,7 @@ extends RefCounted
 ##   levels/common/tile_registry.json  the kinds of tile every level shares
 ## and the pictures, the same way (data in levels/, art in assets/levels/):
 ##   assets/levels/<id>/background/    that level's parallax background layers (see LevelBackground.LAYERS)
-##   assets/levels/common/             art every level shares: tiles/, machines/, pit_hazards/ (see SpriteLibrary)
+##   assets/common/             art every level shares: tiles/, machines/, pit_hazards/ (see SpriteLibrary)
 ##
 ## The ids are the folder names (level_01, level_02, ...). The game starts on DEFAULT_ID and finishing a level loads the one
 ## named in its meta.next. Two ids are special:

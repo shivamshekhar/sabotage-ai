@@ -5,7 +5,7 @@
     icon_unlocked.png     an open padlock (green): access granted
 
 Usage (from the repo root; needs Pillow, numpy, opencv):
-    python tools/art/generate_ui_icons.py       writes assets/ui/icons/icon_*.png (128x128) and tmp/art_previews/ui_icons.png (all of them, for looking at only)
+    python tools/art/generate_ui_icons.py       writes assets/common/ui/icons/icon_*.png (128x128) and tmp/art_previews/ui_icons.png (all of them, for looking at only)
 
 and the icons of the title screen's menu, detailed in the same style: icon_levels (a server rack with drive bays, vents and lights), icon_upgrades (an arrow up out of a hazard-striped
 base), icon_vehicles (the mech with its pilot), icon_gadgets (a chip), icon_wardrobe (a shirt on a hanger), icon_settings (a bolted cog with a glowing core), icon_shop (a kiosk with an awning, shelves and a token on its screen), and icon_exit (an open door with a red arrow leaving it: the exit button).
@@ -18,7 +18,7 @@ from PIL import Image, ImageChops, ImageDraw
 import art_lib
 from art_lib import S, lit, outline, solid, paste, glow, rrect_mask, poly_mask, gradient_y, blur
 
-OUT = os.path.join(art_lib.ROOT, "assets", "ui", "icons")
+OUT = os.path.join(art_lib.ROOT, "assets", "common", "ui", "icons")
 N = 128                      # the icon's size, in final pixels
 W = N * S
 

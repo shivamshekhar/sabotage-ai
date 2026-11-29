@@ -61,8 +61,10 @@ scripts/
     wardrobe_panel.gd       The wardrobe window: the hero as dressed, a row per slot (style arrows, colour swatches)
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view, defocus.gdshader), TitleMenu, TitleBro
 levels/                     Level data only: one folder per level (level.sablevel.json) and common/ (the tile registry)
-assets/                     ALL pictures and sounds, as <category>/<feature>/: levels/ (tiles, machines, pit hazards, backgrounds), vehicles/mech/, powerups/box/,
-                            bosses/saltman/, characters/ (saboteur/, kenney_platformer/), projectiles/, fonts/ (press_start_2p: the game's font), effects/ (generic), ui/ (icons/, captcha/, title/), audio/ (music/, sfx/) (see art.md)
+assets/                     ALL pictures and sounds, as <category>/<feature>/:
+  common/                   art that does not belong to one level: tiles/, machines/, door/, pit_hazards/, effects/ (generic), powerups/box/, vehicles/mech/, ui/ (icons/, captcha/, title/)
+  levels/                   only a level's own art: <id>/background/
+  bosses/saltman/, characters/ (saboteur/, kenney_platformer/), projectiles/, fonts/ (press_start_2p: the game's font), data/profanity/, audio/ (music/, sfx/) (see art.md)
 tools/
   lint.sh                   gdlint (GDScript, gdlintrc) and prettier (docs, settings); --fix repairs the formatting
   install_hooks.sh          Turns on the pre-commit hook (tools/hooks/pre-commit)

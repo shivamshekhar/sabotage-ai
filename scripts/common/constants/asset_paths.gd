@@ -5,31 +5,32 @@ extends RefCounted
 
 # ---- folders
 #
-# The pictures and sounds are all under ASSETS, grouped as  assets/<category>/<feature>/...  (the levels' data is not art: it is in LEVELS, below).
+# The pictures and sounds are all under ASSETS, grouped as  assets/<category>/<feature>/...  (the levels' data is not art: it is in LEVELS, below). What does not belong to one level
+# (the tiles, machines, door, pit hazards, effects, power-ups, vehicles and the interface) is in assets/common/<feature>/; a level's own art is in assets/levels/<id>/.
 const ASSETS := "res://assets/"
-const EFFECTS := ASSETS + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
-const POWERUP_BOX := ASSETS + "powerups/box/"           # the power-up box and its break frames
-const MECH := ASSETS + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
+const COMMON := ASSETS + "common/"                      # art that does not belong to one level: used by every level, and by the title screen and the shop
+const EFFECTS := COMMON + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
+const POWERUP_BOX := COMMON + "powerups/box/"           # the power-up box and its break frames
+const MECH := COMMON + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
 const BOSS_SALTMAN := ASSETS + "bosses/saltman/"        # the boss's layers
 const BOSS_SPRAY := BOSS_SALTMAN + "spray/"             # what the boss shoots: RAM stick, CPU, chipset
-const UI_ICONS := ASSETS + "ui/icons/"                  # icons of the puzzle window
-const CAPTCHA := ASSETS + "ui/captcha/"                 # the captcha minigame's pictures, riddles and credits
+const UI_ICONS := COMMON + "ui/icons/"                  # icons of the puzzle window
+const CAPTCHA := COMMON + "ui/captcha/"                 # the captcha minigame's pictures, riddles and credits
 const CHARACTERS := ASSETS + "characters/"                # one folder per art style (see SpriteLibrary.CHARACTER_STYLES), then one per character
 const HERO_LAYERS := CHARACTERS + "saboteur/player/"        # the hero's parts, a folder per part (head/, torso/, ...) holding one picture per pose (see OutfitComposer)
 const PROJECTILES := ASSETS + "projectiles/pixel_art/"
 const ENERGY_BLAST := ASSETS + "projectiles/energy_blast/"     # the martial-arts energy blast in flight and its burst (see HomingBlast)
 const MUSIC := ASSETS + "audio/music/"
 const SFX := ASSETS + "audio/sfx/"                      # the short sound effects (see Sfx)
-const TITLE_LOGO := ASSETS + "ui/title/logo.png"        # the title screen's logo
+const TITLE_LOGO := COMMON + "ui/title/logo.png"        # the title screen's logo
 
-# Level art, shared by all levels (assets/levels/common/) and one background per level (assets/levels/<id>/background/).
+# Level art, shared by all levels (in assets/common/) and one background per level (assets/levels/<id>/background/).
 const LEVEL_ART := ASSETS + "levels/"
-const LEVEL_ART_COMMON := LEVEL_ART + "common/"
-const TILES_BASE := LEVEL_ART_COMMON + "tiles/kenney_industrial/"      # the original tile art (the fallback)
-const TILES_THEMED := LEVEL_ART_COMMON + "tiles/data_center/"          # the themed tile art (preferred when a tile has one)
-const MACHINES := LEVEL_ART_COMMON + "machines/data_center/"
-const PIT_HAZARDS := LEVEL_ART_COMMON + "pit_hazards/"
-const DOOR := LEVEL_ART_COMMON + "door/"                                # the exit door's frame, corridor and leaf (see ExitDoor)
+const TILES_BASE := COMMON + "tiles/kenney_industrial/"      # the original tile art (the fallback)
+const TILES_THEMED := COMMON + "tiles/data_center/"          # the themed tile art (preferred when a tile has one)
+const MACHINES := COMMON + "machines/data_center/"
+const PIT_HAZARDS := COMMON + "pit_hazards/"
+const DOOR := COMMON + "door/"                                # the exit door's frame, corridor and leaf (see ExitDoor)
 
 # Level data (not art): levels/<id>/level.sablevel.json, and the tile registry every level shares.
 const LEVELS := "res://levels/"
@@ -56,7 +57,7 @@ static func texture(path: String) -> Texture2D:
 	return _textures[path]
 
 
-## A picture from assets/effects/ by name ("spark", "smoke_2").
+## A picture from assets/common/effects/ by name ("spark", "smoke_2").
 static func effect(name: String) -> Texture2D:
 	return texture(EFFECTS + name + ".png")
 
