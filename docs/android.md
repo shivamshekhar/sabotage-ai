@@ -1,7 +1,7 @@
 # Build an Android APK
 
-This produces a **debug** APK you can install on your own phone. The export presets are already
-in [export_presets.cfg](../export_presets.cfg): "Android Debug (APK)" (arm64, no Gradle) and
+This produces a **release** APK you can install on your own phone. The export presets are already
+in [export_presets.cfg](../export_presets.cfg): "Android (APK)" (arm64, no Gradle) and
 "Android Release (AAB)" (see [release builds](#release-builds-for-google-play)).
 
 ## 3.1 One-time setup
@@ -43,7 +43,7 @@ if you care; they are shown as they scroll by.
   `%APPDATA%\Godot\export_templates\4.7.2.stable\` (the folder must contain
   `android_debug.apk`, `android_release.apk`, `android_source.zip`, `version.txt`...).
 
-**d) Debug signing key.** Debug builds are signed with a throwaway key. Create it once:
+**d) Debug signing key.** Godot wants one configured, and it signs builds on a machine without the release key (see [the signing key](#the-signing-key)). Create it once:
 
 ```bash
 mkdir -p "$APPDATA/Godot/keystores"
@@ -53,7 +53,7 @@ mkdir -p "$APPDATA/Godot/keystores"
   -dname "CN=Android Debug,O=Android,C=US"
 ```
 
-(This is the standard Android debug key, not your release key. see the release section below.)
+(This is the standard Android debug key, not the release key.)
 
 **e) Tell Godot where everything is.** Either use the editor (Editor > Editor Settings >
 Export > Android) or edit `%APPDATA%\Godot\editor_settings-4.7.tres` while Godot is closed and set:
@@ -85,18 +85,18 @@ texture and takes noticeably longer.
 ## 3.2 Export
 
 ```bash
-tools/build_apk.sh        # run in Git Bash from the repo root; writes build/sabotage-debug.apk
+tools/build_apk.sh        # run in Git Bash from the repo root; writes build/sabotage.apk
 ```
 
 This takes about 1 minute (longer the very first time). It runs Godot in the background, waits for
 the "export DONE" line (or an error), makes sure Godot has stopped, and prints
-`OK: build/sabotage-debug.apk (29M)` or the tail of `build/export.log`.
+`OK: build/sabotage.apk (29M)` or the tail of `build/export.log`.
 
-Why a script and not just `godot --headless --export-debug ...`? If the
+Why a script and not just `godot --headless --export-release ...`? If the
 `shutdown_adb_on_exit = false` setting from 3.1e is missing, Godot never exits after a headless
 export (success or failure) and your terminal sticks. With the setting in place a plain command
 works too, but the script also protects you from that and from a half-configured machine.
-You can also export from the editor: Project > Export > "Android Debug (APK)" > Export Project.
+You can also export from the editor: Project > Export > "Android (APK)" > Export Project.
 
 The warning `Could not find version of build tools that matches Target SDK, using 35.0.1` is harmless.
 
@@ -112,27 +112,37 @@ older phones too, switch Project Settings > Rendering > Renderer to "Compatibili
 2. Install:
    ```bash
    "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" devices        # your phone should be listed
-   "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" install -r build/sabotage-debug.apk
+   "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" install -r build/sabotage.apk
    ```
-   Or copy `build/sabotage-debug.apk` to the phone and open it (allow "install unknown apps").
+   Or copy `build/sabotage.apk` to the phone and open it (allow "install unknown apps").
 
 `build/` is git-ignored. The package name is `com.shivamshekhar.sabotageai`; change it (and the
 version) in `export_presets.cfg` or the export dialog.
 
+## The signing key
+
+Android installs an update only if it is signed with the same key as the app on the phone; otherwise the app has to be uninstalled first, which erases its saves. So every
+published APK is signed with **one release key**:
+
+- **On GitHub** it is in the repository's secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, base64) and `ANDROID_KEYSTORE_PASSWORD`; its alias is `sabotage`.
+  `android-release.yml` checks the APK's certificate fingerprint (`SIGNING_CERT_SHA256`) before publishing.
+- **On the maintainer's PC** it is `%APPDATA%\Godot\keystores\sabotage-release.keystore`, with its password in `sabotage-release.env` beside it. `tools/export_preset.sh`
+  reads that file, so `tools/build_apk.sh` makes APKs that install over the published ones.
+- **Back both files up** somewhere safe and private. GitHub does not give a secret back: if the files are lost, a new key is needed and every player has to reinstall.
+- **Never commit them** (`*.keystore` is git-ignored).
+
+A debug build of the game (with the debug options) for your own phone: `DEBUG_BUILD=1 tools/build_apk.sh`. It is signed with the same key, so it installs over the published
+APK and back without losing saves.
+
 # Release builds for Google Play
 
-> Not yet exercised end to end in this repo: the preset exists, but only the debug APK has been
+> Not yet exercised end to end in this repo: the preset exists, but only the APK has been
 > built and checked. Expect to fix small things the first time.
 
 Google Play requires an **Android App Bundle (.aab)**, signed with your own release key.
 
-1. **Make a release keystore** and **back it up somewhere safe** (and never commit it; `*.keystore`
-   and `*.jks` are git-ignored). If you lose it you cannot update the app unless you enrolled in
+1. **Use [the signing key](#the-signing-key)** as the upload key. If it is lost you cannot update the app unless you enrolled in
    Play App Signing.
-   ```bash
-   keytool -genkeypair -v -keystore sabotage-release.keystore -alias sabotage \
-     -keyalg RSA -keysize 2048 -validity 10000
-   ```
 2. **Give Godot the credentials through environment variables** (they are deliberately not stored
    in `export_presets.cfg`, which is committed):
    ```
@@ -148,8 +158,7 @@ Google Play requires an **Android App Bundle (.aab)**, signed with your own rele
    godot_console --headless --path . --export-release "Android Release (AAB)" build/sabotage-release.aab
    ```
    The same hang applies (Godot does not exit after a headless export). Either export from the
-   editor (Project > Export), or copy `tools/build_apk.sh` and change `PRESET`, `OUT` and
-   `--export-debug` to `--export-release` at the top so it stops Godot for you.
+   editor (Project > Export), or use `tools/export_preset.sh "Android Release (AAB)" build/sabotage-release.aab`, which stops Godot for you and finds the key.
 5. **Before every upload**, raise `version/code` in the preset (Play rejects repeats).
 6. **Play Console basics:** a one-time US$25 developer account; new personal accounts have
    needed a closed test with about 12 testers for 14 days before production (check Google's

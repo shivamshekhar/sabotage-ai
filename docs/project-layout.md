@@ -10,7 +10,7 @@ scripts/
   common/                   Reusable pieces any feature can use
     constants/              Groups, InputActions, PhysicsLayers, AssetPaths: the names, layers and paths (no other script writes them as strings)
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
-    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, EffectWarmUp: anything that makes a visual effect
+    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, Spinner, EffectWarmUp: anything that makes a visual effect
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
     util/                   Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator: small helpers (sprite settings, blend materials, segment/rectangle geometry, an energy tank, jobs done a few a frame, many tiles in a few nodes, things that sleep off screen, whole points out of a rate)
   core/
@@ -71,7 +71,7 @@ tools/
   hooks/                    The git hooks: pre-commit runs lint, tests and every build
   export_preset.sh          Exports one preset and checks the file was made (works around Godot's hanging headless export)
   build_all.sh              Builds web, Windows, Linux and the Android APK into build/ (git-ignored)
-  build_apk.sh              Builds build/sabotage-debug.apk (works around Godot's hanging headless export)
+  build_apk.sh              Builds build/sabotage.apk (works around Godot's hanging headless export)
   run_tests.sh              Runs every headless test in tools/tests/ with time limits (REPEAT=n to hunt flaky tests)
   audit_assets.py           Lists assets and scripts nothing uses (dead files); rules in audit_rules.json
   sync_editor.py            Adds every new tile picture to the tile registry so the level editor offers it

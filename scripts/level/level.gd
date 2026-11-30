@@ -78,7 +78,7 @@ const MACHINE_BLINK_PERIOD := 1.7
 const MACHINE_BLINK_LOW := 0.25
 
 # FAN_SPIN_MIN: slowest fan rotation speed, in radians per second. A machine's fans (for
-# example the GPU rack's) are separate blade sprites turned every frame in _process():
+# example the GPU rack's) are separate blade sprites (Spinner) turned every frame while near the screen:
 #     rotation += speed * delta
 # Each fan gets its own speed between FAN_SPIN_MIN and FAN_SPIN_MAX (spread by its position in
 # the level), so they never look synchronised. One full turn is TAU radians, so
@@ -193,7 +193,7 @@ var _lasers := {}      # id -> LaserField
 var _screens_at := {}  # Vector2i(column, row of a machine's letter) -> its MonitorScreens
 var _rotations := {}                   # Vector2i(column, row) -> degrees: the turned tiles (see LevelFile.turn())
 var _batch := SpriteBatch.new()       # the still tiles, drawn with a few nodes (see SpriteBatch); made at the end of _ready()
-var sleeper := OffscreenSleeper.new() # puts the live screens, pulsing lights and laser fields to sleep while they are far from the camera
+var sleeper := OffscreenSleeper.new() # puts everything that only animates (screens, lights, fans, saws, boxes, tokens, laser fields) to sleep while far from the camera
 
 # GLOW_SLEEP_REACH: a pulsing light is kept awake while its glow (this many times its diameter, for the halo) is near the screen.
 const GLOW_SLEEP_REACH := 3.0
@@ -203,12 +203,13 @@ var _map: Array[String] = []    # the physics view of the level (see TileRegistr
 var _kinds: Array[String] = []  # the level as stored: one character per tile, including kinds the game has no built-in character for
 var _data := {}   # the level file's data (player/terrain values, named objects, minigames); empty for the test level
 var _goal_fired := false
-var _fans: Array[Dictionary] = []   # spinning fan blades: {"sprite": Sprite2D, "speed": radians per second}
+var _fan_count := 0                      # the fans made so far (each gets its own speed and starting angle from its number)
 var _glow_tex: GradientTexture2D
 var _glow_mat: CanvasItemMaterial
 
 
 func _ready() -> void:
+	child_entered_tree.connect(_watch_token)
 	LevelData.gravity_scale = 1.0
 	LevelData.current_id = level_id
 	_data = LevelData.data_for(level_id)   # empty for the test level
@@ -250,6 +251,12 @@ func _cell(c: int, r: int) -> String:
 
 func _is_solid(c: int, r: int) -> bool:
 	return SOLID.contains(_cell(c, r))
+
+
+## Every token in the level sleeps while far off: those that lie in it from the start and those an enemy drops.
+func _watch_token(node: Node) -> void:
+	if node is Token:
+		sleeper.watch_moving(node, Vector2.ONE * Token.RADIUS * 2.0)
 
 
 ## A still picture of a tile (it is not a node: SpriteBatch draws it with all the others that look the same).
@@ -403,11 +410,12 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn
 			pass
 		"token":     # a Token lying in the level (the player picks it up; see Token)
-			Token.place(self, Vector2((c + 0.5) * T, (r + 0.5) * T))
+			Token.place(self, Vector2((c + 0.5) * T, (r + 0.5) * T))      # (watched by _watch_token())
 		"powerup":   # a floating box: jump on it for a vehicle (not solid, so nothing in the physics map)
 			var box := PowerUpBox.new()
 			box.position = Vector2((c + 0.5) * T, (r + 0.5) * T)
 			add_child(box)
+			sleeper.watch(box, box.rect())
 		"machine":   # a decor machine with a footprint, like the GPU rack
 			var fp: Array = kind.get("footprint", [1, 1])
 			_build_machine({"sprite": str(sprite.get("machine", "")), "w": int(fp[0]), "h": int(fp[1])}, c, r)
@@ -438,13 +446,15 @@ func _add_light(lamp: Sprite2D, c: int, lens: Vector2, color: Color, radius: flo
 	glow.z_index = -2  # above the lamp, below the player
 	add_child(glow)
 	lamp.modulate = Color(LAMP_DIM, LAMP_DIM, LAMP_DIM)
+	# (the pulse belongs to the lamp, so it stops while the lamp sleeps, and the glow with it)
+	sleeper.watch(lamp, Rect2(glow.position - Vector2(radius, radius), Vector2(radius, radius) * 2.0))
 	_pulse_light(lamp, glow, color, fmod(c * 0.37, LIGHT_PERIOD))
 
 
 func _pulse_light(lamp: Sprite2D, glow: Sprite2D, color: Color, delay: float) -> void:
 	await get_tree().create_timer(delay).timeout
 	var half := LIGHT_PERIOD / 2.0
-	var tw := create_tween().set_loops()
+	var tw := lamp.create_tween().set_loops()
 	tw.set_trans(Tween.TRANS_SINE)
 	tw.tween_property(glow, "modulate", Color(color, GLOW_MAX), half)
 	tw.parallel().tween_property(lamp, "modulate", Color.WHITE, half)
@@ -517,22 +527,26 @@ func _build_machine(def: Dictionary, c: int, r: int) -> void:
 		leds.z_index = -4
 		leds.modulate = Color(tint, MACHINE_BLINK_LOW)
 		add_child(leds)
+		sleeper.watch(leds, Rect2(pos, leds.texture.get_size()))
 		# Group B runs half a cycle behind A; each machine gets its own offset from its column.
 		_blink_machine(leds, fmod(c * 0.29 + i * half, MACHINE_BLINK_PERIOD))
 
 
-## One spinning fan: a blade sprite centred on `at`, turned every frame by _process().
+## One spinning fan: a blade sprite centred on `at`.
 func _add_fan(at: Vector2, tint: Color) -> void:
-	var blades := Sprite2D.new()
+	var blades := Spinner.new()
 	blades.texture = SpriteLibrary.machine(MachineFans.FAN_SPRITE)
 	blades.position = at
 	blades.z_index = -4  # over the machine, under the player
 	blades.modulate = tint
 	# Vary speed and starting angle from the fan's index so neighbours never match.
-	var spread := fmod(_fans.size() * 0.381966, 1.0)
+	var spread := fmod(_fan_count * 0.381966, 1.0)
+	_fan_count += 1
 	blades.rotation = spread * TAU
+	blades.speed = lerpf(FAN_SPIN_MIN, FAN_SPIN_MAX, spread)
 	add_child(blades)
-	_fans.append({"sprite": blades, "speed": lerpf(FAN_SPIN_MIN, FAN_SPIN_MAX, spread)})
+	var size := blades.texture.get_size()
+	sleeper.watch(blades, Rect2(at - size / 2.0, size))
 
 
 ## One live monitor screen drawn over a blank screen in a machine image.
@@ -547,8 +561,6 @@ func _add_screen(screen_kind: MonitorScreen.Kind, at: Vector2, screen_size: Vect
 
 
 func _process(delta: float) -> void:
-	for fan in _fans:
-		fan["sprite"].rotation += fan["speed"] * delta
 	_update_terminal_hints()
 	_enemy_clock += delta
 	if _enemy_clock >= ENEMY_TICK:
@@ -784,7 +796,7 @@ func try_interact(feet: Vector2) -> bool:
 func _blink_machine(leds: Sprite2D, delay: float) -> void:
 	await get_tree().create_timer(delay).timeout
 	var half := MACHINE_BLINK_PERIOD / 2.0
-	var tw := create_tween().set_loops()
+	var tw := leds.create_tween().set_loops()        # (it stops while the LEDs sleep)
 	tw.set_trans(Tween.TRANS_SINE)
 	tw.tween_property(leds, "modulate:a", 1.0, half)
 	tw.tween_property(leds, "modulate:a", MACHINE_BLINK_LOW, half)

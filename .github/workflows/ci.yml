@@ -115,5 +115,9 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
           sed -i 's/^          //' "$HOME/.config/godot/editor_settings-4.7.tres"
+          # The Android build is a release build; here it is only checked that it builds, so the throw-away key signs it (the real key is for android-release.yml alone).
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Build the web, Windows, Linux and Android versions
         run: GODOT=godot tools/build_all.sh

@@ -26,7 +26,7 @@ Keyboard (change it in SETTINGS): arrows move, Space jumps, E uses computers, Q 
 | [Setup](docs/setup.md)                     | requirements, running on desktop, VS Code             |
 | [Gameplay and controls](docs/gameplay.md)  | controls, combat, enemies, phone layout               |
 | [Designing levels](docs/level-design.md)   | the levels, the level editor, the level CLI           |
-| [Android](docs/android.md)                 | debug APK and Google Play release builds              |
+| [Android](docs/android.md)                 | release APK, signing key and Google Play builds       |
 | [Web](docs/web.md)                         | the browser build and GitHub Pages                    |
 | [Art](docs/art.md)                         | regenerating the art, asset layout                    |
 | [Player sprites](docs/player-sprites.md)   | the hero's part folders, style folders and file names |

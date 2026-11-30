@@ -3,8 +3,8 @@
 #   - version not released yet  -> a new release v<version> is created with the APK
 #   - version already released  -> that release is UPDATED (its tag moves to this commit, the APK is replaced)
 # So bump version/name (and version/code) in BOTH Android presets of export_presets.cfg to cut a new release.
-# The APK is signed with a throw-away debug key, which is fine for sideloading. A Play Store build needs the release
-# preset and real signing credentials (see README.md, "Release builds").
+# It is a release build, always signed with the same key, so a new APK installs over the old one and keeps the player's saves. The key is in the repository's secrets
+# ANDROID_KEYSTORE_BASE64 (the keystore file) and ANDROID_KEYSTORE_PASSWORD; see docs/android.md. A Play Store build needs the AAB preset.
 name: Build Android APK release
 
 on:
@@ -24,6 +24,8 @@ env:
   GODOT_VERSION: "4.7.2"
   ANDROID_BUILD_TOOLS: "35.0.1"
   ANDROID_PLATFORM: "android-35"
+  # The SHA-256 fingerprint of the signing key's certificate (public). An APK signed with anything else is not published: phones could not update to it.
+  SIGNING_CERT_SHA256: "7205ba4533c4727febaddd4f1369135d23363215da0982f34b5e009f984d7dd7"
 
 jobs:
   apk:
@@ -60,7 +62,7 @@ jobs:
           mv templates_tmp/templates/* "$dest/"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Tell Godot where the Android SDK, Java and a debug signing key are
+      - name: Tell Godot where the Android SDK and Java are (it also wants a debug key to be configured)
         run: |
           set -euo pipefail
           keytool -genkeypair -v -keystore "$HOME/debug.keystore" -storepass android -keypass android \
@@ -97,11 +99,28 @@ jobs:
           if [ -e debug_build.json ]; then echo "debug_build.json must not exist in a release build"; exit 1; fi
 
       - name: Export the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: sabotage
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" ]; then
+            echo "The signing secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are not set (see docs/android.md)"; exit 1
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
           mkdir -p build
-          godot --headless --path . --export-debug "Android Debug (APK)" build/sabotage-debug.apk
-          cp build/sabotage-debug.apk "build/sabotage-ai-${{ steps.version.outputs.name }}.apk"
+          godot --headless --path . --export-release "Android (APK)" "build/sabotage-ai-${{ steps.version.outputs.name }}.apk"
           ls -la build
+
+      - name: "Make sure the APK is signed with the release key"
+        run: |
+          set -euo pipefail
+          certs=$("$ANDROID_SDK/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" verify --print-certs "build/sabotage-ai-${{ steps.version.outputs.name }}.apk")
+          echo "$certs"
+          echo "$certs" | grep -qi "SHA-256 digest: $SIGNING_CERT_SHA256" || { echo "The APK is not signed with the release key"; exit 1; }
 
       - name: Publish the release (create it, or update it if this version is already released)
         env:

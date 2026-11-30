@@ -32,6 +32,7 @@ func _main() -> void:
 	_sfx()
 	await _effects()
 	await _level()
+	await _still_far_off()
 	await _overlay()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
@@ -119,7 +120,30 @@ func _sleeper() -> void:
 	await _wait(3)
 	sleeper.check()
 	_check("it wakes before it comes into view (the margin)", far.process_mode == Node.PROCESS_MODE_INHERIT)
-	for node in [camera, sleeper, near, far]:
+	sleeper.check()
+	camera.position = Vector2.ZERO      # (a jump of the view, as when the camera goes back to a checkpoint)
+	var waited := 0
+	while sleeper._view().get_center().x > OffscreenSleeper.JUMP and waited < WAIT_CAP:      # (the view moves with the next physics step)
+		await process_frame
+		waited += 1
+	_check("on the frame the view jumps it looks again, without waiting for its next turn",
+			waited < int(OffscreenSleeper.CHECK_INTERVAL * 60.0) and near.process_mode == Node.PROCESS_MODE_INHERIT and far.process_mode == Node.PROCESS_MODE_DISABLED, "%d frames" % waited)
+	var pulled := Node2D.new()
+	var broken := Node2D.new()
+	pulled.position = Vector2(20000, 0)
+	root.add_child(pulled)
+	root.add_child(broken)
+	sleeper.watch_moving(pulled, Vector2(32, 32))
+	sleeper.watch(broken, Rect2(20000, 0, 100, 100))
+	sleeper.check()
+	var slept := pulled.process_mode == Node.PROCESS_MODE_DISABLED
+	pulled.position = camera.position
+	broken.free()
+	sleeper.check()
+	_check("a thing that moves is looked for where it is now", slept and pulled.process_mode == Node.PROCESS_MODE_INHERIT)
+	_check("a thing that is no more is forgotten", sleeper._watched.size() == 3, str(sleeper._watched.size()))
+	sleeper.wake_all()
+	for node in [camera, sleeper, near, far, pulled]:
 		node.queue_free()
 	await process_frame
 
@@ -201,6 +225,63 @@ func _level() -> void:
 	_check("the level has things that can sleep and looks after them", level.sleeper != null and level.sleeper.get_parent() == level)
 	main.queue_free()
 	await _wait(3)
+
+
+## In a level, everything that only animates stands still while it is far from the screen, and runs again when woken.
+func _still_far_off() -> void:
+	OS.set_environment("LEVEL", "")
+	TestHall.use()
+	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
+	root.add_child(main)
+	await _wait(4)
+	var level: Level
+	for n in main.get_children():
+		if n is Level:
+			level = n
+	# a fan rack, a power-up box and a token at the far end of the hall (it has no box of its own, and its rack is near the start)
+	var far_cell := Vector2i(level._map[0].length() - 3, 3)
+	for key in ["powerup_box", "token"]:
+		level._build_generic(TileRegistry.kind_for_key(key), far_cell.x, far_cell.y)
+	level._build_machine(Level.MACHINES["G"], far_cell.x - 8, far_cell.y)
+	await _wait(int(OffscreenSleeper.CHECK_INTERVAL * 60.0) * 2 + 4)
+	var asleep: Array[Node2D] = []
+	var kinds := {}
+	for entry in level.sleeper._watched:
+		var node: Node = entry["node"]
+		var kind := ""
+		if node is Spinner:
+			kind = "fan"
+		elif node is PowerUpBox:
+			kind = "box"
+		elif node is Token:
+			kind = "token"
+		elif node is Sprite2D:
+			kind = "lamp or LEDs"
+		if kind != "" and not entry["awake"]:
+			asleep.append(node)
+			kinds[kind] = true
+	_check("fans, lamps, LEDs, power-up boxes and tokens far off are asleep", kinds.size() == 4, str(kinds.keys()))
+	Token.drop(level, Vector2(far_cell.x * Level.T, far_cell.y * Level.T), 1)      # (as an enemy defeated far off would)
+	var dropped: Token = level.get_child(level.get_child_count() - 1)
+	await _wait(int(OffscreenSleeper.CHECK_INTERVAL * 60.0) * 2 + 4)
+	_check("a dropped token far off goes to sleep too", dropped.process_mode == Node.PROCESS_MODE_DISABLED)
+	var before := asleep.map(_look_of)
+	await _wait(40)
+	_check("and none of them turns, blinks or bobs", asleep.map(_look_of) == before)
+	level.sleeper.wake_all()
+	await _wait(40)
+	var moved := 0
+	var after: Array = asleep.map(_look_of)
+	for i in asleep.size():
+		moved += int(after[i] != before[i])
+	_check("woken, they all do again", moved == asleep.size(), "%d of %d" % [moved, asleep.size()])
+	main.queue_free()
+	await _wait(3)
+
+
+## What changes about an animated thing: its angle, place and brightness (and the clock of one that redraws itself).
+func _look_of(node: Node2D) -> Array:
+	return [node.rotation, node.position, node.modulate, node.get("_t")]
 
 
 func _overlay() -> void:

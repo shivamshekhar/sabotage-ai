@@ -64,6 +64,7 @@ func _main() -> void:
 	_check("one blade sprite per fan housing in the level", fans.size() == expected and expected > 0,
 		"%d sprites, %d expected" % [fans.size(), expected])
 
+	level.sleeper.wake_all()      # (fans far from the camera sleep: here they are all watched at work)
 	var before := []
 	for f in fans:
 		before.append(f.rotation)

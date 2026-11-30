@@ -8,12 +8,12 @@
 cd "$(dirname "$0")/.." || exit 2
 
 # BUILDS: "<preset name>|<output file>|<debug or release>", one per line. A new platform is one more line here (and a preset in
-# export_presets.cfg). The presets are the ones the CI uses: Web release (pages.yml), Android debug APK (android-release.yml).
+# export_presets.cfg). The presets are the ones the CI uses: Web release (pages.yml), Android release APK (android-release.yml).
 BUILDS=(
   "Web|build/web/index.html|release"
   "Windows Desktop|build/desktop/windows/sabotage-ai.exe|release"
   "Linux|build/desktop/linux/sabotage-ai.x86_64|release"
-  "Android Debug (APK)|build/sabotage-debug.apk|debug"
+  "Android (APK)|build/sabotage.apk|release"
 )
 
 # Pictures and scripts must be imported before any export (the second pass registers the script class names, as in the CI).

@@ -112,6 +112,7 @@ func _main() -> void:
 	_check("terminal: the percentage fits inside the progress bar", label_w < bar.size.x and ThemeDB.fallback_font.get_height(MonitorScreen.FONT_SMALL) * 0.72 < bar.size.y)
 
 	# ---- the graph and the oscilloscope keep moving
+	level.sleeper.wake_all()      # (screens far from the camera sleep: here they are all watched at work)
 	var before_graph := graph.graph_samples().duplicate()
 	var before_phase := scope.scope_phase()
 	await _wait(40)

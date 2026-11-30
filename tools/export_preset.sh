@@ -3,6 +3,8 @@
 #
 # Usage:  tools/export_preset.sh "<preset name>" <output file> [debug|release]     (default: release)
 #   Optional env vars:  GODOT=/path/to/Godot_..._console.exe   (default: the winget install)
+#                       GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER, _PASSWORD   the key a release Android build is signed with. When unset they are read from
+#                                       $APPDATA/Godot/keystores/sabotage-release.env; without that file the debug key is used (such a build cannot update a published one).
 #                       DEBUG_BUILD=1   make a DEBUG build: it has the debug options (settings > DEBUG OPTIONS, see scripts/core/debug_mode.gd). Without it the build is always
 #                       a production build: a stale debug flag file is removed before the export, so a production build can never carry the options.
 #
@@ -36,6 +38,20 @@ if [ "${DEBUG_BUILD:-}" = "1" ]; then
   echo "DEBUG build: the debug options are in it."
 fi
 trap 'rm -f "$DEBUG_FLAG"' EXIT
+
+# A release Android build needs a signing key (see the top of this file and docs/android.md).
+KEY_ENV="${APPDATA:-}/Godot/keystores/sabotage-release.env"
+if [[ "$PRESET" == Android* ]] && [ "$MODE" = "release" ] && [ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]; then
+  if [ -f "$KEY_ENV" ]; then
+    # shellcheck disable=SC1090
+    source "$KEY_ENV"
+  else
+    echo "No release key ($KEY_ENV): signing with the debug key. This APK cannot update a published one."
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${APPDATA:-}/Godot/keystores/debug.keystore"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_USER="androiddebugkey"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="android"
+  fi
+fi
 
 LOG="$OUT.log"
 mkdir -p "$(dirname "$OUT")"
