@@ -132,6 +132,7 @@ const MOUSE_FINGER := 99
 var _dpad_center := Vector2.ZERO
 var _face_centers: Array[Vector2] = []
 var _dpad_finger := -1
+var _dpad_drawn: Array = []           # how the D-pad looked when the controls were last redrawn for it
 var _dpad_on := {"left": false, "right": false, "up": false, "down": false}
 var _face_held: Array[int] = []           # fingers currently on each face button
 var _face_touches := {}                   # finger id -> face button index (-1 = none)
@@ -290,8 +291,17 @@ func _set_dpad(on: Dictionary) -> void:
 				Input.action_press(DPAD_ACTIONS[dir])
 			else:
 				Input.action_release(DPAD_ACTIONS[dir])
-	if _canvas:
-		_canvas.queue_redraw()
+	_redraw_dpad_if_changed()
+
+
+## Redraw the controls only when the D-pad looks different (held or not, which directions). A thumb on it sends many drag events a second, and every redraw of these round
+## buttons builds new geometry (see FlatShapes): redrawing at each event made phones stutter.
+func _redraw_dpad_if_changed() -> void:
+	var look := [_dpad_finger != -1, _dpad_on.values()]
+	if look == _dpad_drawn or _canvas == null:
+		return
+	_dpad_drawn = look.duplicate(true)
+	_canvas.queue_redraw()
 
 
 # ---------- face buttons ----------
@@ -337,6 +347,9 @@ func _release_all() -> void:
 		if _face_held[b] > 0:
 			_face_held[b] = 0
 			Input.action_release(FACE_BUTTONS[b]["action"])
+	_dpad_drawn = []
+	if _canvas:
+		_canvas.queue_redraw()
 
 
 # ---------- drawing ----------

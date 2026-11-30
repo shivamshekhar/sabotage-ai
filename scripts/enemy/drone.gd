@@ -65,12 +65,12 @@ const COOLDOWN := 1.4
 # DODGE_SPEED / DODGE_TIME: the hop out of a shot's way: how fast (px per second) and for how long (seconds). DODGE_COOLDOWN: seconds before it can hop again, so a second throw
 # soon after the first lands. DODGE_LOOKAHEAD: how far ahead (seconds) it sees a shot coming; DODGE_STEPS: how many points of the shot's path it looks at in that time.
 # DODGE_MARGIN: how far (px) round its hit box a shot's path still counts as coming at it.
-const DODGE_SPEED := 430.0
+const DODGE_SPEED := 380.0
 const DODGE_TIME := 0.2
 # DODGE_CARRY: the share of the hop's speed it keeps when the hop ends (0: stops dead, 1: drifts on a long way).
 const DODGE_CARRY := 0.25
-const DODGE_COOLDOWN := 1.5
-const DODGE_LOOKAHEAD := 0.3
+const DODGE_COOLDOWN := 3.0
+const DODGE_LOOKAHEAD := 0.27
 const DODGE_STEPS := 6
 const DODGE_MARGIN := 18.0
 
@@ -525,21 +525,34 @@ func _separation() -> Vector2:
 
 ## A hit (a thrown object, the laser, a missile). `damage` is how many hit points it takes; `from_x` is where it came from.
 func take_hit(damage: int, from_x: float = NAN) -> void:
-	if _dead:
-		return
-	if DebugOptions.one_hit_kills():
-		damage = max_health
-	health = maxi(0, health - damage)
-	_bar.set_ratio(float(health) / max_health)
-	visual.flash()
-	if health == 0:
-		GameStats.add_score(GameStats.KILL_SCORE, global_position - Vector2(0.0, SCORE_LIFT))
-		_die()
+	if _dead or _lose(damage):
 		return
 	if not is_nan(from_x):
 		velocity.x = HURT_KNOCKBACK * (1.0 if global_position.x > from_x else -1.0)
 	_find_player()
 	_spot()          # being hit gets its attention
+
+
+## Health drained away a little at a time (a held stream). It is not pushed (a push every step would throw it out of the stream).
+func take_drain(points: int, _from_x: float = NAN) -> void:
+	if _dead or _lose(points):
+		return
+	_find_player()
+	_spot()
+
+
+## Take health off; true if that destroyed it.
+func _lose(points: int) -> bool:
+	if DebugOptions.one_hit_kills():
+		points = max_health
+	health = maxi(0, health - points)
+	_bar.set_ratio(float(health) / max_health)
+	visual.flash()
+	if health > 0:
+		return false
+	GameStats.add_score(GameStats.KILL_SCORE, global_position - Vector2(0.0, SCORE_LIFT))
+	_die()
+	return true
 
 
 func _die() -> void:

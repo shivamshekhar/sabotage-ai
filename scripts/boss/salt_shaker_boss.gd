@@ -19,6 +19,9 @@ const SIZE_IN_PLAYERS := 2.16
 # MAX_HEALTH: his hit points (a thrown object does Projectile.DAMAGE = 10 of them, a laser hit 20, a missile 80). Higher: a longer fight.
 const MAX_HEALTH := 500
 
+# SCORE_DRAIN: the points of health a held stream drains from him that score as much as one hit.
+const SCORE_DRAIN := 40
+
 # HOVER_HEIGHT: how far above the floor the middle of the boss floats while hovering, in pixels. It must be low enough for thrown
 # objects (which leave the hand about 92 px up) to reach the boss's body, and high enough that the player walks safely beneath it.
 const HOVER_HEIGHT := 245.0
@@ -89,6 +92,7 @@ const BOSS_NAME := "RAM SALTMAN"
 
 var state := State.HOVER
 var health := MAX_HEALTH
+var _drained := 0                # points drained since the last score for them
 var arena := Rect2()        # the open space of the arena in world pixels (the boss stays inside it)
 var floor_y := 0.0          # the floor's height
 var visual: SaltmanVisual   # what he looks like (layers, expressions)
@@ -163,15 +167,41 @@ func set_active(_value: bool) -> void:
 
 ## A hit (a thrown object, a laser hit or a missile blast: see Projectile, Mech) takes `damage` hit points off, while he is hovering or returning.
 func take_hit(damage: int, from_x: float = NAN) -> void:
-	if state == State.DEAD or not (state == State.HOVER or state == State.RETURN):
+	if not _can_be_hurt():
 		return
-	health = maxi(0, health - damage)
+	GameStats.add_score(GameStats.BOSS_HIT_SCORE, _score_spot())
+	_wobble_from(from_x)
+	_lose(damage)
+
+
+## Health drained away a little at a time (a held stream): every SCORE_DRAIN points of it score like a hit.
+func take_drain(points: int, from_x: float = NAN) -> void:
+	if not _can_be_hurt():
+		return
+	_drained += points
+	if _drained >= SCORE_DRAIN:
+		_drained -= SCORE_DRAIN
+		GameStats.add_score(GameStats.BOSS_HIT_SCORE, _score_spot())
+	if _hurt_flash <= 0.0:
+		_wobble_from(from_x)
+	_lose(points)
+
+
+## Only while he floats can he be hurt.
+func _can_be_hurt() -> bool:
+	return state == State.HOVER or state == State.RETURN
+
+
+## Knocked, he rocks away from where it hit.
+func _wobble_from(from_x: float) -> void:
+	_wobble = 0.28 * (1.0 if is_nan(from_x) or global_position.x > from_x else -1.0)
+
+
+func _lose(points: int) -> void:
+	health = maxi(0, health - points)
 	_bar.set_ratio(float(health) / MAX_HEALTH)
 	_hurt_flash = 0.25
 	_hurt_face = HURT_FACE_TIME
-	GameStats.add_score(GameStats.BOSS_HIT_SCORE, _score_spot())
-	var push := 1.0 if is_nan(from_x) or global_position.x > from_x else -1.0
-	_wobble = 0.28 * push                  # knocked, he rocks away from where it hit
 	if health == 0:
 		_die()
 
@@ -409,4 +439,4 @@ func _draw() -> void:
 	var width := (visual.size.x * _scale * 0.5) * (1.0 - 0.35 * height)
 	var at := Vector2(0.0, floor_y - global_position.y)
 	draw_set_transform(at, 0.0, Vector2(1.0, 0.16))
-	draw_circle(Vector2.ZERO, width, Color(0, 0, 0, 0.34 * (1.0 - 0.5 * height) * modulate.a))
+	FlatShapes.disc(self, Vector2.ZERO, width, Color(0, 0, 0, 0.34 * (1.0 - 0.5 * height) * modulate.a))

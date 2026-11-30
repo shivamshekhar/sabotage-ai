@@ -478,6 +478,11 @@ func burns_projectiles() -> bool:
 
 ## A thrown object hit: one hit destroys it (whatever `fraction` is: a creature has no health). It is back after RESPAWN_TIME (5 s).
 ## A creature of fire cannot be hurt at all.
+## A held stream: the first drop of it is enough.
+func take_drain(points: int, from_x: float = NAN) -> void:
+	take_hit(points, from_x)
+
+
 func take_hit(_damage: int, _from_x: float = NAN) -> void:
 	if state == State.DEAD or burns_projectiles():
 		return

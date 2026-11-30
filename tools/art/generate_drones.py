@@ -10,7 +10,7 @@ A drone is put together by the game from parts that overlap each other, so that 
     joint.png           the ball joint, drawn over the barrel's root and the hull's neck
     rotor_1..3.png      the quadcopter's spinning rotor, sitting on its motor shaft (flame_1..3.png: the orb's thruster flame, starting inside the nozzle)
     icon.png            the whole drone, square, for the level editor
-    meta.json           where the parts go, in game pixels from the middle of the drone (read by DroneSkin)
+    meta.json           where the parts, the lamps and their sizes go, in game pixels from the middle of the drone (read by DroneSkin)
 
 Pictures are saved at ASSET_SCALE times their size in the game. A drone is 76 x 54 game pixels: as wide as an AI Bro and half its height.
 
@@ -335,6 +335,8 @@ def build(skin, design):
         "barrel_length": round(BARREL_LENGTH * k, 2),
         "eye": game(*d.eye),
         "eye_travel": round(d.eye_travel * kx, 2),
+        "eye_radius": round(d.eye_radius * k, 2),
+        "lamps": [game(x, y) + [round(r * k, 2)] for x, y, r in d.lamps],      # (x, y, radius): where the game puts the light round each
         "rotors": [game(*r) for r in d.rotors],
         "flames": [game(*f) for f in d.flames],
     }

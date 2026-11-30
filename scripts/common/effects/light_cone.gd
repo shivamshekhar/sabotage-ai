@@ -28,10 +28,13 @@ var _starts := PackedVector2Array()     # world positions: where each ray leaves
 var _ends := PackedVector2Array()
 var _on := false
 var _strength := 0.0
+var _bounds := Rect2()                  # round all of the light
+var _query := PhysicsRayQueryParameters2D.new()      # (kept, so that no ray makes a new one)
 
 
 func _ready() -> void:
 	material = Blend.additive()
+	_query.collision_mask = PhysicsLayers.WORLD
 
 
 ## Light up from the world position `from` towards `angle` (radians, PI / 2 is down). Walls and floors stop the light; `ignore` are bodies that do not.
@@ -41,15 +44,18 @@ func shine(from: Vector2, angle: float, ignore: Array[RID] = []) -> void:
 	_ends.resize(RAYS)
 	var space := get_world_2d().direct_space_state
 	var across := Vector2.from_angle(angle).orthogonal()
+	_query.exclude = ignore
+	_bounds = Rect2(from, Vector2.ZERO)
 	for i in RAYS:
 		var t := float(i) / float(RAYS - 1)
 		var start := from + across * lerpf(MOUTH, -MOUTH, t) * 0.5
 		var end := start + Vector2.from_angle(angle + lerpf(-half_angle, half_angle, t)) * length
-		var query := PhysicsRayQueryParameters2D.create(start, end, PhysicsLayers.WORLD)
-		query.exclude = ignore
-		var hit := space.intersect_ray(query)
+		_query.from = start
+		_query.to = end
+		var hit := space.intersect_ray(_query)
 		_starts[i] = start
 		_ends[i] = hit["position"] if not hit.is_empty() else end
+		_bounds = _bounds.expand(start).expand(_ends[i])
 	queue_redraw()
 
 
@@ -66,7 +72,7 @@ func is_on() -> bool:
 
 ## True if the light, when on, falls on any part of `box` (world pixels).
 func touches(box: Rect2) -> bool:
-	if not _on:
+	if not _on or not _bounds.intersects(box, true):      # (nowhere near: no need to look closer)
 		return false
 	var target := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
 	for i in RAYS - 1:
@@ -91,5 +97,4 @@ func _draw() -> void:
 		var fade_a := 1.0 - clampf(_starts[i].distance_to(_ends[i]) / length, 0.0, 1.0)
 		var fade_b := 1.0 - clampf(_starts[i + 1].distance_to(_ends[i + 1]) / length, 0.0, 1.0)
 		var shades := PackedColorArray([near, Color(color, near.a * fade_a), Color(color, near.a * fade_b), near])
-		if not Geometry2D.triangulate_polygon(corners).is_empty():      # (a ray stopped right at the lamp leaves no area to draw)
-			draw_polygon(corners, shades)
+		draw_primitive(corners, shades, PackedVector2Array())      # (a plain four-cornered piece: no working out of triangles, and one with no area is fine)

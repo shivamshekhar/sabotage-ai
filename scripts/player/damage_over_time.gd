@@ -14,7 +14,7 @@ const TICK_TIME := 0.7
 
 var _ticks := 0      # how many more times it hurts
 var _amount := 0.0   # health lost per tick (may be a fraction)
-var _carry := 0.0    # the fraction of a point owed but not yet paid
+var _due := PointAccumulator.new()    # (an amount may be a fraction of a point)
 var _timer := 0.0    # seconds until the next tick
 
 
@@ -23,7 +23,7 @@ var _timer := 0.0    # seconds until the next tick
 func apply(ticks: int, amount: float) -> void:
 	_ticks = maxi(_ticks, ticks)
 	_amount = maxf(0.01, amount)
-	_carry = 0.0
+	_due.clear()
 	_timer = TICK_TIME
 
 
@@ -41,12 +41,9 @@ func step(delta: float) -> int:
 		return 0
 	_timer = TICK_TIME
 	_ticks -= 1
-	_carry += _amount
-	var whole := int(floor(_carry + 0.0001))
-	_carry -= float(whole)
-	return whole
+	return _due.take(_amount)
 
 
 func clear() -> void:
 	_ticks = 0
-	_carry = 0.0
+	_due.clear()

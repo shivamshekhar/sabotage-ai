@@ -1,7 +1,7 @@
 extends SceneTree
 ## The searcher drone: four skins built from a level's letters and put together from parts, a patrol that glances both ways before turning, a searchlight that goes off and
 ## on (and walls stop it), orange lamps until it sees someone and red after, the laser charged at once and on the move (which can be dodged), the chase to head height at a
-## distance, the hop out of a throw's way, that every light attack can reach it there, an AI Bro's health, and that it gives up and flies home. Exits non-zero on failure.
+## distance, the hop out of a throw's way, that every light attack and every heavy attack can reach it there, an AI Bro's health, and that it gives up and flies home. Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/drone_test.gd
 
 # WAIT_CAP: the most frames to wait for something to happen before the check fails.
@@ -89,6 +89,7 @@ func _main() -> void:
 	await _attacking()
 	await _dodging()
 	await _reaching_it()
+	await _heavy_attacks()
 	await _dying_and_losing()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
@@ -170,6 +171,11 @@ func _searching() -> void:
 	var share := float(lit[true]) / float(lit[true] + lit[false])
 	_check("its searchlight goes off and on at a fixed interval", share > 0.55 and share < 0.78, "on %.0f%% of the time" % (share * 100.0))
 	_check("its lamps are orange and blink while it searches", not drone.visual.is_alert() and blinked[true] and blinked[false])
+	var skin := DroneSkin.of(drone.skin_id)
+	var halos := drone.visual._halos.get_children()
+	_check("every lamp and the lens give off an orange light that goes on and off with the lamps",
+			halos.size() == skin.lamps.size() and not skin.lamps.is_empty() and (halos[0] as Sprite2D).modulate == DroneVisual.SEARCH_GLOW
+			and drone.visual._eye_halo.modulate == DroneVisual.SEARCH_GLOW and drone.visual._halos.visible == drone.visual.lamps_lit(), "%d lamps" % halos.size())
 	_drop_world()
 	await _wait(3)
 
@@ -211,6 +217,7 @@ func _spotting() -> void:
 		if drone.visual.lamps_lit() != was:
 			changes += 1
 			was = drone.visual.lamps_lit()
+	_check("and the light round them turns red", (drone.visual._halos.get_child(0) as Sprite2D).modulate == DroneVisual.ALERT_GLOW and drone.visual._eye_halo.modulate == DroneVisual.ALERT_GLOW)
 	_check("then its lamps are red and blink fast, and the searchlight is out", drone.visual.is_alert() and changes >= 6 and not drone.visual.cone.is_on(), "%d changes in a second" % changes)
 	_drop_world()
 	await _wait(3)
@@ -316,6 +323,26 @@ func _reaching_it() -> void:
 		player.attack_light()
 		var hit := await _until(func() -> bool: return drone.health < drone.max_health)
 		_check("the light attack of the %s reaches it where it attacks from" % torso, hit)
+		_drop_world()
+		await _wait(3)
+	Wardrobe.reset()
+
+
+## Every kind of heavy attack, held against a drone that is flying and attacking, hurts it: the EMP gun's bolt, the ninja's and the energy wave.
+func _heavy_attacks() -> void:
+	for torso: StringName in [&"t_shirt", &"shinobi_vest", &"martial_gi"]:
+		Wardrobe.reset()
+		Wardrobe.change(&"torso", torso)
+		_make_world(0.0)
+		var drone := _drone(Vector2(260, HOVER), "saucer", {"health": 500, "damage": 0, "patrol_radius": 0.0})
+		await _wait(3)
+		drone._spot()
+		var head := -Player.BODY_SIZE.y * Drone.HEAD_HEIGHT
+		await _until(func() -> bool: return absf(drone.global_position.y - head) <= Drone.STANDOFF_SLACK)
+		Input.action_press(InputActions.ATTACK_HEAVY)
+		var hit := await _until(func() -> bool: return drone.health < drone.max_health)
+		Input.action_release(InputActions.ATTACK_HEAVY)
+		_check("the heavy attack of the %s hurts a drone that is attacking" % torso, hit, "drone %.0f px above the floor" % -drone.global_position.y)
 		_drop_world()
 		await _wait(3)
 	Wardrobe.reset()

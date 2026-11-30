@@ -2,7 +2,7 @@ class_name DroneVisual
 extends Node2D
 ## How a searcher drone looks, put together from its skin's parts (see DroneSkin): the hull with its warning lamps (orange and blinking slowly while it searches, red and blinking
 ## fast once it has seen someone), the lens that slides to either side as it looks around, the turret that turns, the glow that gathers at the muzzle as it charges, and the
-## spinning rotors or thruster flames of the skins that have them. The searchlight (`cone`) shines out of the muzzle. The parts overlap, drawn back to front, so none ever
+## spinning rotors or thruster flames of the skins that have them. Every lamp and the lens give off a soft light in their colour. The searchlight (`cone`) shines out of the muzzle. The parts overlap, drawn back to front, so none ever
 ## comes loose from the rest. The Drone says what to show; this only draws it.
 
 # SEARCH_BLINK / ALERT_BLINK: seconds of one blink of the lamps while searching and once alarmed. SEARCH_LIT / ALERT_LIT: the part of a blink the lamps are on (0 to 1).
@@ -10,6 +10,14 @@ const SEARCH_BLINK := 1.2
 const SEARCH_LIT := 0.7
 const ALERT_BLINK := 0.2
 const ALERT_LIT := 0.55
+
+# LAMP_GLOW / EYE_GLOW: how wide the light round a lamp and round the lens is, as a multiple of its own width. Higher: a wider, softer bloom.
+const LAMP_GLOW := 4.5
+const EYE_GLOW := 3.2
+
+# SEARCH_GLOW / ALERT_GLOW: the colour and (alpha) strength of that light while searching and once alarmed; it is added onto what is behind.
+const SEARCH_GLOW := Color(1.0, 0.6, 0.12, 0.75)
+const ALERT_GLOW := Color(1.0, 0.14, 0.16, 0.95)
 
 # EYE_SPEED: how fast the lens slides, in socket widths per second. Higher: snappier glances.
 const EYE_SPEED := 5.0
@@ -33,6 +41,8 @@ var cone: LightCone
 
 var _skin: DroneSkin
 var _lamps: Sprite2D
+var _halos: Node2D                 # the light round the lamps: on and off with them
+var _eye_halo: Sprite2D
 var _eye: Sprite2D
 var _barrel: Sprite2D
 var _glow: Sprite2D
@@ -76,6 +86,15 @@ func setup(skin: DroneSkin) -> void:
 	var joint := skin.sprite("joint")
 	joint.position = skin.pivot
 	add_child(joint)
+	_halos = Node2D.new()
+	add_child(_halos)
+	for lamp in skin.lamps:
+		var halo := _halo(lamp.z, LAMP_GLOW)
+		halo.position = Vector2(lamp.x, lamp.y)
+		_halos.add_child(halo)
+	_eye_halo = _halo(skin.eye_radius, EYE_GLOW)
+	_eye_halo.position = skin.eye
+	add_child(_eye_halo)
 	_glow = Sprites.glow(PitHazard.glow_texture(), CHARGE_GLOW.x)
 	_glow.modulate = CHARGE_COLOR
 	_core = Sprites.glow(PitHazard.glow_texture(), CHARGE_GLOW.x * CORE_GLOW)
@@ -83,6 +102,14 @@ func setup(skin: DroneSkin) -> void:
 	for g: Sprite2D in [_glow, _core]:
 		g.visible = false
 		add_child(g)
+
+
+## A soft round light `widths` times as wide as the thing of `radius` px it surrounds.
+func _halo(radius: float, widths: float) -> Sprite2D:
+	var texture := PitHazard.glow_texture()
+	var halo := Sprites.glow(texture, radius * 2.0 * widths / texture.get_width())
+	halo.modulate = SEARCH_GLOW
+	return halo
 
 
 ## Red and fast (true), or orange and slow (false).
@@ -93,6 +120,10 @@ func set_alert(alert: bool) -> void:
 	_blink_clock = 0.0
 	_lamps.texture = _skin.texture("lamps_red" if alert else "lamps_orange")
 	_eye.texture = _skin.texture("eye_red" if alert else "eye_orange")
+	var light := ALERT_GLOW if alert else SEARCH_GLOW
+	for halo: Sprite2D in _halos.get_children():
+		halo.modulate = light
+	_eye_halo.modulate = light
 
 
 func is_alert() -> bool:
@@ -147,8 +178,10 @@ func _process(delta: float) -> void:
 	_blink_clock += delta
 	var period := ALERT_BLINK if _alert else SEARCH_BLINK
 	_lamps.visible = fposmod(_blink_clock, period) < period * (ALERT_LIT if _alert else SEARCH_LIT)
+	_halos.visible = _lamps.visible
 	_look = move_toward(_look, _look_wanted, EYE_SPEED * delta)
 	_eye.position = _skin.eye + Vector2(_look * _skin.eye_travel, 0.0)
+	_eye_halo.position = _eye.position
 	for rotor in _rotors:
 		rotor.texture = _skin.texture("rotor_%d" % (int(_clock * ROTOR_FPS) % DroneSkin.ANIMATION_FRAMES + 1))
 	for flame in _flames:

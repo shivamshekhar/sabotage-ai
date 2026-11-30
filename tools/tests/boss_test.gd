@@ -180,9 +180,15 @@ func _main() -> void:
 	_check("a thrown object takes %d hit points off" % Projectile.DAMAGE, boss.health == SaltShakerBoss.MAX_HEALTH - Projectile.DAMAGE)
 	await _wait(2)
 	_check("and he winces", visual.expression == "hurt")
-	for i in SaltShakerBoss.MAX_HEALTH / Projectile.DAMAGE - 1:
+	var health_now := boss.health
+	var score_now := GameStats.score
+	for i in SaltShakerBoss.SCORE_DRAIN:
+		boss.take_drain(1)
+	_check("a held stream drains him point by point, and %d points score like one hit" % SaltShakerBoss.SCORE_DRAIN,
+			boss.health == health_now - SaltShakerBoss.SCORE_DRAIN and GameStats.score == score_now + GameStats.BOSS_HIT_SCORE, "%d health, %d score" % [health_now - boss.health, GameStats.score - score_now])
+	while boss.health > 0:
 		boss.take_hit(Projectile.DAMAGE)
-	_check("%d thrown objects defeat it" % (SaltShakerBoss.MAX_HEALTH / Projectile.DAMAGE), seen_defeat[0] and boss.state == SaltShakerBoss.State.DEAD)
+	_check("and enough damage defeats it", seen_defeat[0] and boss.state == SaltShakerBoss.State.DEAD)
 	_check("a defeated boss is no longer an enemy", not boss.is_in_group(Groups.ENEMIES))
 	await _wait(3)
 	_check("and has the dead face", visual.expression == "dead")

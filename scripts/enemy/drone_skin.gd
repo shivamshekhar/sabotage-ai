@@ -14,6 +14,8 @@ var pivot := Vector2.ZERO          # the middle of the turret's ball joint
 var barrel_length := 0.0           # from the pivot to the muzzle
 var eye := Vector2.ZERO            # the middle of the lens' socket
 var eye_travel := 0.0              # how far the lens slides to either side
+var eye_radius := 0.0
+var lamps: Array[Vector3] = []      # each warning lamp: x, y of its middle and z its radius
 var rotors: Array[Vector2] = []
 var flames: Array[Vector2] = []
 var asset_scale := 2.0             # picture pixels per game pixel
@@ -32,6 +34,9 @@ static func of(skin_id: String) -> DroneSkin:
 		skin.barrel_length = float(meta["barrel_length"])
 		skin.eye_travel = float(meta["eye_travel"])
 		skin.asset_scale = float(meta["asset_scale"])
+		skin.eye_radius = float(meta["eye_radius"])
+		for p in meta["lamps"]:
+			skin.lamps.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
 		for p in meta["rotors"]:
 			skin.rotors.append(_point(p))
 		for p in meta["flames"]:

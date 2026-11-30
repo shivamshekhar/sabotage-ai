@@ -46,6 +46,10 @@ const MAGNET_RANGE := 110.0
 const MAGNET_SPEED := 260.0
 const MAGNET_ACCELERATION := 900.0
 
+# SEEN_MARGIN: how far (px) outside the screen a token still counts as seen. One further off is not redrawn or bobbed: a level holds dozens of tokens, and redrawing them all
+# every step made phones stutter.
+const SEEN_MARGIN := 120.0
+
 # POPUP_COLOR: the colour of the "+1" that floats up when a token is picked up.
 const POPUP_COLOR := Color(0.5, 1.0, 0.65)
 
@@ -90,7 +94,9 @@ func _physics_process(delta: float) -> void:
 	if _collected:
 		return
 	_t += delta
-	queue_redraw()
+	var seen := is_seen()
+	if seen:
+		queue_redraw()
 	var player := _player_near()
 	if player != null:
 		if _touches(player):
@@ -101,8 +107,13 @@ func _physics_process(delta: float) -> void:
 	_magnet_speed = 0.0
 	if _falling:
 		_fall(delta)
-	else:
+	elif seen:
 		position = _home + Vector2(0.0, sin(_t * BOB_SPEED) * BOB_HEIGHT)
+
+
+## True while the token is on the screen or within SEEN_MARGIN of it.
+func is_seen() -> bool:
+	return get_viewport_rect().grow(SEEN_MARGIN).has_point(get_global_transform_with_canvas().origin)
 
 
 ## The player if one is within MAGNET_RANGE of this token's middle (or touching it), else null.
@@ -169,7 +180,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-half_band, -radius, half_band * 2.0, radius * 2.0), RIM_COLOR)         # the band between the two faces
 	for side in [front, back]:                              # and the rim of each face: an ellipse as wide as the face
 		draw_set_transform(side, 0.0, Vector2(squeeze, 1.0))
-		draw_circle(Vector2.ZERO, radius, RIM_COLOR)
+		FlatShapes.disc(self, Vector2.ZERO, radius, RIM_COLOR)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var visible_face := front if face >= 0.0 else back
 	var far_face := back if face >= 0.0 else front

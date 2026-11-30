@@ -26,7 +26,7 @@ const SPARK_SIZE := Vector2(0.13, 0.3)
 const SPARK_LIFT := 0.6
 const SPARK_SPREAD := 22.0
 
-# ARC_POINTS: how many points round the part of the blade that is drawn (more: a rounder edge).
+# ARC_POINTS: how many pieces the round edge of the drawn part of the blade is made of (more: a rounder edge); an even number.
 const ARC_POINTS := 32
 
 
@@ -79,20 +79,30 @@ class Blade extends Node2D:
 		sparks.restart()
 		sparks.emitting = true
 
-	## The part of the turning blade above the bottom of the tile.
+	## The part of the turning blade above the bottom of the tile: slices from the middle, two arc pieces each, and the triangle under the middle. (Drawn as primitives, which
+	## make no new geometry; see FlatShapes.)
 	func _draw() -> void:
 		var radius := texture.get_width() * 0.25
 		var floor_y := SpikeTrap.TILE - 4.0
 		var low := asin(clampf((floor_y - Buzzsaw.CENTRE.y) / radius, -1.0, 1.0))
-		var points := PackedVector2Array()
-		var uvs := PackedVector2Array()
+		var offsets := PackedVector2Array()
 		for i in Buzzsaw.ARC_POINTS + 1:
 			# from the right end of the cut, over the top, to the left end
-			var a := lerpf(low, -PI - low, float(i) / Buzzsaw.ARC_POINTS)
-			var offset := Vector2.from_angle(a) * radius
+			offsets.append(Vector2.from_angle(lerpf(low, -PI - low, float(i) / Buzzsaw.ARC_POINTS)) * radius)
+		for i in range(0, Buzzsaw.ARC_POINTS, 2):
+			_slice([Vector2.ZERO, offsets[i], offsets[i + 1], offsets[i + 2]], radius)
+		_slice([Vector2.ZERO, offsets[Buzzsaw.ARC_POINTS], offsets[0]], radius)
+
+	## One piece of the blade: `offsets` are its corners from the blade's middle.
+	func _slice(offsets: Array, radius: float) -> void:
+		var points := PackedVector2Array()
+		var colors := PackedColorArray()
+		var uvs := PackedVector2Array()
+		for offset: Vector2 in offsets:
 			points.append(Buzzsaw.CENTRE + offset)
+			colors.append(Color.WHITE)
 			uvs.append(Vector2(0.5, 0.5) + offset.rotated(-angle) / (radius * 2.0))
-		draw_polygon(points, PackedColorArray([Color.WHITE]), uvs, texture)
+		draw_primitive(points, colors, uvs, texture)
 
 
 ## The turning part (what a level lets sleep while it is far off).

@@ -33,6 +33,9 @@ const GREEN := Color(0.18, 0.9, 0.42)
 # RED: the locked state of a gate computer's screen (GREEN is its unlocked state).
 const RED := Color(1.0, 0.25, 0.25)
 
+# SHACKLE_PIECES: how many straight pieces the padlock's curved shackle is drawn with.
+const SHACKLE_PIECES := 10
+
 # LOCK_PULSE_SPEED: radians per second of the slow throb of the locked screen's red glow.
 # Higher: a nervous flicker. Lower: a calm one.
 const LOCK_PULSE_SPEED := 3.0
@@ -530,7 +533,7 @@ func _draw_graph(rects: Dictionary) -> void:
 	var last := float(_samples.size() - 1)
 	for i in _samples.size():
 		points.append(Vector2(plot.position.x + plot.size.x * i / last, plot.end.y - _samples[i] * plot.size.y))
-	draw_polyline(points, CYAN, 1.5)
+	FlatShapes.line_strip(self, points, CYAN, 1.5)
 
 
 func _draw_scope(rects: Dictionary) -> void:
@@ -544,7 +547,7 @@ func _draw_scope(rects: Dictionary) -> void:
 		var wobble := 0.05 * sin(x * 7.3 + _t * 40.0)   # a little jitter so it looks "live"
 		var v := clampf(sin(x * _freq + _phase) * _amp * envelope + wobble, -0.95, 0.95)
 		points.append(Vector2(plot.position.x + x, mid - v * half))
-	draw_polyline(points, ORANGE, 1.5)
+	FlatShapes.line_strip(self, points, ORANGE, 1.5)
 
 
 func _draw_terminal(rects: Dictionary) -> void:
@@ -587,15 +590,15 @@ func _draw_lock(rects: Dictionary) -> void:
 	var shackle_c := Vector2(cx, top + 1.4 * u)
 	var width := maxf(2.0, 0.34 * u)
 	if locked:
-		draw_arc(shackle_c, 0.85 * u, PI, TAU, 24, color, width)
+		FlatShapes.arc(self, shackle_c, 0.85 * u, PI, TAU, SHACKLE_PIECES, color, width)
 		draw_line(shackle_c + Vector2(-0.85 * u, 0), shackle_c + Vector2(-0.85 * u, 0.25 * u), color, width)
 		draw_line(shackle_c + Vector2(0.85 * u, 0), shackle_c + Vector2(0.85 * u, 0.25 * u), color, width)
 	else:
 		var open_c := shackle_c + Vector2(1.0 * u, -0.45 * u)
-		draw_arc(open_c, 0.85 * u, PI, TAU, 24, color, width)
+		FlatShapes.arc(self, open_c, 0.85 * u, PI, TAU, SHACKLE_PIECES, color, width)
 		draw_line(open_c + Vector2(-0.85 * u, 0), open_c + Vector2(-0.85 * u, 0.6 * u), color, width)
 	draw_rect(body, color)
-	draw_circle(body.get_center() - Vector2(0, 0.15 * u), 0.3 * u, BG)
+	FlatShapes.disc(self, body.get_center() - Vector2(0, 0.15 * u), 0.3 * u, BG)
 	draw_rect(Rect2(body.get_center().x - 0.1 * u, body.get_center().y - 0.1 * u, 0.2 * u, 0.7 * u), BG)
 	_text_in_centered(rects["label"], lock_text(), FONT_BODY, color)
 

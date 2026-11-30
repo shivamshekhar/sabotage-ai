@@ -117,6 +117,10 @@ const BAR_OFFSET := Vector2(0, -140)
 # if there is ground to be pushed onto: a Bro is never knocked off a ledge).
 const HURT_KNOCKBACK := 220.0
 
+# HURT_TIME / HURT_BLINK_TIME: seconds it flinches, and blinks, when it is hurt.
+const HURT_TIME := 0.25
+const HURT_BLINK_TIME := 0.3
+
 enum State { PATROL, CHASE, RETURN }
 
 var max_health := 0
@@ -462,19 +466,42 @@ func _strike(player: Player) -> void:
 func take_hit(damage: int, from_x: float = NAN) -> void:
 	if _dead:
 		return
-	if DebugOptions.one_hit_kills():
-		damage = max_health
-	health = maxi(0, health - damage)
-	_bar.set_ratio(float(health) / max_health)
-	if state != State.CHASE:
-		state = State.CHASE   # being hit gets its attention, even from behind
+	_lose(damage)
 	if not is_nan(from_x):
 		var push := 1 if global_position.x > from_x else -1
 		if _floor_ahead(push, EDGE_PROBE, DROP_LIMIT):   # never knocked off a ledge
 			velocity.x = HURT_KNOCKBACK * push
-	_hurt_timer = 0.25
+	_flinch()
+	_die_if_spent()
+
+
+## Health drained away a little at a time (a held stream): it flinches now and then, and is not pushed (a push every step would throw it out of the stream).
+func take_drain(points: int, _from_x: float = NAN) -> void:
+	if _dead:
+		return
+	_lose(points)
+	if _hurt_timer <= 0.0:
+		_flinch()
+	_die_if_spent()
+
+
+## Take health off; being hurt gets its attention, even from behind.
+func _lose(points: int) -> void:
+	if DebugOptions.one_hit_kills():
+		points = max_health
+	health = maxi(0, health - points)
+	_bar.set_ratio(float(health) / max_health)
+	if state != State.CHASE:
+		state = State.CHASE
+
+
+func _flinch() -> void:
+	_hurt_timer = HURT_TIME
 	_visuals.flinch(_dir)
-	_visuals.blink(0.3)
+	_visuals.blink(HURT_BLINK_TIME)
+
+
+func _die_if_spent() -> void:
 	if health == 0:
 		GameStats.add_score(GameStats.KILL_SCORE, global_position + Vector2(0.0, -150.0))   # (above its head)
 		_die()

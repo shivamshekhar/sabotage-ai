@@ -1,6 +1,6 @@
 extends SceneTree
-## The player's EMP gun (the heavy attack on foot): it keeps firing for as long as the button is held, and uses the energy bar up very fast (1 s for a full bar); it does 40 damage
-## to the first enemy it rests on every 0.6 s, reaches 560 px, shows the gun in the hand and draws a held bolt of electricity; it stops when the button is let go or the energy runs
+## The player's EMP gun (the heavy attack on foot): it keeps firing for as long as the button is held, and uses the energy bar up very fast (1 s for a full bar); it drains
+## 80 health a second, a little at a time, from the first enemy it touches, reaches 560 px, shows the gun in the hand and draws a held bolt of electricity; it stops when the button is let go or the energy runs
 ## out, hurts nothing out of reach, and does not fire in the mech (where the heavy attack is the missile). Played in the test arena (tools/tests/lib/test_arena.gd). Exits non-zero on
 ## failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/emp_test.gd
@@ -8,6 +8,9 @@ extends SceneTree
 # DRY_WAIT_CAP: the most frames to wait for the bar to run dry. DRY_FRAMES: how long the check then watches (frames); the bar refills 10% a second, which is less than the gun needs to fire.
 const DRY_WAIT_CAP := 300
 const DRY_FRAMES := 20
+
+# DRAIN_FRAMES: frames of firing over which the drain is measured (a third of a second).
+const DRAIN_FRAMES := 20
 
 # CHARGING_FRAMES: frames into the charge when the checks look at it (a little under half of it). CHARGE_DONE_FRAMES: the frames to wait after that so the charge is done and the attack has been firing a little.
 const CHARGING_FRAMES := 8
@@ -81,7 +84,7 @@ func _main() -> void:
 	player._facing = 1
 	await _wait(30)
 
-	_check("the numbers: 40 damage every 0.6 s, a full bar lasts 1 s", EmpGun.DAMAGE == 40 and is_equal_approx(EmpGun.HIT_INTERVAL, 0.6) and is_equal_approx(EmpGun.TIME, 1.0))
+	_check("the numbers: 80 damage a second, a full bar lasts 1 s", is_equal_approx(EmpGun.DAMAGE_PER_SECOND, 80.0) and is_equal_approx(EmpGun.TIME, 1.0))
 	_check("the gun is put away to begin with", not player.visuals().gun_shown())
 	player.energy.fill()
 
@@ -90,13 +93,18 @@ func _main() -> void:
 	var health := near.health
 	var energy := player.energy.level
 	Input.action_press(InputActions.ATTACK_HEAVY)
-	await _wait(6)
-	_check("at once the first hit lands: 40 damage", near.health == health - EmpGun.DAMAGE, "%d -> %d" % [health, near.health])
+	await _hit_again(near, health, 10)
+	var first := health - near.health
+	_check("it starts to lose health at once, but only a little", first > 0 and first <= 3, "%d -> %d" % [health, near.health])
 	_check("a bolt of electricity is drawn, and it is one bolt", _arcs(main) == 1, str(_arcs(main)))
 	_check("the gun is in the hand", player.visuals().gun_shown())
 	var muzzle := player.visuals().gun_muzzle()
 	_check("its muzzle is in front of the player, at about chest height", muzzle.x > player.global_position.x + 40.0 and muzzle.y < player.global_position.y - 40.0 and muzzle.y > player.global_position.y - 130.0, str(muzzle - player.global_position))
-	_check("it keeps firing while the button is held: another hit after 0.6 s", await _hit_again(near, health - EmpGun.DAMAGE, 50), "%d" % near.health)
+	var before := near.health
+	for i in DRAIN_FRAMES:
+		await physics_frame
+	var drained := before - near.health
+	_check("and goes on losing it gradually while the button is held", absi(drained - roundi(EmpGun.DAMAGE_PER_SECOND * DRAIN_FRAMES / 60.0)) <= 2, "%d in %d frames" % [drained, DRAIN_FRAMES])
 	_check("it is still one bolt (not a new one for each hit)", _arcs(main) == 1, str(_arcs(main)))
 	_check("it uses the energy fast: 1 / 1.0 of the bar a second", player.energy.level < energy - 0.3, "%.2f -> %.2f" % [energy, player.energy.level])
 
@@ -107,6 +115,8 @@ func _main() -> void:
 		waited += 1
 	await process_frame
 	_check("it stops when the energy is used up", not player._emp_firing and player.energy.is_dry())
+	var in_all := health - near.health
+	_check("a full bar drains about 80 health in all", absi(in_all - roundi(EmpGun.DAMAGE_PER_SECOND * EmpGun.TIME)) <= 3, str(in_all))
 	var after_dry := near.health
 	await _wait(DRY_FRAMES)
 	_check("and the enemy takes no more damage while it is dry", near.health == after_dry)
@@ -142,7 +152,7 @@ func _main() -> void:
 	await _wait(CHARGE_DONE_FRAMES)
 	_check("then the attack is an energy wave, one of them and no lightning", _waves(main) == 1 and _arcs(main) == 0, "%d waves, %d bolts" % [_waves(main), _arcs(main)])
 	var wave_taken := wave_health - wave_target.health          # (one hit, or two if the check was a little late: what matters is that each hit is the bolt's 40)
-	_check("the wave hits as hard as the bolt: 40 damage a hit", wave_taken > 0 and wave_taken % EmpGun.DAMAGE == 0, "%d -> %d" % [wave_health, wave_target.health])
+	_check("the wave drains health just the same, not all at once", wave_taken > 0 and wave_taken < roundi(EmpGun.DAMAGE_PER_SECOND), "%d -> %d" % [wave_health, wave_target.health])
 	_check("the ball stays in the hands while it fires", _glows(main, ChargeEffect.Kind.BALL) == 1)
 	Input.action_release(InputActions.ATTACK_HEAVY)
 	await _wait(int((EnergyBeam.FADE_TIME + EnergyBeam.TAIL) * 60.0) + 20)
@@ -170,7 +180,7 @@ func _main() -> void:
 	await _wait(CHARGE_DONE_FRAMES)
 	await _hit_again(blade_target, blade_health, CHARGE_DONE_FRAMES)       # (the first hit lands as soon as the bolt rests on it: as long as that takes)
 	var blade_taken := blade_health - blade_target.health
-	_check("then the same bolt of lightning is fired (40 damage a hit)", _arcs(main) == 1 and blade_taken > 0 and blade_taken % EmpGun.DAMAGE == 0, "%d bolts, %d -> %d" % [_arcs(main), blade_health, blade_target.health])
+	_check("then the same bolt of lightning is fired, and drains health", _arcs(main) == 1 and blade_taken > 0 and blade_taken < roundi(EmpGun.DAMAGE_PER_SECOND), "%d bolts, %d -> %d" % [_arcs(main), blade_health, blade_target.health])
 	Input.action_release(InputActions.ATTACK_HEAVY)
 	await _wait(int((ElectricArc.FADE_TIME + ElectricArc.TAIL) * 60.0) + 20)
 	_check("letting go ends the bolt and the glow", _arcs(main) == 0 and _glows(main, ChargeEffect.Kind.BLADE) == 0)

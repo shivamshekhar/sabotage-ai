@@ -6,8 +6,12 @@ extends HeldEffect
 ## soft additive glows. There is a flare where it starts, and sparks fly where it ends. The node removes itself when everything is gone. Anything can use it (the player's EMP gun, an
 ## electric trap).
 ##
+## What is drawn is also what hits: the bolt is a handful of straight lines (lines()), none further than MAX_STRAY from the straight way between its ends, and aim_through() tests exactly
+## those lines against hit boxes and stops them where they meet one, or a wall.
+##
 ##   var arc := ElectricArc.hold(get_parent(), muzzle_position, end_position, false)
 ##   arc.aim(muzzle_position, end_position, true)      # every step while it is on (the ends move, `true`: it hits something, so sparks fly)
+##   var hit := arc.aim_through(muzzle_position, end_position, boxes, 8.0, [own_body])      # or: the index of the box the drawn bolt touches (-1: none)
 ##   arc.release()                                     # let it go: it fades out (it also lets go by itself if it is not aimed for HELD_TIMEOUT seconds)
 
 # GROW_TIME: seconds the bolt takes to shoot from its start to its end. HOLD: seconds from the start at which it is at full strength and stays so while it is held. FADE_TIME: seconds
@@ -26,12 +30,17 @@ const REFRESH := 0.05
 const DEPTH := 5
 const JAG := 0.28
 
-# The forks: how many branches come off the bolt, how long each is (pixels) and how many times its pieces are split (DEPTH for a fork), how far (degrees) it leaves the bolt's direction,
+# MAX_STRAY: the furthest (pixels) the bolt or a fork goes to either side of the straight way between its ends; a path that would go further is drawn in. It is what keeps the reach of a bolt
+# that hits what it touches predictable. Higher: wilder, and it hits things further above and below. Keep it under the height of the muzzle above the ground (about 44), or the floor
+# cuts a bolt fired from standing.
+const MAX_STRAY := 40.0
+
+# The forks (they lean back across the bolt, and are shortened where they would pass MAX_STRAY): how many branches come off the bolt, how long each is at most (pixels) and how many times its pieces are split (DEPTH for a fork), how far (degrees) it leaves the bolt's direction,
 # how late each starts (seconds: they sprout one after the other) and how much sooner than the bolt it fades (1 = together). Every new path has new forks.
 const BRANCHES := 3
 const BRANCH_LENGTH := 130.0
 const BRANCH_DEPTH := 3
-const BRANCH_ANGLE := 50.0
+const BRANCH_ANGLE := 30.0
 const BRANCH_DELAY := 0.05
 const BRANCH_FADE := 0.75
 
@@ -77,8 +86,16 @@ var _clock := 0.0                              # always runs: the flicker
 var _since_aim := 0.0
 var _since_strike := 0.0                       # seconds since the current path was struck
 var _path := PackedVector2Array()              # the bolt's path: x = how far along it (0 to 1), y = how far (pixels) to the side of the straight line
-var _forks: Array[Dictionary] = []             # each: {at: how far along the bolt it starts (0 to 1), side: 1 or -1, angle: radians off the bolt's direction, path: PackedVector2Array
-                                               # of (pixels along the fork, pixels to the side)}
+var _forks: Array[Dictionary] = []             # each: {at: how far along the bolt it starts (0 to 1), path: PackedVector2Array of (pixels onward, pixels to the side) from there}
+var _lines: Array[PackedVector2Array] = []     # the bolt as it is drawn and as it hits, in world positions: the bolt itself, then one for each fork (empty for a fork that is cut off)
+var _boxes: Array[Rect2] = []                  # what the lines stop at, besides walls (see aim_through())
+var _margin := 0.0                             # how far (px) round a box a line still counts as touching it
+var _walled := false                           # walls stop the lines
+var _touched := -1                             # the box touched nearest the start, -1: none
+var _contact := Vector2.ZERO                   # where
+var _ray := PhysicsRayQueryParameters2D.new()          # (kept, so that nothing is made anew every step)
+var _area := PhysicsShapeQueryParameters2D.new()
+var _area_shape := RectangleShape2D.new()
 var _flare: Sprite2D
 var _end_glow: Sprite2D
 var _ambient: Array[Sprite2D] = []
@@ -98,19 +115,126 @@ static func hold(parent: Node, from: Vector2, to: Vector2, hit: bool) -> Electri
 	return arc
 
 
-## Move the ends of the bolt (world positions) and say whether it ends on something. Call it every step while the bolt is on.
+## Move the ends of the bolt (world positions) and say whether it ends on something. Call it every step while the bolt is on. Nothing stops it on the way.
 func aim(from: Vector2, to: Vector2, hit: bool) -> void:
 	_from = from
 	_to = to
+	_boxes = []
+	_walled = false
+	_lay_out()
+	_place(hit)
+
+
+## Like aim(), but the bolt as it is drawn is stopped by walls (the bodies in `exclude` do not count) and by the hit boxes `boxes` (world; a line within `margin` px of one touches it).
+## Returns the index of the box it touches nearest its start, or -1. Sparks fly there.
+func aim_through(from: Vector2, to: Vector2, boxes: Array[Rect2], margin: float, exclude: Array[RID]) -> int:
+	_from = from
+	_to = to
+	_boxes = boxes
+	_margin = margin
+	_walled = true
+	_ray.exclude = exclude
+	_ray.collision_mask = PhysicsLayers.WORLD
+	_area.exclude = exclude
+	_area.collision_mask = PhysicsLayers.WORLD
+	_area.shape = _area_shape
+	_lay_out()
+	_place(_touched >= 0)
+	return _touched
+
+
+## The lines the bolt is made of now, in world positions: the bolt itself first, then its forks.
+func lines() -> Array[PackedVector2Array]:
+	return _lines
+
+
+## Put the glows and the sparks where the bolt now starts and ends.
+func _place(hit: bool) -> void:
 	_hit = hit
 	_since_aim = 0.0
-	_flare.global_position = from
-	_end_glow.global_position = to
+	var end := _contact if _touched >= 0 else (_lines[0][_lines[0].size() - 1] if not _lines.is_empty() else _to)
+	_flare.global_position = _from
+	_end_glow.global_position = end
 	for i in _ambient.size():
-		_ambient[i].global_position = from.lerp(to, (float(i) + 0.5) / AMBIENT_COUNT)
-	_sparks.global_position = to
-	_sparks.direction = (from - to).normalized()
+		_ambient[i].global_position = _from.lerp(end, (float(i) + 0.5) / AMBIENT_COUNT)
+	_sparks.global_position = end
+	_sparks.direction = (_from - end).normalized()
 	_sparks.emitting = hit and _held
+
+
+## Work out the lines of the current path between the current ends, stopped by whatever stops them.
+func _lay_out() -> void:
+	var along := _to - _from
+	var forward := along.normalized() if along.length() > 0.001 else Vector2.RIGHT
+	var side := forward.orthogonal()
+	var main := PackedVector2Array()
+	for point in _path:
+		main.append(_from + along * point.x + side * point.y)
+	_lines = [main]
+	for fork in _forks:
+		var origin := _from + along * float(fork["at"]) + side * _path_side(float(fork["at"]))
+		var piece := PackedVector2Array()
+		for point: Vector2 in fork["path"]:
+			piece.append(origin + forward * point.x + side * point.y)
+		_lines.append(piece)
+	_touched = -1
+	if _boxes.is_empty() and not _walled:
+		return
+	var bounds := Rect2(_from, Vector2.ZERO)
+	for line in _lines:
+		for point in line:
+			bounds = bounds.expand(point)
+	var near: Array[int] = []                       # (only the boxes the bolt can reach are looked at, line by line)
+	for i in _boxes.size():
+		if bounds.intersects(_boxes[i].grow(_margin), true):
+			near.append(i)
+	var walls := _walled and _wall_within(bounds)    # (and rays are cast only if there is a wall anywhere about)
+	if near.is_empty() and not walls:
+		return
+	var nearest := INF
+	var cut := INF                                  # how far along the bolt itself was stopped: forks starting beyond that are gone
+	for k in _lines.size():
+		if k > 0 and along.length() * float(_forks[k - 1]["at"]) > cut:
+			_lines[k] = PackedVector2Array()
+			continue
+		var line := _lines[k]
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var stop := 2.0                          # (where along this piece it stops: over 1, it does not)
+			var box := -1
+			if walls:
+				_ray.from = a
+				_ray.to = b
+				var wall := get_world_2d().direct_space_state.intersect_ray(_ray)
+				if not wall.is_empty():
+					stop = a.distance_to(wall["position"]) / maxf(a.distance_to(b), 0.001)
+			for n in near:
+				var entry := Geom.segment_entry(a, b, _boxes[n].grow(_margin))
+				if entry >= 0.0 and entry < stop:
+					stop = entry
+					box = n
+			if stop > 1.0:
+				continue
+			var at := a.lerp(b, stop)
+			var reached := (at - _from).dot(forward)
+			if box >= 0 and reached < nearest:
+				nearest = reached
+				_touched = box
+				_contact = at
+			if k == 0:
+				cut = reached
+			line = line.slice(0, i + 1)
+			line.append(at)
+			_lines[k] = line
+			break
+
+
+## True if there is any wall in `area` (one query, to save casting a ray for every piece of a bolt in the open).
+func _wall_within(area: Rect2) -> bool:
+	_area_shape.size = area.size.max(Vector2.ONE)
+	_area.transform = Transform2D(0.0, area.get_center())
+	return not get_world_2d().direct_space_state.intersect_shape(_area, 1).is_empty()
 
 
 ## Let the bolt go: it fades out.
@@ -155,12 +279,35 @@ func _build() -> void:
 ## Strike a new path: a new jagged line and new forks, all at once.
 func _strike() -> void:
 	_since_strike = 0.0
-	_path = _jagged(Vector2(0.0, 0.0), Vector2(1.0, 0.0), maxf(_from.distance_to(_to), 1.0), DEPTH)
+	_path = _within(_jagged(Vector2(0.0, 0.0), Vector2(1.0, 0.0), maxf(_from.distance_to(_to), 1.0), DEPTH))
 	_forks.clear()
 	for k in BRANCHES:
-		var angle := deg_to_rad(BRANCH_ANGLE) * (1.0 if k % 2 == 0 else -1.0) * randf_range(0.6, 1.0)
+		var at := randf_range(0.2, 0.8)
+		var start := _path_side(at)
+		var lean := -signf(start) if start != 0.0 else (1.0 if k % 2 == 0 else -1.0)          # (back across the bolt: there is the most room that way)
+		var angle := deg_to_rad(BRANCH_ANGLE) * lean * randf_range(0.6, 1.0)
 		var length := BRANCH_LENGTH * randf_range(0.7, 1.0)
-		_forks.append({"at": randf_range(0.2, 0.8), "angle": angle, "path": _jagged(Vector2.ZERO, Vector2(length, 0.0), 1.0, BRANCH_DEPTH)})
+		var piece := PackedVector2Array()
+		var fit := 1.0                               # the share of its length that keeps it within MAX_STRAY
+		for point in _jagged(Vector2.ZERO, Vector2(length, 0.0), 1.0, BRANCH_DEPTH):
+			var turned := point.rotated(angle)
+			piece.append(turned)
+			if absf(start + turned.y) > MAX_STRAY:
+				fit = minf(fit, (MAX_STRAY - signf(turned.y) * start) / absf(turned.y))
+		for i in piece.size():
+			piece[i] *= fit
+		_forks.append({"at": at, "path": piece})
+
+
+## The bolt's path drawn in sideways, if need be, until none of it is further than MAX_STRAY from the straight line.
+func _within(path: PackedVector2Array) -> PackedVector2Array:
+	var most := 0.0
+	for point in path:
+		most = maxf(most, absf(point.y))
+	if most > MAX_STRAY:
+		for i in path.size():
+			path[i].y *= MAX_STRAY / most
+	return path
 
 
 ## A jagged line from `a` to `b` made by splitting every piece in two `depth` times and moving the middle to the side by a random part (JAG) of the piece's length. `scale` is how many
@@ -181,11 +328,16 @@ func _jagged(a: Vector2, b: Vector2, scale: float, depth: int) -> PackedVector2A
 	return line
 
 
-func _process(delta: float) -> void:
-	_clock += delta
+## A new path every REFRESH seconds. It is done in the physics step, so that whatever aims the bolt tests the very lines that are drawn.
+func _physics_process(delta: float) -> void:
 	_since_strike += delta
 	if _since_strike >= REFRESH:
 		_strike()
+		_lay_out()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
 	if _held:
 		_age = minf(_age + delta, HOLD)
 		_since_aim += delta
@@ -235,30 +387,17 @@ func _prefix(points: PackedVector2Array, fraction: float) -> PackedVector2Array:
 
 func _draw() -> void:
 	var strength := _strength()
-	if strength <= 0.0:
+	if strength <= 0.0 or _lines.is_empty():
 		return
-	var a := to_local(_from)
-	var b := to_local(_to)
-	var along := b - a
-	var forward := along.normalized() if along.length() > 0.001 else Vector2.RIGHT
-	var side := forward.orthogonal()
-	var line := PackedVector2Array()
-	for point in _path:
-		line.append(a + along * point.x + side * point.y)
+	var to_here := get_global_transform().affine_inverse()
 	var grown := clampf(_age / GROW_TIME, 0.0, 1.0)
-	_draw_bolt(_prefix(line, grown), strength, 1.0)
-	for k in _forks.size():
-		var started := _age - BRANCH_DELAY * float(k + 1)
-		if started <= 0.0:
+	_draw_bolt(_prefix(to_here * _lines[0], grown), strength, 1.0)
+	for k in range(1, _lines.size()):
+		var started := _age - BRANCH_DELAY * float(k)
+		if started <= 0.0 or _lines[k].is_empty():
 			continue
-		var fork: Dictionary = _forks[k]
-		var origin := a + along * float(fork["at"]) + side * _path_side(float(fork["at"]))
-		var heading := forward.rotated(float(fork["angle"]))
-		var piece := PackedVector2Array()
-		for point: Vector2 in fork["path"]:
-			piece.append(origin + heading * point.x + heading.orthogonal() * point.y)
 		var fork_strength := (1.0 - smoothstep(0.0, FADE_TIME * BRANCH_FADE, _fade_age)) * clampf(started / GROW_TIME, 0.0, 1.0) * strength
-		_draw_bolt(_prefix(piece, clampf(started / GROW_TIME, 0.0, 1.0)), fork_strength, BRANCH_THIN)
+		_draw_bolt(_prefix(to_here * _lines[k], clampf(started / GROW_TIME, 0.0, 1.0)), fork_strength, BRANCH_THIN)
 
 
 ## How far to the side of the straight line the bolt's path is at `t` (0 to 1) along it (so a fork starts on the bolt).

@@ -668,11 +668,11 @@ func _update_break_tip() -> void:
 func _draw() -> void:
 	# a muzzle flash for a moment after a shot
 	if float(_flash[&"missile"]) > 0.0:
-		draw_circle(to_local(_missile_muzzle.global_position), 9.0, Color(1.0, 0.8, 0.3, 0.85))
-		draw_circle(to_local(_missile_muzzle.global_position), 5.0, Color(1.0, 1.0, 0.9, 0.95))
+		FlatShapes.disc(self, to_local(_missile_muzzle.global_position), 9.0, Color(1.0, 0.8, 0.3, 0.85))
+		FlatShapes.disc(self, to_local(_missile_muzzle.global_position), 5.0, Color(1.0, 1.0, 0.9, 0.95))
 	if float(_flash[&"laser"]) > 0.0:
-		draw_circle(to_local(_laser_muzzle.global_position), 11.0, Color(0.3, 0.6, 1.0, 0.7))
-		draw_circle(to_local(_laser_muzzle.global_position), 5.0, Color(0.9, 0.96, 1.0, 0.95))
+		FlatShapes.disc(self, to_local(_laser_muzzle.global_position), 11.0, Color(0.3, 0.6, 1.0, 0.7))
+		FlatShapes.disc(self, to_local(_laser_muzzle.global_position), 5.0, Color(0.9, 0.96, 1.0, 0.95))
 
 
 ## Draws some of the legs (see MechVisual): two of these, one behind the body and one in front of it.
