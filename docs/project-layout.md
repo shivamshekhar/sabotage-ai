@@ -10,7 +10,7 @@ scripts/
   common/                   Reusable pieces any feature can use
     constants/              Groups, InputActions, PhysicsLayers, AssetPaths: the names, layers and paths (no other script writes them as strings)
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
-    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, Spinner, EffectWarmUp: anything that makes a visual effect
+    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, Spinner, GlowLine, EffectWarmUp: anything that makes a visual effect
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
     util/                   Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator: small helpers (sprite settings, blend materials, segment/rectangle geometry, an energy tank, jobs done a few a frame, many tiles in a few nodes, things that sleep off screen, whole points out of a rate)
   core/

@@ -9,8 +9,13 @@ const REDRAWN_OFTEN := [
 	"res://scripts/level/monitor_screen.gd",
 	"res://scripts/level/laser_field.gd",
 	"res://scripts/common/effects/light_cone.gd",
+	"res://scripts/common/effects/electric_arc.gd",
+	"res://scripts/common/effects/energy_beam.gd",
+	"res://scripts/common/effects/glow_line.gd",
+	"res://scripts/common/effects/charge_effect.gd",
 	"res://scripts/boss/salt_shaker_boss.gd",
 	"res://scripts/vehicle/mech_visual.gd",
+	"res://scripts/vehicle/laser_beam.gd",
 ]
 
 # GEOMETRY_CALLS: the draw calls that make a new buffer on the graphics card each time ("draw_circle(" and the like, as a pattern).
@@ -43,10 +48,23 @@ func _main() -> void:
 	for path: String in REDRAWN_OFTEN:
 		var found := calls.search_all(FileAccess.get_file_as_string(path)).map(func(m: RegExMatch) -> String: return m.get_string())
 		_check("%s builds no geometry as it redraws" % path.get_file(), found.is_empty(), ", ".join(found))
+	_glow_line()
 	await _tokens()
 	await _touch_pad()
 	print("SOME FAILED" if _failed else "ALL PASS")
 	quit(1 if _failed else 0)
+
+
+## GlowLine adds its layers up into one picture of the line's cross-section: bright in the middle, nothing outside, and the colour and strength of the layers added together.
+func _glow_line() -> void:
+	var line := GlowLine.new([[20.0, Color(1, 0, 0, 0.25)], [4.0, Color(0, 0, 1, 0.5)]])
+	var image := line.texture.get_image()
+	var middle := image.get_pixel(0, image.get_height() / 2)
+	var rim := image.get_pixel(0, 0)
+	var shoulder := image.get_pixel(0, int(image.get_height() * (0.5 + 6.0 / line.width)))       # (6 px from the middle: inside the wide layer only)
+	_check("a glow line is the layers added up in its middle", absf(middle.a - 0.5) < 0.01 and middle.b > middle.r, str(middle))
+	_check("only the wide layer reaches the shoulder", absf(shoulder.a - 0.25) < 0.01 and shoulder.r > shoulder.b and shoulder.b < 0.01, str(shoulder))
+	_check("and nothing is outside the line", rim.a == 0.0, str(rim))
 
 
 func _tokens() -> void:

@@ -147,8 +147,8 @@ func _draw_blade(pulse: float) -> void:
 	_glow(radius * 2.0, Color(BLADE_COLOR, 0.5))
 	_glow(radius, Color(CORE_COLOR, 0.95))
 	for bolt in _bolts:
-		draw_polyline(bolt, Color(BLADE_COLOR, 0.55 * _fade), 4.0)
-		draw_polyline(bolt, Color(CORE_COLOR, _fade), 1.5)
+		FlatShapes.line_strip(self, bolt, Color(BLADE_COLOR, 0.55 * _fade), 4.0)
+		FlatShapes.line_strip(self, bolt, Color(CORE_COLOR, _fade), 1.5)
 
 
 ## New lightning for the next picture: a few jagged bolts from the middle of the hand in every direction.

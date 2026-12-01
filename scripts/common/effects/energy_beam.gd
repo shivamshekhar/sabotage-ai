@@ -259,19 +259,21 @@ func draw_halo(canvas: CanvasItem) -> void:
 		canvas.draw_texture_rect(glow, Rect2(origin + direction * along - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, Color(HALO_COLOR, HALO_ALPHA))
 
 
-## One band of colour on `canvas`: the outline of the wave with every width scaled by `scale` (and `extra` pixels wider), filled with `color`.
+## One band of colour on `canvas`: the outline of the wave with every width scaled by `scale` (and `extra` pixels wider), filled with `color`: a row of four-cornered pieces
+## across it (primitives: they make no new geometry, see FlatShapes).
 func _draw_band(canvas: CanvasItem, a: Vector2, direction: Vector2, side: Vector2, length: float, halves: PackedFloat32Array, scale: float, extra: float, color: Color) -> void:
 	var count := halves.size()
-	var top := PackedVector2Array()
-	var bottom := PackedVector2Array()
-	for i in count:
+	var colors := PackedColorArray([color, color, color, color])
+	var from_top := a + side * (halves[0] * scale + extra)
+	var from_bottom := a - side * (halves[0] * scale + extra)
+	for i in range(1, count):
 		var along := length * float(i) / float(count - 1)
 		var half := halves[i] * scale + extra
-		top.append(a + direction * along + side * half)
-		bottom.append(a + direction * along - side * half)
-	bottom.reverse()
-	top.append_array(bottom)
-	canvas.draw_colored_polygon(top, color)
+		var to_top := a + direction * along + side * half
+		var to_bottom := a + direction * along - side * half
+		canvas.draw_primitive(PackedVector2Array([from_top, to_top, to_bottom, from_bottom]), colors, PackedVector2Array())
+		from_top = to_top
+		from_bottom = to_bottom
 
 
 ## The wisps trailing back from a bulb centred at `centre` with radius `radius`: thin flame-like points that flicker.
@@ -284,18 +286,18 @@ func _draw_wisps(centre: Vector2, direction: Vector2, side: Vector2, radius: flo
 			var flicker := 1.0 + WISP_FLICKER * sin(_clock * WISP_SPEED + float(k) * 1.9 + sign_of_side)
 			var tip := base - direction * radius * WISP_LENGTH * flicker + side * sign_of_side * radius * 0.12
 			var width := side * WISP_WIDTH * (1.0 - 0.2 * float(k))
-			draw_colored_polygon(PackedVector2Array([base - width - direction * 2.0, tip, base + width - direction * 2.0]), BANDS[0][1])
+			var color: Color = BANDS[0][1]
+			draw_primitive(PackedVector2Array([base - width - direction * 2.0, tip, base + width - direction * 2.0]), PackedColorArray([color, color, color]), PackedVector2Array())
 
 
 ## The soft puffs drifting forward along the shaft.
 func _draw_puffs(a: Vector2, direction: Vector2, side: Vector2, length: float) -> void:
 	for k in PUFFS:
 		var s := fposmod(_clock * PUFF_SPEED + float(k) * length / float(PUFFS), length)
-		var points := PackedVector2Array()
-		for i in 16:
-			var t := TAU * float(i) / 16.0
-			points.append(a + direction * (s + cos(t) * PUFF_SIZE.x * HALF_WIDTH) + side * (sin(t) * PUFF_SIZE.y * HALF_WIDTH + (HALF_WIDTH * 0.25 if k % 2 == 0 else -HALF_WIDTH * 0.25)))
-		draw_colored_polygon(points, Color(BANDS[1][1] as Color, 0.55))
+		var middle := a + direction * s + side * (HALF_WIDTH * 0.25 if k % 2 == 0 else -HALF_WIDTH * 0.25)
+		draw_set_transform(middle, direction.angle(), Vector2(PUFF_SIZE.x, PUFF_SIZE.y) * HALF_WIDTH)      # (a round disc, stretched into the puff's oval)
+		FlatShapes.disc(self, Vector2.ZERO, 1.0, Color(BANDS[1][1] as Color, 0.55))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Fine lines inside the back of a bulb, like the crackle of energy gathering.
@@ -305,4 +307,4 @@ func _draw_crackles(centre: Vector2, direction: Vector2, side: Vector2, radius: 
 		var wobble := 0.85 + 0.15 * sin(_clock * WISP_SPEED + float(k) * 2.1)
 		var inner := centre + (direction * cos(angle) + side * sin(angle)) * radius * (0.62 - CRACKLE_LENGTH * wobble)
 		var outer := centre + (direction * cos(angle) + side * sin(angle)) * radius * 0.62
-		draw_line(inner, outer, BANDS[1][1], 1.6, true)
+		draw_line(inner, outer, BANDS[1][1], 1.6)

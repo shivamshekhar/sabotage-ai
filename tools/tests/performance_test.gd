@@ -34,6 +34,7 @@ func _main() -> void:
 	await _level()
 	await _still_far_off()
 	await _overlay()
+	_android_frame_rate()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
 
@@ -282,6 +283,13 @@ func _still_far_off() -> void:
 ## What changes about an animated thing: its angle, place and brightness (and the clock of one that redraws itself).
 func _look_of(node: Node2D) -> Array:
 	return [node.rotation, node.position, node.modulate, node.get("_t")]
+
+
+## On Android the game is capped at 60 by the engine itself, with Godot's frame pacing off (it ran at 45 on 90 Hz screens; docs/performance.md). The Godot editor
+## rewrites project.godot, so this watches that the two settings stay.
+func _android_frame_rate() -> void:
+	_check("Android is capped at 60 frames a second", int(ProjectSettings.get_setting("application/run/max_fps.android", 0)) == 60)
+	_check("and Godot's Android frame pacing is off", ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", true) == false)
 
 
 func _overlay() -> void:

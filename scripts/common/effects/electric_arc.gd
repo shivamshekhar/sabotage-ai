@@ -76,6 +76,8 @@ const SPARK_SIZE := Vector2(0.15, 0.34)
 const COLOR := Color(0.35, 0.78, 1.0)
 const COLOR_LIGHT := Color(0.82, 0.94, 1.0)
 
+static var _line: GlowLine                     # the glow layers, core and white line as one (made once, see GlowLine)
+
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _hit := false
@@ -110,6 +112,7 @@ static func hold(parent: Node, from: Vector2, to: Vector2, hit: bool) -> Electri
 	arc._hit = hit
 	arc.z_index = 4
 	arc.material = Blend.additive()
+	arc.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	parent.add_child(arc)
 	arc._build()
 	return arc
@@ -411,9 +414,15 @@ func _path_side(t: float) -> float:
 
 ## Draw one bolt: the soft glow layers, then the hot core and the white line, all with sharp corners (it is straight pieces, not a curve).
 func _draw_bolt(points: PackedVector2Array, strength: float, thin: float) -> void:
-	if points.size() < 2 or strength <= 0.0:
-		return
-	for layer in GLOW_LAYERS:
-		draw_polyline(points, Color(COLOR, float(layer[1]) * strength), float(layer[0]) * thin, true)
-	draw_polyline(points, Color(COLOR_LIGHT, 0.95 * strength), CORE_WIDTH * thin, true)
-	draw_polyline(points, Color(1, 1, 1, strength), WHITE_WIDTH * thin, true)
+	_bolt_line().draw(self, points, strength, thin)
+
+
+static func _bolt_line() -> GlowLine:
+	if _line == null:
+		var layers := []
+		for layer in GLOW_LAYERS:
+			layers.append([layer[0], Color(COLOR, float(layer[1]))])
+		layers.append([CORE_WIDTH, Color(COLOR_LIGHT, 0.95)])
+		layers.append([WHITE_WIDTH, Color.WHITE])
+		_line = GlowLine.new(layers)
+	return _line

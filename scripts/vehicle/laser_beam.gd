@@ -194,6 +194,6 @@ func _draw() -> void:
 	for i in steps + 1:
 		var u := float(i) / steps
 		points.append(a.lerp(b, u) + normal * sin(u * length * SHIMMER_WAVELENGTH - _clock * SHIMMER_SPEED) * SHIMMER_AMPLITUDE)
-	draw_polyline(points, Color(BLUE_LIGHT, 0.5 * t), SHIMMER_WIDTH)
+	FlatShapes.line_strip(self, points, Color(BLUE_LIGHT, 0.5 * t), SHIMMER_WIDTH)
 	draw_line(a, b, Color(BLUE_LIGHT, 0.95 * t), CORE_WIDTH)
 	draw_line(a, b, Color(1, 1, 1, t), WHITE_WIDTH)
