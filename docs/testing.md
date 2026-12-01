@@ -101,4 +101,4 @@ Run `tools/install_hooks.sh` once per clone. After that git runs [tools/hooks/pr
 4. `tools/run_tests.sh`, every test;
 5. `tools/build_all.sh`: the **web**, **Windows**, **Linux** and **Android APK** builds (presets in `export_presets.cfg`, each made by `tools/export_preset.sh`), into `build/`.
 
-It needs `pip install --user gdtoolkit`, Node (`npm ci` runs by itself) and the Godot export templates (see [android.md](android.md)). It takes a few minutes. `git commit --no-verify` skips it in an emergency.
+It needs `pip install --user gdtoolkit`, Node 26 (the current LTS; the CI uses the same; `npm ci` runs by itself) and the Godot export templates (see [android.md](android.md)). It takes a few minutes. `git commit --no-verify` skips it in an emergency.
