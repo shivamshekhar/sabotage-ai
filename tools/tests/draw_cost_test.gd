@@ -12,6 +12,8 @@ const REDRAWN_OFTEN := [
 	"res://scripts/common/effects/electric_arc.gd",
 	"res://scripts/common/effects/energy_beam.gd",
 	"res://scripts/common/effects/glow_line.gd",
+	"res://scripts/common/effects/laser_shot.gd",
+	"res://scripts/common/effects/laser_impact.gd",
 	"res://scripts/common/effects/charge_effect.gd",
 	"res://scripts/boss/salt_shaker_boss.gd",
 	"res://scripts/vehicle/mech_visual.gd",

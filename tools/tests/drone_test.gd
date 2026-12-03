@@ -240,9 +240,24 @@ func _attacking() -> void:
 	_check("and the laser it fires takes health", player.health == health - Drone.laser_damage(), "%d -> %d" % [health, player.health])
 	var muzzle := drone.visual.muzzle()
 	_check("its turret points down at an angle, at the player", muzzle.x < -4.0 and drone.visual.turret_angle() > PI / 2.0, "%.2f rad" % drone.visual.turret_angle())
+	var shot: LaserShot = drone.visual.get_children().filter(func(n: Node) -> bool: return n is LaserShot).front()
+	health = player.health
+	var burns := shot.get_children().filter(func(n: Node) -> bool: return n is LaserImpact)
+	_check("where it strikes the player it burns, and it reaches into their figure", burns.size() == 1 and player.body_box().grow(-6.0).has_point(shot.end_position()),
+			"%s in %s" % [shot.end_position(), player.body_box()])
+	var before_move := shot.end_position()
+	player.global_position.x -= 40.0
+	player.reset_physics_interpolation()
+	await _wait(3)
+	_check("the end of the beam and the burn stay on the player as they are knocked about", absf(shot.end_position().x - before_move.x + 40.0) < 20.0
+			and (burns[0] as LaserImpact).global_position.distance_to(shot.end_position()) < 1.0, "%s -> %s" % [before_move, shot.end_position()])
+	await _wait(roundi(LaserShot.HOLD * 60.0) - 6)
+	_check("the beam stays at full strength long enough to be seen", is_instance_valid(shot) and is_equal_approx(shot.strength(), 1.0) and LaserShot.LIFE >= 0.5)
+	await _wait(roundi(LaserShot.FADE * 60.0) + 8)
+	_check("then it fades away, and the light that lingered did no more harm", not is_instance_valid(shot) and player.health == health, "%d -> %d" % [health, player.health])
 
-	await _wait(60)
 	var head := player.global_position.y - Player.BODY_SIZE.y * Drone.HEAD_HEIGHT
+	await _until(func() -> bool: return absf(drone.global_position.y - head) <= Drone.STANDOFF_SLACK)      # (it holds still while the beam is seen, then flies on)
 	var side := drone.global_position.x - player.global_position.x
 	_check("it chases to the height of the player's head, a little way off", absf(drone.global_position.y - head) <= Drone.STANDOFF_SLACK + 2.0 and side > 100.0 and side < 200.0,
 			"%.0f px to the side, %.0f from head height" % [side, drone.global_position.y - head])

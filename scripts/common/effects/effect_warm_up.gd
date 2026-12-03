@@ -28,7 +28,7 @@ static func jobs(parent: Node) -> Array[Callable]:
 	out.append(func() -> void: Explosion.spawn(stage[0], Vector2.ZERO, EXPLOSION_STRENGTH))
 	out.append(func() -> void: ElectricArc.hold(stage[0], Vector2.ZERO, Vector2(BOLT_LENGTH, 0.0), true).release())
 	out.append(func() -> void: EnergyBeam.hold(stage[0], Vector2.ZERO, Vector2(BOLT_LENGTH, 0.0), true).release())
-	out.append(func() -> void: LaserShot.fire(stage[0], Vector2.ZERO, Vector2(BOLT_LENGTH, 0.0)))
+	out.append(func() -> void: LaserShot.fire(stage[0], Vector2.ZERO, Vector2(BOLT_LENGTH, 0.0), stage[0]))      # (with its burn at the end)
 	out.append(func() -> void: AssetPaths.effect("spark_blue"))      # (what the bubble's pop is made of)
 	out.append(func() -> void: HomingBlast.pictures())            # (the energy blast and its burst)
 	for object_name in SpriteLibrary.PROJECTILES:

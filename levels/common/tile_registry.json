@@ -605,7 +605,7 @@
           "key": "damage",
           "label": "Laser damage (health points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 0,
           "max": 100
         },
@@ -688,7 +688,7 @@
           "key": "damage",
           "label": "Laser damage (health points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 0,
           "max": 100
         },
@@ -771,7 +771,7 @@
           "key": "damage",
           "label": "Laser damage (health points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 0,
           "max": 100
         },
@@ -854,7 +854,7 @@
           "key": "damage",
           "label": "Laser damage (health points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 0,
           "max": 100
         },

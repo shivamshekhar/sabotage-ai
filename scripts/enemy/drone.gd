@@ -16,7 +16,7 @@ signal fired
 const HEALTH := AIBro.HEALTH
 
 # LASER_DAMAGE: the hit points one laser hit takes. Higher: it hurts more.
-const LASER_DAMAGE := 20
+const LASER_DAMAGE := 10
 
 # BODY_SIZE: the drone's size and hit box (px): as wide as an AI Bro, half its height.
 const BODY_SIZE := Vector2(76, 54)
@@ -61,6 +61,9 @@ const CHARGE_TIME := 0.5
 const AIM_LOCK_TIME := 0.35
 const FIRE_TIME := LaserShot.LIFE
 const COOLDOWN := 1.4
+
+# BURN_DEPTH: how far (px) past the edge of the player's hit box the beam reaches when it strikes them, so that it ends on the figure and not in the air just outside it.
+const BURN_DEPTH := 18.0
 
 # DODGE_SPEED / DODGE_TIME: the hop out of a shot's way: how fast (px per second) and for how long (seconds). DODGE_COOLDOWN: seconds before it can hop again, so a second throw
 # soon after the first lands. DODGE_LOOKAHEAD: how far ahead (seconds) it sees a shot coming; DODGE_STEPS: how many points of the shot's path it looks at in that time.
@@ -478,13 +481,18 @@ func _fire() -> void:
 	var wall := get_world_2d().direct_space_state.intersect_ray(query)
 	if not wall.is_empty():
 		to = wall["position"]
+	var struck := false
 	if _player != null:
 		# (from the pivot: a player so close that the muzzle is already inside them is hit too)
 		var entry := Geom.segment_entry(_pivot(), to, _player.body_box())
 		if entry >= 0.0:
 			to = _pivot().lerp(to, entry)
-			_player.take_damage(damage, global_position.x)
-	LaserShot.fire(visual, visual.muzzle(), visual.to_local(to))
+			to += (to - _pivot()).normalized() * BURN_DEPTH
+			struck = true
+	# (the shot is made before the damage is done: a hit that kills sends the player back to a checkpoint at once)
+	LaserShot.fire(visual, visual.muzzle(), visual.to_local(to), _player if struck else null)
+	if struck:
+		_player.take_damage(damage, global_position.x)
 	Sfx.play(get_tree(), Sfx.DRONE_LASER, SOUND_VOLUME)
 	fired.emit()
 

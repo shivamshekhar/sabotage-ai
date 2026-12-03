@@ -5,7 +5,7 @@ scripts/
   common/                 reusable, feature-independent pieces
     constants/            Groups, InputActions, PhysicsLayers, AssetPaths
     audio/                AudioBuses, Sfx (the sound groups and one-shot effects)
-    effects/              Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), LightCone, LaserShot, ParticlePreset, FrameAnimation, ChargeEffect, EffectWarmUp (anything that makes a visual effect)
+    effects/              Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), LightCone, LaserShot, LaserImpact, ParticlePreset, FrameAnimation, ChargeEffect, EffectWarmUp (anything that makes a visual effect)
     ui/                   HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash, GreenTick (generic UI)
     util/                 Sprites, Blend, Geom, Homing, WarmUp, SpriteBatch, OffscreenSleeper (small helpers; the last three keep the game smooth, see docs/performance.md)
   core/                   startup, input, settings and key bindings, music, running totals (GameStats)
