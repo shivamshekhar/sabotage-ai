@@ -581,24 +581,25 @@ func interact() -> void:
 	interacted.emit()
 
 
-## The player's weapon, in the direction the player faces: what it is depends on the torso worn (see LightAttack): a thrown object (it flies in an arc: see Projectile), a homing
+## The player's weapon, in the direction the player faces: what it is depends on the attack equipped (see LightAttack): a thrown object (it flies in an arc: see Projectile), a homing
 ## energy blast (HomingBlast) or a soap bubble (Bubble).
 func attack_light() -> void:
 	if mech != null:
 		return    # in the mech the light attack is the laser: the Mech works it for as long as the button is held
 	if _throw_timer > 0.0 or _emp_firing or climbing or _stun_timer > 0.0:
 		return
-	if not energy.spend(LightAttack.energy_cost(LightAttack.for_torso(Wardrobe.outfit().style(&"torso")))):     # (what the torso's attack costs: an energy blast half of a throw)
+	var attack := LightAttack.equipped()
+	if not energy.spend(LightAttack.energy_cost(attack)):     # (what the equipped attack costs: an energy blast half of a throw)
 		return
 	_energy_bar.set_ratio(energy.level)
-	_throw_timer = throw_cooldown
+	_throw_timer = throw_cooldown * float(attack.get("cooldown_share", 1.0))
 	_windup = THROW_WINDUP
 	_throw_pose_timer = THROW_POSE_TIME
 
 
 ## The shot leaves the hand (called when the wind-up ends).
 func _release_throw() -> void:
-	var attack := LightAttack.for_torso(Wardrobe.outfit().style(&"torso"))
+	var attack := LightAttack.equipped()
 	var from := global_position + Vector2(_facing * THROW_HAND.x, THROW_HAND.y)
 	if attack.get("toy_gun", false):
 		from = _visuals.toy_gun_muzzle(_facing)              # (a bubble is blown from the gun's nozzle, wherever the picture has it)

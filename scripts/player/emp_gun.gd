@@ -1,9 +1,8 @@
 class_name EmpGun
 extends RefCounted
 ## The player's heavy attack on foot (in the mech the heavy attack is the missile): while the button is held it keeps firing a stream straight ahead from the muzzle (a bolt of lightning,
-## ElectricArc, from the EMP gun; what the outfit's torso says: see HeavyAttack). The martial-arts gi fires a wide wave of energy from a ball gathered between the hands (EnergyBeam), the
-## shinobi vest the bolt from a glowing, crackling fist, with no gun; both first gather energy for HeavyAttack.CHARGE_TIME seconds with the button held (ChargeEffect), and letting go
-## before that fires nothing and costs nothing. Firing uses the energy bar up very fast. The stream reaches RANGE pixels, stops at a wall, and drains the health of the first enemy it touches,
+## ElectricArc, from the EMP gun; or the equipped attack: see HeavyAttack). The energy wave is fired from a ball gathered between the hands (EnergyBeam); in the shinobi vest the bolt leaves a glowing, crackling
+## fist, with no gun. Each first gathers energy for HeavyAttack.CHARGE_TIME seconds with the button held (ChargeEffect), and letting go before that fires nothing and costs nothing. Firing uses the energy bar up very fast. The stream reaches RANGE pixels, stops at a wall, and drains the health of the first enemy it touches,
 ## DAMAGE_PER_SECOND hit points a second, a little at a time, for as long as it touches (take_drain()). The bolt hits with the very lines that are drawn (ElectricArc.aim_through()); the wave with its straight middle, as wide as it looks. The player owns one and calls work() every physics step.
 ##
 ##   var _emp := EmpGun.new()
@@ -139,7 +138,10 @@ func _gather(shooter: Player, attack: Dictionary, progress: float) -> void:
 	var facing := shooter.facing()
 	if _glow == null or not is_instance_valid(_glow) or not _glow.is_held():
 		_glow = ChargeEffect.start(shooter.get_parent(), attack["glow"])
-	_glow.follow(visuals.ball_centre(facing) if attack["glow"] == ChargeEffect.Kind.BALL else visuals.fist_front(facing) - Vector2(float(facing) * FIST_GLOW_BACK, 0.0), progress)
+	var at := visuals.ball_centre(facing)
+	if attack["glow"] != ChargeEffect.Kind.BALL:      # (the crackle: round the muzzle of the gun, or round the bare fist)
+		at = visuals.gun_muzzle() if attack["gun"] else visuals.fist_front(facing) - Vector2(float(facing) * FIST_GLOW_BACK, 0.0)
+	_glow.follow(at, progress)
 
 
 func _stop() -> void:

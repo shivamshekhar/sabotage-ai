@@ -15,7 +15,7 @@ Work habits:
 - Use `tmp/` (git-ignored) for every scratch script, screenshot and log. Never leave temporary files anywhere else.
 - Do not commit or push unless asked. Never commit something nothing uses.
 - Never add Claude (or any AI) as a co-author: no `Co-Authored-By` trailer and no "Generated with" line in commit messages or pull request descriptions.
-- Run `tools/install_hooks.sh` once: the pre-commit hook runs lint, prettier, the tests and the web, desktop and phone builds (see [docs/testing.md](../docs/testing.md)). Never skip it with `--no-verify`, and never commit build output.
+- Run `tools/install_hooks.sh` once: the pre-commit hook runs lint, prettier and the web, desktop and phone builds, not the tests (see [docs/testing.md](../docs/testing.md)). Never skip it with `--no-verify`, and never commit build output.
 - The level editor follows the game automatically (a hook runs after your edits and reports what the editor lacks: fix it at once); read [rules/levels.md](rules/levels.md) before touching the editor or anything it shows.
 - Debug options exist only in debug builds (`DebugMode`); release workflows must stay production builds: never set `DEBUG_BUILD` in a workflow (see [docs/testing.md](../docs/testing.md)).
 - Run `tools/run_tests.sh` before you say something is done; a change is done when every test passes, every time.

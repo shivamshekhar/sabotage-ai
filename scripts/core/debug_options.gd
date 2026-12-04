@@ -14,7 +14,7 @@ enum Kind { TOGGLE, SLIDER, ACTION }
 # PARAMS: every option, in the order the window lists them: "id", the "label" it shows, its "kind" and, for a toggle or a slider, its "default" (the normal value), for a slider also "min",
 # "max" and "step", and for an action the "amount" it uses if it has one.
 const PARAMS := [
-	{"id": &"unlock_outfits", "label": "UNLOCK ALL OUTFITS", "kind": Kind.TOGGLE, "default": false},
+	{"id": &"unlock_outfits", "label": "UNLOCK ALL SHOP ITEMS", "kind": Kind.TOGGLE, "default": false},
 	{"id": &"infinite_health", "label": "INFINITE HEALTH", "kind": Kind.TOGGLE, "default": false},
 	{"id": &"infinite_energy", "label": "INFINITE ENERGY", "kind": Kind.TOGGLE, "default": false},
 	{"id": &"one_hit_kills", "label": "ONE-HIT KILLS", "kind": Kind.TOGGLE, "default": false},

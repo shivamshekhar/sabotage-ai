@@ -9,6 +9,8 @@ Usage (from the repo root; needs Pillow, numpy, opencv):
 
 and the icons of the title screen's menu, detailed in the same style: icon_levels (a server rack with drive bays, vents and lights), icon_upgrades (an arrow up out of a hazard-striped
 base), icon_vehicles (the mech with its pilot), icon_gadgets (a chip), icon_wardrobe (a shirt on a hanger), icon_settings (a bolted cog with a glowing core), icon_shop (a kiosk with an awning, shelves and a token on its screen), and icon_exit (an open door with a red arrow leaving it: the exit button).
+
+Also icon_lightning (a forked bolt): the lightning attack in the shop and CUSTOMIZE.
 """
 import os
 
@@ -510,10 +512,24 @@ def icon_shop():
     return img
 
 
+def icon_lightning():
+    """A forked bolt of lightning, white-hot in the middle with a cyan glow: the lightning attack."""
+    img = new_layer()
+    bolt = poly([(76, 6), (32, 70), (58, 70), (44, 122), (98, 50), (70, 50), (96, 6)])
+    glow(img, bolt, CYAN, radii=(2, 7, 14), strengths=(0.9, 0.6, 0.35))
+    paste(img, lit(bolt, gradient_y(6, 122, [(0, (235, 252, 255)), (1, (70, 190, 255))]), radius=2.0, bump=1.6, spec=0.7, ambient=0.95))
+    paste(img, outline(bolt, 1.6, EDGE))
+    paste(img, solid(line_mask([(80, 14), (50, 62), (72, 60), (56, 100)], 3.0), (255, 255, 255)))
+    for points in ([(32, 70), (18, 76), (22, 90)], [(98, 50), (112, 46), (110, 32)]):      # the forks
+        paste(img, solid(line_mask(points, 2.6), (170, 235, 255)))
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     icons = {"icon_firewall": icon_firewall(), "icon_lock": _padlock(HAZARD_TOP, HAZARD_BOT, False), "icon_unlocked": _padlock(GREEN_TOP, GREEN_BOT, True),
-             "icon_levels": icon_levels(), "icon_upgrades": icon_upgrades(), "icon_vehicles": icon_vehicles(), "icon_gadgets": icon_gadgets(), "icon_wardrobe": icon_wardrobe(), "icon_settings": icon_settings(), "icon_exit": icon_exit(), "icon_shop": icon_shop()}
+             "icon_levels": icon_levels(), "icon_upgrades": icon_upgrades(), "icon_vehicles": icon_vehicles(), "icon_gadgets": icon_gadgets(), "icon_wardrobe": icon_wardrobe(), "icon_settings": icon_settings(), "icon_exit": icon_exit(), "icon_shop": icon_shop(),
+             "icon_lightning": icon_lightning()}
     sheet = Image.new("RGBA", (N * len(icons) + 10 * (len(icons) + 1), N + 20), (24, 30, 46, 255))
     for i, (name, layer) in enumerate(icons.items()):
         small = layer.resize((N, N), Image.LANCZOS)

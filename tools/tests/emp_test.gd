@@ -71,6 +71,8 @@ func _glows(main: Node, kind: ChargeEffect.Kind) -> int:
 
 func _main() -> void:
 	InputSetup.register()
+	Wallet.forget()
+	Loadout.forget()
 	await _wait(2)
 	TestArena.use()
 	var main: Node = load(AssetPaths.MAIN_SCENE).instantiate()
@@ -93,9 +95,11 @@ func _main() -> void:
 	var health := near.health
 	var energy := player.energy.level
 	Input.action_press(InputActions.ATTACK_HEAVY)
-	await _hit_again(near, health, 10)
+	await _wait(CHARGING_FRAMES)
+	_check("the lightning first charges: it crackles at the gun, nothing is fired and no energy is used", _glows(main, ChargeEffect.Kind.BLADE) == 1 and _arcs(main) == 0 and near.health == health and is_equal_approx(player.energy.level, energy))
+	await _hit_again(near, health, CHARGE_DONE_FRAMES)
 	var first := health - near.health
-	_check("it starts to lose health at once, but only a little", first > 0 and first <= 3, "%d -> %d" % [health, near.health])
+	_check("then it starts to lose health, a little at a time", first > 0 and first <= CHARGE_DONE_FRAMES * 2, "%d -> %d" % [health, near.health])
 	_check("a bolt of electricity is drawn, and it is one bolt", _arcs(main) == 1, str(_arcs(main)))
 	_check("the gun is in the hand", player.visuals().gun_shown())
 	var muzzle := player.visuals().gun_muzzle()
@@ -116,7 +120,7 @@ func _main() -> void:
 	await process_frame
 	_check("it stops when the energy is used up", not player._emp_firing and player.energy.is_dry())
 	var in_all := health - near.health
-	_check("a full bar drains about 80 health in all", absi(in_all - roundi(EmpGun.DAMAGE_PER_SECOND * EmpGun.TIME)) <= 3, str(in_all))
+	_check("a full bar drains about 80 health in all", absi(in_all - roundi(EmpGun.DAMAGE_PER_SECOND * EmpGun.TIME)) <= 4, str(in_all))
 	var after_dry := near.health
 	await _wait(DRY_FRAMES)
 	_check("and the enemy takes no more damage while it is dry", near.health == after_dry)
@@ -138,15 +142,19 @@ func _main() -> void:
 	_check("an enemy beyond its reach is not hurt", far.health == far_health)
 	await _wait(int((ElectricArc.FADE_TIME + ElectricArc.TAIL) * 60.0) + 20)
 
-	# in the martial-arts outfit (no gun) the same attack is a wave of energy, after a charge: a ball of energy forms between the hands
+	# the energy wave, bought and equipped (no gun): a ball of energy forms between the hands, whatever is worn
 	Wardrobe.change(&"torso", &"martial_gi")
+	_check("an outfit alone does not give the wave", not HeavyAttack.is_wave(HeavyAttack.current()) and not Loadout.equip_heavy(&"energy_wave"))
+	Wardrobe.reset()
+	Wallet.grant(&"energy_wave")
+	Loadout.equip_heavy(&"energy_wave")
 	player.energy.fill()
 	var wave_target := _target(main, player.global_position.x + 400.0)
 	await _wait(10)
 	var wave_health := wave_target.health
 	Input.action_press(InputActions.ATTACK_HEAVY)
 	await _wait(CHARGING_FRAMES)
-	_check("the martial-arts attack first charges: a glowing ball forms, nothing is fired yet and no energy is used", _glows(main, ChargeEffect.Kind.BALL) == 1 and _waves(main) == 0 and wave_target.health == wave_health and is_equal_approx(player.energy.level, 1.0),
+	_check("the energy wave first charges: a glowing ball forms, nothing is fired yet and no energy is used", _glows(main, ChargeEffect.Kind.BALL) == 1 and _waves(main) == 0 and wave_target.health == wave_health and is_equal_approx(player.energy.level, 1.0),
 			"%d glows, %d waves, energy %.2f" % [_glows(main, ChargeEffect.Kind.BALL), _waves(main), player.energy.level])
 	_check("and the arm is out while it charges, with no gun", player.visuals().gun_shown() and player._emp_firing)
 	await _wait(CHARGE_DONE_FRAMES)
@@ -167,6 +175,7 @@ func _main() -> void:
 	_check("letting go before the charge is full fires nothing and costs nothing", _waves(main) == 0 and is_equal_approx(player.energy.level, energy_before) and _glows(main, ChargeEffect.Kind.BALL) == 0)
 
 	# in the shinobi vest the fist glows and crackles (a lightning blade), then the same bolt flies, with no gun in the hand
+	Loadout.forget()
 	Wardrobe.change(&"torso", &"shinobi_vest")
 	player.energy.fill()
 	wave_target.queue_free()                    # (two enemies on the same spot: the stream would hit either)

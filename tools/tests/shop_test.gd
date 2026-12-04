@@ -10,6 +10,8 @@ const TEST_FILE := "user://shop_test_wallet.cfg"
 # WAIT_CAP: the most frames to wait for something to happen before the check fails. SHUFFLES: how many random outfits are made.
 const WAIT_CAP := 400
 const SHUFFLES := 60
+# SPARE: tokens the shopper has beyond the price of the tropical outfit.
+const SPARE := 30
 
 var ok := true
 var world: Node2D
@@ -227,13 +229,16 @@ func _level_token() -> void:
 
 func _shop() -> void:
 	Wallet.forget()
-	Wallet.add(180)
+	# enough for the tropical outfit and the cheaper rocker one, not for the dearer two (taken from the catalog, so that prices can be changed)
+	var money := WardrobeCatalog.price(&"tropical") + SPARE
+	var left := money - WardrobeCatalog.price(&"rocker")
+	Wallet.add(money)
 	Wallet.grant(&"painter")
 	var shop := ShopPanel.open(root)
 	await _wait(3)
 	var buttons := shop.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text in ["GADGETS", "VEHICLES", "WARDROBE"])
 	_check("the shop has the categories gadgets, vehicles and wardrobe", buttons.size() == 3, str(buttons.size()))
-	_check("the number of tokens the player has is shown at the top right", shop._count.text == "180" and shop._count.get_global_rect().position.x > 800.0, "%s at %s" % [shop._count.text, shop._count.get_global_rect().position])
+	_check("the number of tokens the player has is shown at the top right", shop._count.text == str(money) and shop._count.get_global_rect().position.x > 800.0, "%s at %s" % [shop._count.text, shop._count.get_global_rect().position])
 	var buys := shop.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "BUY")
 	_check("the wardrobe sells a card for every outfit that is not bought: a BUY button each", buys.size() == WardrobeCatalog.shop_outfits().size() - 1, str(buys.size()))
 	var ticks := shop.find_children("*", "GreenTick", true, false)
@@ -242,21 +247,42 @@ func _shop() -> void:
 	_check("and its picture is dimmed", dimmed != null and dimmed.self_modulate.a < 1.0)
 	var affordable := buys.filter(func(b: Button) -> bool: return not b.disabled)
 	_check("an outfit that costs more than the player has cannot be bought (its button is off)", affordable.size() == 2 and buys.size() == 4, "%d of %d" % [affordable.size(), buys.size()])
-	shop._ask_to_buy(WardrobeCatalog.outfit_preset(&"rocker"))
+	_ask(shop, &"rocker")
 	await _wait(3)
-	_check("buying asks first, and nothing is spent yet", shop._question != null and Wallet.tokens == 180 and not Wallet.owns(&"rocker"))
+	_check("buying asks first, and nothing is spent yet", shop._question != null and Wallet.tokens == money and not Wallet.owns(&"rocker"))
 	shop._question.cancel()
 	await _wait(3)
-	_check("cancelling spends nothing", Wallet.tokens == 180 and not Wallet.owns(&"rocker") and shop._question == null)
-	shop._ask_to_buy(WardrobeCatalog.outfit_preset(&"rocker"))
+	_check("cancelling spends nothing", Wallet.tokens == money and not Wallet.owns(&"rocker") and shop._question == null)
+	_ask(shop, &"rocker")
 	await _wait(3)
 	shop._question.confirm()
 	await _wait(5)
-	_check("saying yes buys it: the tokens are taken and the count is updated", Wallet.owns(&"rocker") and Wallet.tokens == 30 and shop._count.text == "30", "%d tokens, shows %s" % [Wallet.tokens, shop._count.text])
+	_check("saying yes buys it: the tokens are taken and the count is updated", Wallet.owns(&"rocker") and Wallet.tokens == left and shop._count.text == str(left), "%d tokens, shows %s" % [Wallet.tokens, shop._count.text])
 	_check("and its card is now dimmed with a tick, next to the painter's", shop.find_children("*", "GreenTick", true, false).size() == 2)
+	Wallet.add(500)
 	shop._show_category(&"gadgets")
 	await _wait(2)
-	_check("gadgets sell nothing yet and say so", shop.find_children("*", "GreenTick", true, false).is_empty() and shop.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains("COMING SOON")))
+	var names := func() -> Array: return shop.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var labels: Array = names.call()
+	_check("the gadgets open on the light attacks: energy blast, shuriken, bubble gun", ["ENERGY BLAST", "SHURIKEN", "BUBBLE GUN"].all(func(s: String) -> bool: return labels.has(s)) and not labels.has("ENERGY WAVE"))
+	_check("with a tab for each kind of attack and how many it sells", (shop._tab_buttons[AttackShelf.LIGHT] as Button).text == "LIGHT 3" and (shop._tab_buttons[AttackShelf.HEAVY] as Button).text == "HEAVY 1")
+	var before := Wallet.tokens
+	shop._ask_to_buy(&"shuriken", "SHURIKEN", LightAttack.PRICE)
+	await _wait(3)
+	shop._question.confirm()
+	await _wait(5)
+	_check("an attack is bought for its price and can then be equipped", Wallet.tokens == before - LightAttack.PRICE and Loadout.usable(&"shuriken") and not Loadout.usable(&"bubble_gun"))
+	shop._filter.pressed.emit()
+	await _wait(2)
+	labels = names.call()
+	_check("what is owned can be hidden", not labels.has("SHURIKEN") and labels.has("BUBBLE GUN"))
+	shop.show_kind(AttackShelf.HEAVY)
+	await _wait(2)
+	labels = names.call()
+	_check("the heavy tab sells the energy wave", labels.has("ENERGY WAVE") and not labels.has("BUBBLE GUN"))
+	shop._show_category(&"vehicles")
+	await _wait(2)
+	_check("vehicles sell nothing yet and say so", shop.find_children("*", "GreenTick", true, false).is_empty() and shop.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains("COMING SOON")))
 	var window: PanelContainer = shop.find_children("*", "PanelContainer", true, false)[0]
 	var widths: Array[float] = []
 	for entry: Dictionary in ShopPanel.CATEGORIES:
@@ -268,6 +294,10 @@ func _shop() -> void:
 	shop.close()
 	await _wait(3)
 	Wallet.forget()
+
+
+func _ask(shop: ShopPanel, id: StringName) -> void:
+	shop._ask_to_buy(id, str(WardrobeCatalog.outfit_preset(id)["label"]), WardrobeCatalog.price(id))
 
 
 func _title_menu() -> void:

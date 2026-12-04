@@ -35,24 +35,24 @@ const FIXED_COLORS := {
 # are the single pieces (styles) that only come with outfits that have been bought (see style_unlocked()).
 const OUTFITS := [
 	{"id": &"original", "label": "ORIGINAL", "slots": {}},
-	{"id": &"martial_arts", "label": "MARTIAL ARTS", "price": 250, "slots": {
+	{"id": &"martial_arts", "label": "MARTIAL ARTS", "price": 2500, "slots": {
 		&"hair": [&"spiky", &"yellow"], &"goggles": [&"none", &""], &"torso": [&"martial_gi", &""], &"gloves": [&"wristbands", &""], &"pants": [&"martial_gi", &""],
 		&"boots": [&"martial_boots", &""]}},
-	{"id": &"painter", "label": "PAINTER", "price": 100, "slots": {
+	{"id": &"painter", "label": "PAINTER", "price": 500, "slots": {
 		&"hair": [&"beret", &"red"], &"goggles": [&"glasses", &"black"], &"torso": [&"smock", &"white"], &"gloves": [&"paint_stained", &""], &"pants": [&"painted", &"blue"],
 		&"boots": [&"work_boots", &"brown"]}},
-	{"id": &"rocker", "label": "ROCKER", "price": 150, "slots": {
+	{"id": &"rocker", "label": "ROCKER", "price": 750, "slots": {
 		&"hair": [&"mohawk", &"pink"], &"goggles": [&"shades", &"black"], &"torso": [&"leather_vest", &"black"], &"gloves": [&"studded", &"black"], &"pants": [&"ripped_jeans", &"black"],
 		&"boots": [&"combat_boots", &"black"]}},
-	{"id": &"tropical", "label": "TROPICAL", "price": 100, "slots": {
+	{"id": &"tropical", "label": "TROPICAL", "price": 1000, "slots": {
 		&"hair": [&"slick", &"brown"], &"goggles": [&"none", &""], &"torso": [&"aloha_shirt", &"sky"], &"gloves": [&"none", &""], &"pants": [&"slacks", &"white"],
 		&"boots": [&"sneakers", &"white"]}},
-	{"id": &"masked_ninja", "label": "MASKED NINJA", "price": 250, "slots": {
+	{"id": &"masked_ninja", "label": "MASKED NINJA", "price": 4000, "slots": {
 		&"hair": [&"swept", &"white"], &"goggles": [&"mask_and_band", &""], &"torso": [&"shinobi_vest", &"navy"], &"gloves": [&"arm_guards", &"black"], &"pants": [&"bandaged", &"navy"],
 		&"boots": [&"sandals", &"navy"]}},
 ]
 
-# WAVE_POSE: the picture of the shooting pose when the heavy attack is the energy wave (see HeavyAttack; the whole figure with both hands held out for a ball of energy and no gun: files
+# WAVE_POSE: the picture of the shooting pose while the energy wave is equipped (see HeavyAttack; the whole figure with both hands held out for a ball of energy and no gun: files
 # player_wave_<part>.png).
 const WAVE_POSE := "wave"
 
@@ -184,7 +184,7 @@ static func outfit_preset(id: StringName) -> Dictionary:
 	return {}
 
 
-## The pose picture to show for `pose` when the torso is `torso_style` (the shooting pose is the energy wave's in the martial-arts top).
+## The pose picture to show for `pose` when the torso is `torso_style` (the shooting pose is the energy wave's while that is equipped).
 static func pose_for(torso_style: StringName, pose: String) -> String:
 	return WAVE_POSE if pose == "shoot" and HeavyAttack.is_wave(HeavyAttack.for_torso(torso_style)) else pose
 

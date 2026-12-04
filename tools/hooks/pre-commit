@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Pre-commit hook: nothing is committed unless the code is clean, every test passes and the web, desktop and phone builds work.
-# Installed by tools/install_hooks.sh (git's core.hooksPath points at this folder). Takes a few minutes: the tests and the builds are real.
+# Pre-commit hook: nothing is committed unless the code is clean and the web, desktop and phone builds work.
+# The tests are not run here, to keep committing quick: run tools/run_tests.sh yourself; the CI runs them on every push.
+# Installed by tools/install_hooks.sh (git's core.hooksPath points at this folder). Takes a few minutes: the builds are real.
 # Skip it for one commit only in an emergency: git commit --no-verify (CI does not skip anything).
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
@@ -25,15 +26,14 @@ fi
 step "lint and formatting"
 tools/lint.sh || stop "lint (fix the formatting with tools/lint.sh --fix)"
 
-step "assets, editor, tests"
+step "assets, editor"
 python tools/audit_assets.py || stop "asset audit"
-# The editor follows the game by itself: new tile pictures get their registry entries here (and the entries are part of this commit); the editor tests (in run_tests.sh) fail if
+# The editor follows the game by itself: new tile pictures get their registry entries here (and the entries are part of this commit); the editor tests (tools/run_tests.sh) fail if
 # the game has anything else the editor cannot show or edit.
 if ! python tools/sync_editor.py --check > /dev/null; then
   python tools/sync_editor.py || stop "editor sync"
   git add levels/common/tile_registry.json
 fi
-tools/run_tests.sh || stop "tests (logs in tmp/test_logs/)"
 
 step "builds: web, desktop, phone"
 tools/build_all.sh || stop "builds (logs next to the files in build/)"

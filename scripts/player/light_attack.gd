@@ -1,37 +1,71 @@
 class_name LightAttack
 extends RefCounted
-## What the player's light attack does, which depends on the TORSO the hero wears (so an outfit made by hand, piece by piece, follows its torso: a martial-arts gi fires energy, a
-## shinobi vest throws stars, and so on). Every torso has an entry in BY_TORSO; a torso with none (the original t-shirt, the tank top, long sleeves) throws the everyday objects.
+## What the player's light attack does. It has nothing to do with the outfit: the player throws everyday objects until they buy another attack in the shop (ShopPanel, GADGETS) and
+## equip it (CUSTOMIZE, ATTACKS; kept by Loadout). Every attack has an entry in ATTACKS.
 ##
-##   var attack := LightAttack.for_torso(Wardrobe.outfit().style(&"torso"))
+##   var attack := LightAttack.equipped()
 ##   var shot := LightAttack.fire(parent, attack, hand, facing, velocity, range_scale)
 
 enum Kind { THROWN, HOMING_BLAST, BUBBLE }
 
-# EVERYDAY: what an outfit with no light attack of its own throws: the objects of the original game.
+# EVERYDAY: what the attack every player has throws: the objects of the original game, guitars and a palette.
 const EVERYDAY: Array[String] = [
 	"mona_lisa", "starry_night", "great_wave", "pearl_earring", "the_scream", "vitruvian_man", "cat_photo", "paintbrush", "pencil", "book", "vinyl_record", "film_camera",
+	"guitars", "palette",
 ]
 
-# BLAST_ENERGY_SHARE: the share of a throw's energy (Player.THROW_ENERGY_COST) that an energy blast costs: half. "energy_share" in BY_TORSO is that share for an attack (1 when it has none).
+# DEFAULT_ID: the attack every player has, free.
+const DEFAULT_ID := &"everyday"
+
+# PRICE: what each other attack costs in the shop, in Tokens.
+const PRICE := 500
+
+# BLAST_ENERGY_SHARE: the share of a throw's energy (Player.THROW_ENERGY_COST) that an energy blast costs: half. "energy_share" in ATTACKS is that share for an attack (1 when it has none).
 const BLAST_ENERGY_SHARE := 0.5
 
-# BY_TORSO: the light attack of a torso style: "kind" (see Kind), for a thrown attack "objects" (the names in SpriteLibrary.PROJECTILES, or the name of a group of them, of which one
-# is picked: "paintings" is any of the paintings), and "toy_gun": true if the hero holds the toy gun in the throwing poses (see holds_toy_gun()).
-const BY_TORSO := {
-	&"martial_gi": {"kind": Kind.HOMING_BLAST, "energy_share": BLAST_ENERGY_SHARE},
-	&"shinobi_vest": {"kind": Kind.THROWN, "objects": ["shuriken"]},
-	&"leather_vest": {"kind": Kind.THROWN, "objects": ["guitars", "vinyl_record"]},
-	&"smock": {"kind": Kind.THROWN, "objects": ["paintings", "paintbrush", "palette"]},
-	&"aloha_shirt": {"kind": Kind.BUBBLE, "toy_gun": true},
+# BUBBLE_COOLDOWN_SHARE: the toy gun's wait before the next press, as a share of a throw's (Player.throw_cooldown): lower fires faster.
+const BUBBLE_COOLDOWN_SHARE := 0.8
+
+# ATTACKS: every light attack, in the order the shop and the CUSTOMIZE window list them: "label" and "price" (Tokens; 0: free), "kind" (see Kind), for a thrown attack "objects" (the names
+# in SpriteLibrary.PROJECTILES, or the name of a group of them, of which one is picked), "toy_gun": true if the hero holds the toy gun in the throwing poses (see holds_toy_gun()),
+# "energy_share" and "cooldown_share" (see above; 1 when it has none). The ids are what the Wallet keeps, so none may be an outfit's id.
+const ATTACKS := {
+	DEFAULT_ID: {"label": "EVERYDAY", "price": 0, "kind": Kind.THROWN, "objects": EVERYDAY},
+	&"energy_blast": {"label": "ENERGY BLAST", "price": PRICE, "kind": Kind.HOMING_BLAST, "energy_share": BLAST_ENERGY_SHARE},
+	&"shuriken": {"label": "SHURIKEN", "price": PRICE, "kind": Kind.THROWN, "objects": ["shuriken"]},
+	&"bubble_gun": {"label": "BUBBLE GUN", "price": PRICE, "kind": Kind.BUBBLE, "toy_gun": true, "cooldown_share": BUBBLE_COOLDOWN_SHARE},
 }
 
 
-## The light attack for a torso style (see BY_TORSO): a dictionary with at least "kind".
-static func for_torso(torso_style: StringName) -> Dictionary:
-	if BY_TORSO.has(torso_style):
-		return BY_TORSO[torso_style]
-	return {"kind": Kind.THROWN, "objects": EVERYDAY}
+## The attack `id` (see ATTACKS); an unknown id gives the everyday one.
+static func by_id(id: StringName) -> Dictionary:
+	return ATTACKS.get(id, ATTACKS[DEFAULT_ID])
+
+
+## The attack the player has equipped.
+static func equipped() -> Dictionary:
+	return by_id(Loadout.attack())
+
+
+## The attacks the shop sells.
+static func shop_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for id: StringName in ATTACKS:
+		if int(ATTACKS[id]["price"]) > 0:
+			ids.append(id)
+	return ids
+
+
+## The picture that stands for the attack `id` in the shop and in CUSTOMIZE.
+static func icon(id: StringName) -> Texture2D:
+	var attack := by_id(id)
+	match attack["kind"]:
+		Kind.HOMING_BLAST:
+			return AssetPaths.energy_blast("blast_fly_1")
+		Kind.BUBBLE:
+			return SpriteLibrary.projectile("bubble")
+	var first: String = (attack["objects"] as Array)[0]
+	return SpriteLibrary.projectile(first)
 
 
 ## The share of the energy bar one shot of `attack` uses: a throw's cost (Player.THROW_ENERGY_COST) times the attack's "energy_share".
@@ -39,9 +73,9 @@ static func energy_cost(attack: Dictionary) -> float:
 	return Player.THROW_ENERGY_COST * float(attack.get("energy_share", 1.0))
 
 
-## True if `outfit` holds the toy gun in the throwing poses (OutfitComposer shows the gun part there only then).
-static func holds_toy_gun(outfit: Outfit) -> bool:
-	return bool(for_torso(outfit.style(&"torso")).get("toy_gun", false))
+## True if the equipped attack is blown from the toy gun, which the hero then holds in the throwing poses (OutfitComposer shows the gun part there only then).
+static func holds_toy_gun() -> bool:
+	return bool(equipped().get("toy_gun", false))
 
 
 ## One object to throw for `attack`: a random one of its objects (a group name stands for any member of that group).

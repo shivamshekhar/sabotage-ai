@@ -1,7 +1,7 @@
 class_name ConfirmDialog
 extends CanvasLayer
 ## A question the player must answer before something that cannot be undone, in the game's own look (see HackStyle): a dimmed screen, a window with a title, a line of explanation and two
-## buttons. The safe one (CANCEL) has the focus, so Enter or a tap by accident does not do the thing; Esc cancels. Exactly one of the two signals is sent, and the dialog is gone.
+## buttons (CANCEL on top unless asked otherwise). The safe one (CANCEL) has the focus, so Enter or a tap by accident does not do the thing; Esc cancels. Exactly one of the two signals is sent, and the dialog is gone.
 ##
 ##   var ask := ConfirmDialog.open(self, "EXIT THE GAME?", "ARE YOU SURE YOU WANT TO EXIT?", "EXIT")
 ##   ask.confirmed.connect(do_it)
@@ -32,14 +32,17 @@ var _title := ""
 var _hint := ""
 var _confirm_text := ""
 var _confirm_color := CONFIRM_COLOR
+var _confirm_first := false
 var _cancel: Button
 var _done := false
 
 
 ## Show the dialog under `parent`: `title` big, `hint` under it, and the button that does the thing named `confirm_text` (red, or in `confirm_color`: green for something good).
-static func open(parent: Node, title: String, hint: String, confirm_text: String, confirm_color := CONFIRM_COLOR) -> ConfirmDialog:
+## `confirm_first` puts that button above CANCEL instead of under it; CANCEL keeps the focus either way.
+static func open(parent: Node, title: String, hint: String, confirm_text: String, confirm_color := CONFIRM_COLOR, confirm_first := false) -> ConfirmDialog:
 	var dialog := ConfirmDialog.new()
 	dialog._confirm_color = confirm_color
+	dialog._confirm_first = confirm_first
 	dialog._title = title
 	dialog._hint = hint
 	dialog._confirm_text = confirm_text
@@ -77,7 +80,10 @@ func _ready() -> void:
 	column.add_child(hint)
 	_cancel = _button(CANCEL_TEXT, CANCEL_COLOR, cancel)
 	column.add_child(_cancel)
-	column.add_child(_button(_confirm_text, _confirm_color, confirm))
+	var yes := _button(_confirm_text, _confirm_color, confirm)
+	column.add_child(yes)
+	if _confirm_first:
+		column.move_child(yes, _cancel.get_index())
 	_cancel.grab_focus()
 
 

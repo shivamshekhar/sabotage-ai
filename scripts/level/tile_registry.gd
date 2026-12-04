@@ -33,6 +33,9 @@ const SOLID_CHAR := "@"
 # PhysicsLayers.BARRIER), so the solver and the enemies treat it as empty air.
 const BARRIER_CHAR := "|"
 
+# FALLING_LEDGE_CHAR: what a falling ledge is in the physics map: stood on like a ledge, but built and removed by itself (see FallingLedge).
+const FALLING_LEDGE_CHAR := "_"
+
 static var _loaded := false
 static var _kinds: Array[Dictionary] = []
 static var _by_id := {}
@@ -135,6 +138,8 @@ static func physics_char(ch: String) -> String:
 			return SOLID_CHAR
 		"barrier":
 			return BARRIER_CHAR
+		"falling_ledge":
+			return FALLING_LEDGE_CHAR
 	return "."
 
 

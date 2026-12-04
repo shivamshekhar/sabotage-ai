@@ -65,15 +65,13 @@ const BACKDROP_SHADE := Color(0.04, 0.06, 0.11, 0.30)
 # OUTSIDE_COLOR: the colour around the level.
 const OUTSIDE_COLOR := Color(0.07, 0.075, 0.09)
 
-# CHECKPOINT_DIM: brightness of a checkpoint beacon, like Level.CHECKPOINT_DIM.
-const CHECKPOINT_DIM := 0.55
 
 # SIMPLE_COLORS: the colour of each map character when zoomed far out.
 const SIMPLE_COLORS := {
 	"#": Color(0.42, 0.45, 0.52), "=": Color(0.55, 0.6, 0.7), "H": Color(0.75, 0.6, 0.3), "X": Color(0.5, 0.5, 0.58),
 	"O": Color(0.85, 0.5, 0.2), "^": Color(0.9, 0.3, 0.3), "v": Color(0.9, 0.3, 0.3), "Z": Color(0.95, 0.45, 0.2), "A": Color(0.3, 0.9, 0.3),
 	"F": Color(1.0, 0.45, 0.1), "N": Color(0.8, 1.0, 0.3), "W": Color(0.3, 0.6, 1.0), "P": Color(0.3, 0.9, 1.0),
-	"E": Color(0.3, 1.0, 0.5), "K": Color(0.3, 0.9, 0.5), "B": Color(1.0, 0.4, 0.8), "L": Color(0.9, 0.9, 0.3),
+	"E": Color(0.3, 1.0, 0.5), "B": Color(1.0, 0.4, 0.8), "L": Color(0.9, 0.9, 0.3),
 }
 
 # MACHINE_COLOR: colour of a machine (and other decor) when zoomed far out.
@@ -867,8 +865,6 @@ func _draw_decor(rows: Array, c0: int, c1: int, r0: int, r1: int) -> void:
 					var door := _t("door_exit")
 					if door != null:
 						draw_texture(door, Vector2((c + 0.5) * T - door.get_width() / 2.0, (r + 1) * T - door.get_height()))
-				"K":
-					_tile("siren_green", c, r, Color(CHECKPOINT_DIM, CHECKPOINT_DIM, CHECKPOINT_DIM))
 				_:
 					if catalog.is_machine(ch):
 						_draw_machine(ch, c, r, Color.WHITE)

@@ -85,7 +85,7 @@ const PROJECTILE_DIR := AssetPaths.PROJECTILES
 
 # PROJECTILES: every throwable object and the group folder it lives in. The generator
 # (tools/art/generate_projectiles.py) writes these files. To add one, draw it there, then list it here.
-# Which ones are thrown depends on the outfit's torso (see LightAttack); "bubble" is not thrown, it is what the toy gun blows (see Bubble).
+# Which ones are thrown depends on the light attack equipped (see LightAttack); "bubble" is not thrown, it is what the toy gun blows (see Bubble).
 const PROJECTILES := {
 	"mona_lisa": "paintings", "starry_night": "paintings", "great_wave": "paintings",
 	"pearl_earring": "paintings", "the_scream": "paintings", "vitruvian_man": "paintings",

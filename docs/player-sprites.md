@@ -41,7 +41,7 @@ Example: `hair/crop/player_walk2_hair.png`, `head/player_walk2_head.png`.
 
 ## Which poses need a picture
 
-- **`wave`** is the shooting pose of the `martial_gi` torso (`WardrobeCatalog.pose_for()`): the shoot pose with the arm that hangs behind removed from every part and the ball of energy held between both hands; every part has its own `player_wave_<part>.png`. Every other outfit shoots with `shoot` (the EMP gun).
+- **`wave`** is the shooting pose while the energy wave is equipped (`WardrobeCatalog.pose_for()`): the shoot pose with the arm that hangs behind removed from every part and the ball of energy held between both hands; every part has its own `player_wave_<part>.png`. Every other outfit shoots with `shoot` (the EMP gun).
 
 - A pose that has parts of its own (`idle1..3`, `walk1/2`, `jump`, `fall`, `hurt`, `action1/2`, `climb1/2`, `shoot`) needs a picture for every part that has something in
   it. `gun` exists only in `shoot`; a part with nothing in a pose (goggles from behind) simply has no file there.
@@ -74,7 +74,7 @@ look of that hair, edit the template and run the generator (the other poses foll
 
 See also [art.md](art.md) (the generators) and [gameplay.md](gameplay.md) (the wardrobe screen).
 
-The martial-arts wave pose has both hands held out with no ball in the picture: the game forms it there while the hero charges (`PlayerSprite.BALL_CENTRE`, printed by the generator); the ninja's shooting pose has no gun (`HeavyAttack` says which torso has one).
+The martial-arts wave pose has both hands held out with no ball in the picture: the game forms it there while the hero charges (`PlayerSprite.BALL_CENTRE`, printed by the generator); the ninja's shooting pose has no gun (`HeavyAttack.FIST_TORSOS`).
 
 The toy bubble gun of the aloha shirt is the `gun` part in the throwing poses (`player_action1_gun.png`, `player_action2_gun.png`, drawn by `detail_toy_gun()`, which also prints the nozzle's place for `PlayerSprite.TOY_GUN_MUZZLE`: bubbles leave from there, not from the hand; the energy blast leaves from `PlayerSprite.FIST_FRONT`, the front of the fist, also printed by the generator): `OutfitComposer` shows it only for an outfit whose light attack uses it (`LightAttack.holds_toy_gun()`), and the layers over it are outlined as if it were not there (`outlined(optional_gun=True)`), so every other outfit looks exactly as before.
 

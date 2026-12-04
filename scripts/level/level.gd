@@ -5,8 +5,8 @@ extends Node2D
 
 signal goal_reached
 
-## Emitted when the player touches a checkpoint beacon for the first time, or unlocks a computer's gate; `position`
-## is where they will respawn from now on (the feet position on the floor in front of it).
+## Emitted when the player unlocks a computer's gate, the only thing that makes a checkpoint; `position` is where they
+## will respawn from now on (the feet position on the floor in front of the computer).
 signal checkpoint_reached(position: Vector2)
 
 # MAP BASICS.
@@ -143,10 +143,6 @@ const GLOW_MAX := 0.85
 # (1 = no change, lower = darker). Lower: a bigger on/off contrast between lit and unlit.
 const LAMP_DIM := 0.5
 
-# CHECKPOINT_DIM: brightness of a checkpoint beacon before the player has touched it, as a colour
-# multiplier (1 = fully bright, lower = darker). Once touched it switches to the pulsing green glow
-# used by the lamps (see LAMP_DIM, GLOW_MIN, GLOW_MAX). Lower: a more obvious "off" beacon.
-const CHECKPOINT_DIM := 0.4
 
 ## The player's and the terrain's values for this level (from a level file; empty for the built-in levels). Main applies them to
 ## the player with Player.apply_tuning().
@@ -233,6 +229,7 @@ func _ready() -> void:
 	_build_tiles()
 	_build_solid_colliders()
 	_build_ledges()
+	_build_falling_ledges()
 	_build_barriers()
 	_build_ladders()
 	_build_lasers()
@@ -374,7 +371,6 @@ func _build_tiles() -> void:
 				"~": _place(_run_name("slime_floor", "~", c, r, true), c, r, -1)
 				"P": spawn = Vector2((c + 0.5) * T, (r + 1) * T)
 				"E": _build_exit(c, r)
-				"K": _build_checkpoint(c, r)
 				"B": _spawn_bro(c, r)
 				_:
 					if DroneSkin.CHARS.has(_map[r][c]):
@@ -407,6 +403,8 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 				decor.add_child(pulse)
 				var reach := float(glow["size"]) * GLOW_SLEEP_REACH
 				sleeper.watch(pulse, Rect2(decor.transform * pulse.position - Vector2(reach, reach) / 2.0, Vector2(reach, reach)))
+		"falling_ledge":   # a ledge that gives way: built a whole row at a time (_build_falling_ledges())
+			pass
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn
 			pass
 		"token":     # a Token lying in the level (the player picks it up; see Token)
@@ -810,23 +808,6 @@ func _build_exit(c: int, r: int) -> void:
 	door.entered.connect(_on_goal)
 
 
-## A checkpoint: a green beacon that stays dim until the player touches it. Touching it makes it the
-## player's new respawn point (Player.spawn) and switches it on (a pulsing green glow, like the lamps).
-func _build_checkpoint(c: int, r: int) -> void:
-	var beacon := _decor("siren_green", c, r, -3, Color.WHITE)
-	beacon.modulate = Color(CHECKPOINT_DIM, CHECKPOINT_DIM, CHECKPOINT_DIM)
-	# the player's body overlaps this area whenever they stand on the floor in front of the beacon
-	var area := _make_area(Rect2(c * T, (r - 1) * T, T, 2 * T))
-	var lit := [false]   # an array so the closure below can change it
-	area.body_entered.connect(func(body: Node) -> void:
-		if body is Player and not lit[0]:
-			lit[0] = true
-			var respawn := Vector2((c + 0.5) * T, (r + 1) * T)
-			body.spawn = respawn
-			_add_light(beacon, c, SIREN_LENS, LIGHT_GREEN, 90.0)
-			checkpoint_reached.emit(respawn))
-
-
 func _on_goal() -> void:
 	if not _goal_fired:
 		_goal_fired = true
@@ -912,6 +893,23 @@ func _build_ledges() -> void:
 				_add_solid(Rect2(start * T, r * T, (c - start) * T, 14), true)
 			else:
 				c += 1
+
+
+## Falling ledges: each tile is a FallingLedge of its own, drawn as the part of the row it is in.
+func _build_falling_ledges() -> void:
+	var ch := TileRegistry.FALLING_LEDGE_CHAR
+	for r in _map.size():
+		for c in _map[r].length():
+			if _map[r][c] != ch:
+				continue
+			var before := c > 0 and _map[r][c - 1] == ch
+			var after := c + 1 < _map[r].length() and _map[r][c + 1] == ch
+			var part := "middle" if before and after else ("end" if before else ("start" if after else "single"))
+			var ledge := FallingLedge.new(c, r, part)
+			if not _data.is_empty():
+				ledge.configure(LevelFile.object_at(_data, c, r).get("props", {}))
+			add_child(ledge)
+			sleeper.watch(ledge.look, ledge.rect())
 
 
 func _build_ladders() -> void:

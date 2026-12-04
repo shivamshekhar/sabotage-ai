@@ -15,7 +15,7 @@ capitalists replacing humans with AI.
    godot --headless --path . --import    # run twice
    ```
 3. Play: `godot --path .`
-4. Contributing? Run `tools/install_hooks.sh` once: it turns on the pre-commit hook (lint, formatting, tests, web, desktop and phone builds). Check the code by hand with `tools/lint.sh` (see [docs/testing.md](docs/testing.md#lint-and-formatting)).
+4. Contributing? Run `tools/install_hooks.sh` once: it turns on the pre-commit hook (lint, formatting, web, desktop and phone builds; run the tests yourself with `tools/run_tests.sh`). Check the code by hand with `tools/lint.sh` (see [docs/testing.md](docs/testing.md#lint-and-formatting)).
 
 Keyboard (change it in SETTINGS): arrows move, Space jumps, E uses computers, Q throws (in the mech: the laser), S heavy attack (in the mech: the missile), Enter starts the game. More in [docs/gameplay.md](docs/gameplay.md).
 

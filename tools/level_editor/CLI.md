@@ -16,7 +16,7 @@ relative to the project root (so `levels/my.sablevel.json`).
 ## Fastest way to a new level
 
 1. Write a plan: a JSON list of pieces (see `pieces`). Example, saved as `plan.json`:
-   `[["flat",8,"PK"],["hurdle"],["pit",3,"A"],["rise",4],["flat",8,"B"],["tunnel","1"],["flat",7,"B"],["drop",3],["flat",6,"K"],["exit"]]`
+   `[["flat",8,"P"],["hurdle"],["pit",3,"A"],["rise",4],["flat",8,"B"],["tunnel","1"],["flat",7,"B"],["drop",3],["flat",6],["exit"]]`
 2. `tools/level_cli.sh from-plan levels/level_01/level_01_05/1_5_my_level.sablevel.json --plan @plan.json --title "MY LEVEL"`. A level lives in
    `levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json`: the id is the name of its folder, and the level gets its own `assets/levels/<id>/background/` folder (copied
    from level_01_01's, or `--background-from <id>`; the wrapper then makes Godot import the images). `levels/common/` holds what
@@ -27,7 +27,7 @@ relative to the project root (so `levels/my.sablevel.json`).
    names the level after it; none = the game restarts).
 6. Play it: `LEVEL=level_01_05 godot --path .`, or `godot --path . -- --level-file=levels/level_01/level_01_05/1_5_my_level.sablevel.json`, or open it in the editor.
 
-Rules for a plan: start with `["flat", n, "PK"]` (spawn + checkpoint), end with one `["exit"]`, give each `tunnel` its own laser
+Rules for a plan: start with `["flat", n, "P"]` (the spawn), end with one `["exit"]`, give each `tunnel` its own laser
 id 1-9, keep `drop` to 6 rows or fewer, flats with a Bro (`B`) need at least 7 columns, aim for 100-140 columns in total.
 
 ## Commands
@@ -45,7 +45,7 @@ id 1-9, keep `drop` to 6 rows or fewer, flats with a Bro (`B`) need at least 7 c
 | `catalog tiles [--search X] [--group X] [--limit N]`                                                   | the tile registry (there can be thousands): number, key, name, group, behaviour                                                                                                                                                                                                             |
 | `export-csv <file> <csv>` / `import-csv <file> <csv>`                                                  | the tiles as a plain CSV grid of tile numbers (a spreadsheet or tile editor) and back                                                                                                                                                                                                       |
 | `upgrade <file>`                                                                                       | rewrite a level file in the current format (version 2: CSV tile numbers)                                                                                                                                                                                                                    |
-| `place <file> <type> <col> <row> [--name T] [--prop k=v]...`                                           | ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, tank_settings; `laser_gate` needs `--id 1-9 --height N`                                                                                                                             |
+| `place <file> <type> <col> <row> [--name T] [--prop k=v]...`                                           | ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, exit, player_spawn, lock_terminal, tank_settings; `laser_gate` needs `--id 1-9 --height N`                                                                                                                                         |
 | `remove <file> <col> <row>`                                                                            | erase tile and object                                                                                                                                                                                                                                                                       |
 | `set <file> player\|terrain\|meta k=v...`                                                              | player values, gravity etc., title/id/next                                                                                                                                                                                                                                                  |
 | `minigame <file> add --id --kind [--name] [--param k=v]... [--question "q\|right\|wrong1\|wrong2"]...` | also `list`, `remove --id`                                                                                                                                                                                                                                                                  |

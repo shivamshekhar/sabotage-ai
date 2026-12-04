@@ -20,6 +20,7 @@ godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/asse
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hud_clearance_test.gd # player never hidden behind the controls
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/level_bot.gd     # bot beats the test level
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/fall_test.gd     # fall death, level selection
+godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/falling_ledge_test.gd      # the falling ledge: flicker, sparks, falls under the player, back on death
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/minigame_test.gd  # all 10 unlock puzzles: solvable, fair, fit the popup, random
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/laser_test.gd    # laser walls, computers, the puzzle popup
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/levels_test.gd         # the campaign: chained levels, titles, backgrounds
@@ -76,7 +77,7 @@ The same checks run in CI ([ci.yml](../.github/workflows/ci.yml)): lint, asset a
 ## Debug builds and the debug options
 
 The settings window has a **DEBUG OPTIONS** button only in a **debug build** ([DebugMode](../scripts/core/debug_mode.gd)); it opens a scrolling list of options ([DebugOptions](../scripts/core/debug_options.gd),
-window: [DebugPanel](../scripts/ui/debug_panel.gd)): unlock all outfits, infinite health, infinite energy, one-hit kills, damage taken, player speed, game speed, add 100 / 1000 tokens, empty the wallet, reset.
+window: [DebugPanel](../scripts/ui/debug_panel.gd)): unlock all shop items, infinite health, infinite energy, one-hit kills, damage taken, player speed, game speed, add 100 / 1000 tokens, empty the wallet, reset.
 A new option is one entry in `DebugOptions.PARAMS` (and an accessor where the game uses it). The options are **kept between runs** in `user://debug_options.cfg` (debug builds only; a production build neither reads nor writes it).
 
 - **Running the project** from the Godot editor or with `godot --path .` is a debug run.
@@ -98,7 +99,8 @@ Run `tools/install_hooks.sh` once per clone. After that git runs [tools/hooks/pr
 1. no build output is staged (`build/` is git-ignored; the hook also stops a forced `git add -f`);
 2. `tools/lint.sh`: **gdlint** on every `.gd` file (settings in [gdlintrc](../gdlintrc)) and **prettier** on the docs and settings files (settings in `.prettierrc.json`; the files tools write themselves are listed in `.prettierignore`). `tools/lint.sh --fix` fixes the formatting;
 3. `python tools/audit_assets.py` and `python tools/sync_editor.py --check`;
-4. `tools/run_tests.sh`, every test;
-5. `tools/build_all.sh`: the **web**, **Windows**, **Linux** and **Android APK** builds (presets in `export_presets.cfg`, each made by `tools/export_preset.sh`), into `build/`.
+4. `tools/build_all.sh`: the **web**, **Windows**, **Linux** and **Android APK** builds (presets in `export_presets.cfg`, each made by `tools/export_preset.sh`), into `build/`.
+
+The hook does **not** run the tests, to keep committing quick: run `tools/run_tests.sh` yourself before committing; the CI runs every test on each push.
 
 It needs `pip install --user gdtoolkit`, Node 26 (the current LTS; the CI uses the same; `npm ci` runs by itself) and the Godot export templates (see [android.md](android.md)). It takes a few minutes. `git commit --no-verify` skips it in an emergency.

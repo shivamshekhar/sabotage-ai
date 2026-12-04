@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://busdr326mygfb"
-path="res://.godot/imported/siren_green.png-a418396ccf0bf68dfd49c7d05c7ab7ac.ctex"
+uid="uid://wviw7qlxlv4e"
+path="res://.godot/imported/ledge_falling_middle_red.png-d2c631922ad989804d8288ada61c1abc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/common/tiles/kenney_industrial/lights/siren_green.png"
-dest_files=["res://.godot/imported/siren_green.png-a418396ccf0bf68dfd49c7d05c7ab7ac.ctex"]
+source_file="res://assets/common/tiles/data_center/terrain/ledge_falling_middle_red.png"
+dest_files=["res://.godot/imported/ledge_falling_middle_red.png-d2c631922ad989804d8288ada61c1abc.ctex"]
 
 [params]
 

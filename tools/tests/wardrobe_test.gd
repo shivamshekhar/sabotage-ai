@@ -141,16 +141,18 @@ func _outfit() -> void:
 	outfit.wear(&"martial_arts")
 	_check("the martial-arts pieces keep their own colours (orange outfit, blue sash, boots and wristbands)", outfit.color_id(&"torso") == &"orange" and outfit.color_id(&"pants") == &"orange" and outfit.color_id(&"boots") == &"blue" and outfit.color_id(&"gloves") == &"blue")
 	_check("and no other colour can be chosen for them", not outfit.set_color(&"torso", &"red") and not outfit.set_color(&"boots", &"white") and outfit.color_id(&"torso") == &"orange" and outfit.to_dict()["torso"]["color"] == "orange")
-	_check("in the martial-arts top the shooting pose is the energy wave's (both hands, no gun); nothing else changes", WardrobeCatalog.pose_for(&"martial_gi", "shoot") == "wave" and WardrobeCatalog.pose_for(&"t_shirt", "shoot") == "shoot" and WardrobeCatalog.pose_for(&"martial_gi", "walk1") == "walk1")
+	Wallet.grant(&"energy_wave")
+	Loadout.equip_heavy(&"energy_wave")
+	_check("with the energy wave equipped the shooting pose is the wave's (both hands, no gun); nothing else changes", WardrobeCatalog.pose_for(&"martial_gi", "shoot") == "wave" and WardrobeCatalog.pose_for(&"t_shirt", "shoot") == "wave" and WardrobeCatalog.pose_for(&"martial_gi", "walk1") == "walk1")
 	var wave_missing := []
 	for part in REQUIRED_PARTS:
 		if not ResourceLoader.exists(OutfitComposer.path("wave", part, WardrobeCatalog.default_style(part) if WardrobeCatalog.SLOTS.has(part) else &"")):
 			wave_missing.append(part)
 	_check("the energy wave's pose has a picture of every part", wave_missing.is_empty() and ResourceLoader.exists(OutfitComposer.path("wave", &"gun")), str(wave_missing))
 	var wave_hands := OutfitComposer.part_image(outfit, "shoot", &"gun")
-	var plain := Outfit.new()
-	var gun := OutfitComposer.part_image(plain, "shoot", &"gun")
-	_check("each outfit has its own shooting hands (the gun, or the cupped hands)", wave_hands != null and gun != null and wave_hands.get_data() != gun.get_data())
+	Loadout.forget()
+	var gun := OutfitComposer.part_image(outfit, "shoot", &"gun")
+	_check("each heavy attack has its own shooting hands (the gun, or the cupped hands)", wave_hands != null and gun != null and wave_hands.get_data() != gun.get_data())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	outfit.shuffle(rng)
@@ -340,6 +342,24 @@ func _panel() -> void:
 	_check("a swatch puts on its colour", Wardrobe.outfit().color_id(&"torso") == &"orange")
 	var button: Button = panel._swatches[&"torso"][&"orange"]
 	_check("and marks it as the one worn", (button.get_theme_stylebox("normal") as StyleBoxFlat).border_color == WardrobePanel.SWATCH_SELECTED_COLOR)
+	Wallet.forget()
+	Loadout.forget()
+	panel.show_tab(&"attacks")
+	_check("the attacks tab lists only what is owned: at first the free attack", panel._attack_buttons.keys() == [LightAttack.DEFAULT_ID]
+			and (panel._attack_buttons[LightAttack.DEFAULT_ID] as Button).text == WardrobePanel.EQUIPPED_TEXT)
+	var asked := [false]
+	panel.shop_requested.connect(func(_kind: StringName) -> void: asked[0] = true)
+	_check("with a button to the shop while there is more to buy", panel._shop_button.visible and panel._shop_button.text == WardrobePanel.SHOP_TEXT)
+	Wallet.grant(&"shuriken")
+	panel.show_tab(&"attacks")
+	panel._equip(&"shuriken")
+	_check("what has been bought is listed and can be equipped", Loadout.attack() == &"shuriken" and (panel._attack_buttons[&"shuriken"] as Button).text == WardrobePanel.EQUIPPED_TEXT)
+	panel.show_kind(AttackShelf.HEAVY)
+	_check("the heavy tab lists the heavy attacks owned", panel._attack_buttons.keys() == [HeavyAttack.DEFAULT_ID])
+	panel.show_tab(&"vehicles")
+	_check("the vehicles tab is there, and clothing is out of sight", panel._pages[&"vehicles"].visible and not panel._pages[&"clothing"].visible)
+	panel.show_tab(&"clothing")
+	Loadout.forget()
 	panel._show_state(&"walk")
 	await _wait(5)
 	_check("the hero in the window can be shown walking", panel._sprite._pose_name.begins_with("walk"), panel._sprite._pose_name)

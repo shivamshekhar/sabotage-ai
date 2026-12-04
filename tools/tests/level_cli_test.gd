@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot_console --headless --path . --script res://tools/tests/level_cli_test.gd
 
 const FILE := "user://cli_test.sablevel.json"
-const PLAN := '[["flat",8,"PK"],["hurdle"],["flat",4],["pit",3,"A"],["flat",4],["rise",4],["flat",8,"B"],["tunnel","1"],["flat",7,"B"],["drop",3],["flat",6,"K"],["exit"]]'
+const PLAN := '[["flat",8,"P"],["hurdle"],["flat",4],["pit",3,"A"],["flat",4],["rise",4],["flat",8,"B"],["tunnel","1"],["flat",7,"B"],["drop",3],["flat",6],["exit"]]'
 
 var ok := true
 
@@ -23,8 +23,8 @@ func _initialize() -> void:
 	_check("a tile outside the level is refused", not r["ok"])
 	r = LevelCli.run(["fill", FILE, "12", "15", "14", "15", "="])
 	_check("fill", r["ok"] and r["changed"] == 3, str(r))
-	r = LevelCli.run(["place", FILE, "checkpoint", "20", "15"])
-	_check("place a checkpoint", r["ok"], str(r))
+	r = LevelCli.run(["place", FILE, "drone_saucer", "20", "15"])
+	_check("place a drone", r["ok"], str(r))
 	r = LevelCli.run(["place", FILE, "ai_bro", "25", "15", "--name", "Gus", "--prop", "chase_speed=222"])
 	_check("place a named Bro with a value", r["ok"] and r["stored"].has("chase_speed"), str(r))
 	r = LevelCli.run(["place", FILE, "ai_bro", "26", "15", "--prop", "nonsense=1"])
@@ -54,7 +54,7 @@ func _initialize() -> void:
 	_check("and it can be solved", r["ok"], str(r))
 	r = LevelCli.run(["from-plan", plan_file, "--plan", '[["warp"],["exit"]]'])
 	_check("an unknown piece is refused", not r["ok"])
-	r = LevelCli.run(["from-plan", plan_file, "--plan", '[["flat",8,"PK"]]'])
+	r = LevelCli.run(["from-plan", plan_file, "--plan", '[["flat",8,"P"]]'])
 	_check("a plan without an exit is refused", not r["ok"])
 	r = LevelCli.run(["info", plan_file])
 	_check("info counts things", r["ok"] and r["counts"]["bros"] >= 2, str(r["counts"]))

@@ -18,7 +18,7 @@ const RECOLOR_CACHE_LIMIT := 600
 
 ## The picture of `pose` for `outfit` (made once, then kept).
 static func texture(outfit: Outfit, pose: String) -> Texture2D:
-	var key := "%s|%s" % [outfit.signature(), pose]
+	var key := "%s|%s|%s|%s" % [outfit.signature(), pose, LightAttack.holds_toy_gun(), Loadout.heavy()]
 	if not _textures.has(key):
 		_textures[key] = ImageTexture.create_from_image(compose(outfit, pose))
 	return _textures[key]
@@ -80,14 +80,14 @@ static func part_image(outfit: Outfit, pose: String, part: StringName) -> Image:
 
 
 ## True if the gun part is drawn in `pose` (the picture the shooting pose really is: see WardrobeCatalog.pose_for) for `outfit`: the EMP gun in the shooting pose if the outfit's heavy attack
-## has one (see HeavyAttack), the second hand of the wave pose, the toy gun in the throwing poses for an outfit that holds it
+## has one (see HeavyAttack), the second hand of the wave pose, the toy gun in the throwing poses while the attack that uses it is equipped
 ## (see LightAttack.holds_toy_gun()). No other pose has a gun.
 static func _gun_shown(outfit: Outfit, pose: String) -> bool:
 	if pose == "wave":
 		return true
 	if pose == "shoot":
 		return bool(HeavyAttack.for_torso(outfit.style(&"torso"))["gun"])
-	return TOY_GUN_POSES.has(pose) and LightAttack.holds_toy_gun(outfit)
+	return TOY_GUN_POSES.has(pose) and LightAttack.holds_toy_gun()
 
 
 ## The path of a part's picture: <part>/<style>/player_<pose>_<part>.png for a part with styles (`style` is the style's folder), <part>/player_<pose>_<part>.png for one

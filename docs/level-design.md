@@ -47,7 +47,7 @@ the last one it starts again.
 | `level_01_05` | BOSS: RAM SALTMAN | the boss fight (RAM Saltman), 1-5                                                                                                                |
 | `test`        | TEST LEVEL        | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it                                            |
 
-Levels 1-1 to 1-4 each have **three laser gates a quarter of the way apart**, from start to exit, with a green checkpoint beacon halfway between each; unlocking a gate's computer is also a checkpoint. Keep them even when you change a level.
+Levels 1-1 to 1-4 each have **three laser gates a quarter of the way apart**, from start to exit, and unlocking a gate's computer is the only checkpoint there is. Keep them even when you change a level.
 
 Pick one with `LEVEL=<id>` (for example `LEVEL=level_01_03 godot --path .`). `tools/level_cli.sh list` shows them all.
 
@@ -96,7 +96,9 @@ level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools
   fall-death height also kills.
 - **AI Bros** (`B`) need flat ground to pace on; the builder and the validator report a Bro without room.
 - **Searcher drones** (`D` saucer, `Q` quadcopter, `U` orb sentry, `Y` hunter wing) hover in the middle of their tile: put them in open air, about three or four tiles above where the player walks, so that their light reaches the floor (it reaches 300 px) and there is room for their beat (160 px either side).
-- **Checkpoints** (`K`) set where you respawn.
+- **Checkpoints** are the gate computers: unlocking one makes it the place you respawn. Before the first, you respawn at the level's start.
+- **Falling ledges** (`ledge_falling`) give way 0.5 s after being stood on (select a tile in the editor to change its delay) and come back only when the player dies: never leave one as the only way back from a place a player
+  survives falling to.
 
 ## Laser force fields and computers
 

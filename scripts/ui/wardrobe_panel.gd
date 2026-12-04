@@ -1,19 +1,23 @@
 class_name WardrobePanel
 extends CanvasLayer
-## The wardrobe window, in the game's own look (see HackStyle): the hero as they are dressed now, in a box on the left (standing, walking, jumping or firing the EMP gun, as the
-## buttons under it say), and on the right a row for every slot of the WardrobeCatalog: arrows that go through its styles and a swatch for each of its colours. Every change is
+## The CUSTOMIZE window, in the game's own look (see HackStyle): the hero as they are dressed now, in a box on the left (standing, walking, jumping or firing the EMP gun, as the
+## buttons under it say), and on the right a page for each tab (TABS). ATTACKS has a tab for the light and one for the heavy attacks (see AttackShelf): a grid, that scrolls, of those
+## owned, the equipped one lit, and a button to the shop (shop_requested) while there is more of that kind to buy; VEHICLES is a place for what is to come.
+## CLOTHING has a row for every slot of the WardrobeCatalog: arrows that go through its styles and a swatch for each of its colours. Every change is
 ## worn and kept at once (see Wardrobe). RANDOM makes up an outfit, ORIGINAL puts the first one back.
 ##
 ##   var panel := WardrobePanel.open(self)
 ##   panel.closed.connect(on_closed)
 
 signal closed
+## The player asks for the shop, to buy attacks of `kind` (see AttackShelf); the window closes itself.
+signal shop_requested(kind: StringName)
 
 # LAYER: the canvas layer of the window: above the menus under it.
 const LAYER := 40
 
 # PANEL_WIDTH: the window's width in pixels, in the game's 1280x720 reference screen. Its height follows its content.
-const PANEL_WIDTH := 1160.0
+const PANEL_WIDTH := 1215.0
 
 # STRIP_HEIGHT: the hazard stripe along the top. HEADER_ICON: the size of the icon in the title row. TITLE_SIZE / ROW_SIZE / HINT_SIZE: font sizes.
 const STRIP_HEIGHT := 12.0
@@ -37,6 +41,32 @@ const PREVIEW_STATES := [
 	{"label": "SHOOT", "state": &"shoot"},
 ]
 
+# TABS: the pages, left to right: the id and the name on its button.
+const TABS := [
+	{"id": &"clothing", "label": "CLOTHING"},
+	{"id": &"attacks", "label": "ATTACKS"},
+	{"id": &"vehicles", "label": "VEHICLES"},
+]
+const TAB_SIZE := Vector2(180.0, 42.0)
+
+# PAGE_SIZE: the room every page has, so the window keeps its size from one tab to the next.
+const PAGE_SIZE := Vector2(850.0, 400.0)
+
+# An attack's card: ATTACK_CARD its size, ATTACK_ICON of its picture, EQUIP_SIZE of its button. ATTACK_COLUMNS cards are in a row, CARD_GAP apart. KIND_SIZE: a tab of a kind of attack.
+const ATTACK_ICON := Vector2(136.0, 52.0)
+const ATTACK_CARD := Vector2(156.0, 140.0)
+const ATTACK_COLUMNS := 5
+const CARD_GAP := 10
+const KIND_SIZE := Vector2(160.0, 40.0)
+const CARD_FONT := 11
+const EQUIP_SIZE := Vector2(130.0, 36.0)
+
+# What an attack's button says: it may be equipped, or it is. SHOP_TEXT: the button that goes to the shop.
+const EQUIP_TEXT := "EQUIP"
+const EQUIPPED_TEXT := "EQUIPPED"
+const SHOP_TEXT := "BUY IN SHOP"
+const VEHICLES_TEXT := "NEW VEHICLES ARE COMING SOON."
+
 # LABEL_WIDTH: the width of the slot's name; STYLE_WIDTH: of its style's name between the arrows; ARROW_SIZE: of an arrow button; SWATCH_SIZE: of a colour's swatch.
 const LABEL_WIDTH := 110.0
 const STYLE_WIDTH := 190.0
@@ -57,6 +87,8 @@ const STATE_SELECTED_COLOR := Color(0.85, 0.5, 0.12)
 const BACK_COLOR := Color(0.2, 0.55, 0.9)
 const RESET_COLOR := Color(0.55, 0.3, 0.2)
 
+const ATTACKS_HINT := "ATTACKS ARE SOLD IN THE SHOP, UNDER GADGETS. WHAT IS EQUIPPED IS KEPT."
+
 const HINT := "PICK A WHOLE OUTFIT, OR A STYLE FOR EACH PIECE, AND A COLOUR WITH THE SWATCHES. WHAT YOU WEAR IS KEPT."
 
 # OUTFIT_LABEL: the name of the row that picks a whole outfit; CUSTOM_OUTFIT: what it says when the hero wears a mix of the player's own.
@@ -70,6 +102,16 @@ var _outfit_label: Label      # the name of the outfit worn (the label between t
 var _swatches := {}           # slot -> {colour id -> its button}
 var _state_buttons := {}      # state -> its button
 var _back: Button
+var _tab: StringName = &"clothing"
+var _tab_buttons := {}        # tab id -> its button
+var _pages := {}              # tab id -> its page
+var _attack_buttons := {}     # attack id -> its button, for the open kind
+var _kind := AttackShelf.LIGHT
+var _kind_buttons := {}       # attack kind -> its tab
+var _attack_grid: GridContainer
+var _shop_button: Button
+var _clothing_only: Array[Control] = []    # what is shown with the CLOTHING page only
+var _hint_label: Label
 
 
 ## Show the window under `parent`.
@@ -106,11 +148,17 @@ func _ready() -> void:
 	var middle := HBoxContainer.new()
 	middle.add_theme_constant_override("separation", 28)
 	middle.add_child(_preview_column())
-	middle.add_child(_slot_column())
+	var pages := {&"clothing": _slot_column(), &"attacks": _attack_column(), &"vehicles": _vehicle_column()}
+	for id: StringName in pages:
+		var page: Control = pages[id]
+		page.custom_minimum_size = PAGE_SIZE
+		middle.add_child(page)
+		_pages[id] = page
 	column.add_child(middle)
-	column.add_child(_hint(HINT))
+	_hint_label = _hint(HINT)
+	column.add_child(_hint_label)
 	column.add_child(_bottom_row())
-	_refresh()
+	show_tab(_tab)
 	_back.grab_focus()
 
 
@@ -136,7 +184,11 @@ func _header() -> Control:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(icon)
-	row.add_child(_label("WARDROBE", TITLE_SIZE, HackStyle.MINT))
+	row.add_child(_label("CUSTOMIZE", TITLE_SIZE, HackStyle.MINT))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	row.add_child(_tab_row())      # (in the title row, so the window is no taller than the screen has room for)
 	return row
 
 
@@ -222,6 +274,133 @@ func _slot_column() -> Control:
 	return column
 
 
+func _tab_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for entry: Dictionary in TABS:
+		var button := Button.new()
+		button.text = entry["label"]
+		button.custom_minimum_size = TAB_SIZE
+		button.add_theme_font_size_override("font_size", ROW_SIZE)
+		button.pressed.connect(func() -> void:
+			Sfx.play(get_tree(), Sfx.CLICK)
+			show_tab(entry["id"]))
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(button)
+		_tab_buttons[entry["id"]] = button
+	return row
+
+
+## The page of the attacks: the tabs of the two kinds, the grid of what is owned (filled by _list_attacks()) and the way to the shop.
+func _attack_column() -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", CARD_GAP)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", CARD_GAP)
+	for entry: Dictionary in AttackShelf.KINDS:
+		var button := Button.new()
+		button.text = entry["label"]
+		button.custom_minimum_size = KIND_SIZE
+		button.add_theme_font_size_override("font_size", ROW_SIZE)
+		button.pressed.connect(func() -> void:
+			Sfx.play(get_tree(), Sfx.CLICK)
+			show_kind(entry["id"]))
+		tabs.add_child(button)
+		_kind_buttons[entry["id"]] = button
+	column.add_child(tabs)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_attack_grid = GridContainer.new()
+	_attack_grid.columns = ATTACK_COLUMNS
+	_attack_grid.add_theme_constant_override("h_separation", CARD_GAP)
+	_attack_grid.add_theme_constant_override("v_separation", CARD_GAP)
+	scroll.add_child(_attack_grid)
+	_shop_button = _button(SHOP_TEXT, BACK_COLOR)
+	_shop_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_shop_button.pressed.connect(_go_to_shop)
+	column.add_child(_shop_button)
+	return column
+
+
+## Open the attacks' tab of `kind`.
+func show_kind(kind: StringName) -> void:
+	_kind = kind
+	_list_attacks()
+	_refresh()
+
+
+## Every attack of `kind` there is (a function of its own, so that a preview can fill the screen with many).
+func _attacks(kind: StringName) -> Array[Dictionary]:
+	return AttackShelf.items(kind)
+
+
+## A card for every attack of the open kind that the player owns, and the way to the shop if there are more to be had.
+func _list_attacks() -> void:
+	for child in _attack_grid.get_children():
+		_attack_grid.remove_child(child)
+		child.queue_free()
+	_attack_buttons.clear()
+	var more := false
+	for item in _attacks(_kind):
+		if AttackShelf.usable(_kind, item["id"]):
+			_attack_grid.add_child(_attack_card(item))
+		else:
+			more = true
+	_shop_button.visible = more
+
+
+## An attack's picture, its name and its button.
+func _attack_card(item: Dictionary) -> Control:
+	var id: StringName = item["id"]
+	var card := PanelContainer.new()
+	card.custom_minimum_size = ATTACK_CARD
+	card.mouse_filter = Control.MOUSE_FILTER_PASS      # (a finger dragged over a card scrolls the grid)
+	card.add_theme_stylebox_override("panel", HackStyle.inset(HackStyle.CYAN_DIM, 10))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	card.add_child(column)
+	var icon := TextureRect.new()
+	icon.texture = item["icon"]
+	icon.custom_minimum_size = ATTACK_ICON
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	column.add_child(icon)
+	var name_label := _label(item["label"], CARD_FONT)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(name_label)
+	var button := Button.new()
+	button.custom_minimum_size = EQUIP_SIZE
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", CARD_FONT)
+	button.pressed.connect(_equip.bind(id))
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(button)
+	_attack_buttons[id] = button
+	return card
+
+
+func _vehicle_column() -> Control:
+	var note := _label(VEHICLES_TEXT, ROW_SIZE, Color(HackStyle.TEXT, 0.7))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return note
+
+
+## Open a tab: its page is shown, and what belongs to clothing only goes with the CLOTHING page.
+func show_tab(id: StringName) -> void:
+	_tab = id
+	if id == &"attacks":
+		_list_attacks()      # (what is owned may have changed)
+	for key: StringName in _pages:
+		(_pages[key] as Control).visible = key == id
+	for control in _clothing_only:
+		control.visible = id == &"clothing"
+	_hint_label.text = HINT if id == &"clothing" else (ATTACKS_HINT if id == &"attacks" else "")
+	_refresh()
+
+
 ## The OUTFIT row: its arrows put on the next whole outfit (WardrobeCatalog.OUTFITS), and the label says which one is worn ("CUSTOM" for a mix of the player's own).
 func _outfit_row() -> Control:
 	var row := HBoxContainer.new()
@@ -260,11 +439,13 @@ func _bottom_row() -> Control:
 		Wardrobe.shuffle(rng)
 		_refresh())
 	row.add_child(random)
+	_clothing_only.append(random)
 	var original := _button("ORIGINAL", RESET_COLOR)
 	original.pressed.connect(func() -> void:
 		Wardrobe.reset()
 		_refresh())
 	row.add_child(original)
+	_clothing_only.append(original)
 	_back = _button("BACK", BACK_COLOR)
 	_back.pressed.connect(_close)
 	row.add_child(_back)
@@ -287,6 +468,12 @@ func _button(text: String, color: Color) -> Button:
 func _step(slot: StringName, step: int) -> void:
 	Sfx.play(get_tree(), Sfx.CLICK)
 	Wardrobe.step_style(slot, step)
+	_refresh()
+
+
+func _equip(id: StringName) -> void:
+	Sfx.play(get_tree(), Sfx.CLICK)
+	AttackShelf.equip(_kind, id)
 	_refresh()
 
 
@@ -320,8 +507,20 @@ func _refresh() -> void:
 		for id in _swatches[slot]:
 			(_swatches[slot][id] as Button).visible = not fixed
 			_style_swatch(_swatches[slot][id], WardrobeCatalog.color_entry(slot, id)["color"], id == outfit.color_id(slot))
+	for tab: StringName in _tab_buttons:
+		HackStyle.style_button(_tab_buttons[tab], STATE_SELECTED_COLOR if tab == _tab else STATE_COLOR)
+	for kind: StringName in _kind_buttons:
+		HackStyle.style_button(_kind_buttons[kind], STATE_SELECTED_COLOR if kind == _kind else STATE_COLOR)
+	for id: StringName in _attack_buttons:
+		_style_equip(_attack_buttons[id], AttackShelf.equipped(_kind) == id)
 	for state in _state_buttons:
 		HackStyle.style_button(_state_buttons[state], STATE_SELECTED_COLOR if state == _state else STATE_COLOR)
+
+
+## An attack's button: equipped, or ready to be equipped.
+func _style_equip(button: Button, worn: bool) -> void:
+	button.text = EQUIPPED_TEXT if worn else EQUIP_TEXT
+	HackStyle.style_button(button, STATE_SELECTED_COLOR if worn else STATE_COLOR)
 
 
 ## A swatch: a flat square of its colour, with a bright border when it is the one worn.
@@ -333,6 +532,12 @@ func _style_swatch(button: Button, color: Color, worn: bool) -> void:
 	box.set_corner_radius_all(6)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(state, box)
+
+
+func _go_to_shop() -> void:
+	Sfx.play(get_tree(), Sfx.CLICK)
+	shop_requested.emit(_kind)
+	queue_free()
 
 
 func _close() -> void:

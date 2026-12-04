@@ -1,5 +1,5 @@
-# The same checks as the pre-commit hook (tools/hooks/pre-commit), on every push and pull request: lint and formatting, the asset audit,
-# the tests, and the web, desktop and phone builds. A failing step fails the run.
+# The checks of the pre-commit hook (tools/hooks/pre-commit) and the tests, which the hook leaves to this, on every push and pull request: lint and formatting,
+# the asset audit, the tests, and the web, desktop and phone builds. A failing step fails the run.
 name: Checks
 
 on:

@@ -141,7 +141,8 @@ func is_machine(ch: String) -> bool:
 
 ## True if this entry is placed with one click and not painted by dragging.
 func is_single(entry: Dictionary) -> bool:
-	if str(entry.get("kind", "")) != "object":
+	# `paint`: a kind with values of its own that is still laid in rows, like any tile (the falling ledge)
+	if str(entry.get("kind", "")) != "object" or bool(entry.get("paint", false)):
 		return false
 	return str(entry.get("type", "")) != "laser_gate"
 

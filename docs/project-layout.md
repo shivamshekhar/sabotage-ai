@@ -29,10 +29,12 @@ scripts/
     outfit_composer.gd      Puts the parts of a pose together for an outfit (recoloured, kept)
     player_shadow.gd        Halo behind the body + a GroundShadow on the floor (it stays on the floor when the player jumps, smaller and fainter the higher they are)
     projectile.gd           The objects the player throws (an arc)
-    light_attack.gd         Which light attack goes with which torso (thrown objects, homing blast, bubble)
+    light_attack.gd         The light attacks that can be bought and equipped (thrown objects, homing blast, bubble)
+    attack_shelf.gd         Light and heavy attacks seen the same way, for the shop and CUSTOMIZE
+    loadout.gd              The equipped light attack, kept in user://loadout.cfg
     player_shot.gd          What the blast and the bubble share: hit the first enemy on the way, stop at a wall
     homing_blast.gd         The martial-arts energy blast (homing, half damage)
-    heavy_attack.gd         Which heavy attack goes with which torso (EMP gun at once, or a 1 s charge: ball of energy / crackling fist)
+    heavy_attack.gd         The heavy attacks (lightning, energy wave), each charged before it fires
     bubble.gd               The aloha-shirt soap bubble (drifts, floats up, pops)
   enemy/                    AI Bro, pit creatures
   boss/                     RAM Saltman and the fight (BossFight)
@@ -58,7 +60,7 @@ scripts/
     hack_popup.gd, hack_style.gd, minigames/   The unlock puzzle window (its look: HackStyle) and the puzzles
     pause_button.gd, pause_menu.gd   The menu button in the game's top-right corner and the pause menu it opens (resume, settings, quit to title)
     settings_panel.gd       The settings window: volumes, and the keys (PC) or the touch buttons (phone)
-    wardrobe_panel.gd       The wardrobe window: the hero as dressed, a row per slot (style arrows, colour swatches)
+    wardrobe_panel.gd       The CUSTOMIZE window: tabs for clothing (a row per slot) and light attacks; the hero in a preview
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view, defocus.gdshader), TitleMenu, TitleBro
 levels/                     Level data only: a folder per world (level_01/) with a folder per level in it (level_01_01/, ...) holding its 1_1_<title>.sablevel.json, and common/ (the tile registry)
 assets/                     ALL pictures and sounds, as <category>/<feature>/:
@@ -68,7 +70,7 @@ assets/                     ALL pictures and sounds, as <category>/<feature>/:
 tools/
   lint.sh                   gdlint (GDScript, gdlintrc) and prettier (docs, settings); --fix repairs the formatting
   install_hooks.sh          Turns on the pre-commit hook (tools/hooks/pre-commit)
-  hooks/                    The git hooks: pre-commit runs lint, tests and every build
+  hooks/                    The git hooks: pre-commit runs lint and every build
   export_preset.sh          Exports one preset and checks the file was made (works around Godot's hanging headless export)
   build_all.sh              Builds web, Windows, Linux and the Android APK into build/ (git-ignored)
   build_apk.sh              Builds build/sabotage.apk (works around Godot's hanging headless export)

@@ -1,7 +1,7 @@
 class_name TitleMenu
 extends PanelContainer
 ## The title screen's menu, down the left side: one big button per entry, its name on the left and its icon on the right. Only the settings work so far; the rest are
-## places for what the game will have later (a level list, upgrades) and say "coming soon" on a tap; the shop sells the wardrobe's outfits (and, one day, gadgets and vehicles). Pressing a button emits `chosen` with the entry's id.
+## places for what the game will have later (a level list, upgrades) and say "coming soon" on a tap; the shop sells outfits and light attacks (and, one day, vehicles). Pressing a button emits `chosen` with the entry's id.
 ##
 ##   var menu := TitleMenu.new()
 ##   menu.chosen.connect(func(id: StringName) -> void: print(id))
@@ -16,7 +16,7 @@ const ENTRIES := [
 	{"id": &"levels", "label": "LEVELS", "icon": "icon_levels", "ready": false},
 	{"id": &"upgrades", "label": "UPGRADES", "icon": "icon_upgrades", "ready": false},
 	{"id": &"shop", "label": "SHOP", "icon": "icon_shop", "ready": true},
-	{"id": &"wardrobe", "label": "WARDROBE", "icon": "icon_wardrobe", "ready": true},
+	{"id": &"wardrobe", "label": "CUSTOMIZE", "icon": "icon_wardrobe", "ready": true},
 	{"id": &"settings", "label": "SETTINGS", "icon": "icon_settings", "ready": true},
 	{"id": &"exit", "label": "EXIT GAME", "icon": "icon_exit", "ready": true, "color": EXIT_COLOR},
 ]

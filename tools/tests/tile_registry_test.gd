@@ -45,14 +45,14 @@ func _main() -> void:
 				bad.append("%s has no behavior" % k["key"])
 	_check("every tile kind has its own id, key and character", bad.is_empty(), str(bad))
 	_check("there is room for more than the game's own tiles", kinds.size() > 100, str(kinds.size()))
-	var permanent := {1: "#", 2: "=", 3: "H", 4: "X", 6: "^", 8: "A", 26: "P", 27: "E", 28: "K", 29: "L", 30: "1", 38: "9", 39: "B", 0: "."}
+	var permanent := {1: "#", 2: "=", 3: "H", 4: "X", 6: "^", 8: "A", 26: "P", 27: "E", 29: "L", 30: "1", 38: "9", 39: "B", 0: "."}
 	var moved := []
 	for id in permanent:
 		if TileRegistry.char_for_id(int(id)) != permanent[id]:
 			moved.append(id)
 	_check("the game's own tiles keep their numbers (ground = 1, ladder = 3, AI Bro = 39 ...)", moved.is_empty(), str(moved))
 	var generic := kinds.filter(func(k: Dictionary) -> bool: return TileRegistry.is_generic(str(k["char"])))
-	_check("kinds without a built-in character have a behaviour and a sprite", generic.size() > 50 and generic.all(func(k: Dictionary) -> bool: return str(k.get("behavior", "")) in ["solid", "decor", "machine", "barrier", "powerup", "token"] and (k.get("sprite", {}) as Dictionary).size() > 0), str(generic.size()))
+	_check("kinds without a built-in character have a behaviour and a sprite", generic.size() > 50 and generic.all(func(k: Dictionary) -> bool: return str(k.get("behavior", "")) in ["solid", "decor", "machine", "barrier", "powerup", "token", "falling_ledge"] and (k.get("sprite", {}) as Dictionary).size() > 0), str(generic.size()))
 	_check("a generic kind's character is outside everything the game types", generic.all(func(k: Dictionary) -> bool: return str(k["char"]).unicode_at(0) >= TileRegistry.PRIVATE_BASE))
 	var solid := generic.filter(func(k: Dictionary) -> bool: return str(k["behavior"]) == "solid")
 	var decor := generic.filter(func(k: Dictionary) -> bool: return str(k["behavior"]) == "decor")

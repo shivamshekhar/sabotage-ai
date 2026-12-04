@@ -58,7 +58,8 @@ There is no limit on how many kinds of tile exist. They are listed in `levels/co
   picture behind the player; optional `z` depth and `tint` [r, g, b]) or `machine` (a decor machine with a `footprint`).
   **A new tile of those three kinds is only a new entry here and its art: no code changes.** `name` and `group` decide how the
   editor's palette shows it.
-- The kinds the game has always had (ground, ladders, spikes, pits, checkpoints, AI Bros, ...) have a `char`, the one-character
+- Number 28 was the checkpoint beacon, which is gone: it is not used again. 45 is the falling ledge (a kind without a built-in character).
+- The kinds the game has always had (ground, ladders, spikes, pits, AI Bros, ...) have a `char`, the one-character
   code the game uses for them inside. Everything else gets a private character derived from its id (`TileRegistry`), so a map
   inside the game is still a list of strings with one character per tile, with room for over 65,000 kinds.
 
@@ -72,8 +73,7 @@ The game's own kinds (id: key, character):
 | 6     | `spikes_floor` (hurt)                                                                                                                                                 | `^`             |     | 7     | `spikes_ceiling` (hurt)                                                                                                         | `v`                   |
 | 8-11  | `pit_toxic`, `pit_lava`, `pit_nuclear`, `pit_piranha` (deadly)                                                                                                        | `A` `F` `N` `W` |     | 30-38 | `laser_gate_1` ... `laser_gate_9`                                                                                               | `1`-`9`               |
 | 26    | `player_spawn` (exactly one)                                                                                                                                          | `P`             |     | 27    | `exit` (exactly one)                                                                                                            | `E`                   |
-| 28    | `checkpoint`                                                                                                                                                          | `K`             |     | 39    | `ai_bro` (stands on the tile below the marker)                                                                                  | `B`                   |
-| 29    | `lock_terminal` (2x3 machine, letter = bottom-left tile)                                                                                                              | `L`             |     |       |                                                                                                                                 |                       |
+| 29    | `lock_terminal` (2x3 machine, letter = bottom-left tile)                                                                                                              | `L`             |     | 39    | `ai_bro` (stands on the tile below the marker)                                                                                  | `B`                   |
 | 12-15 | `gpu_rack` 2x3, `supercomputer` 3x3, `monitoring_station` 4x3, `server_tower` 1x3 (bottom-left tile; the rest of the footprint, to the right and up, must stay empty) | `G` `S` `M` `R` |     | 16-25 | other decor: `lamp`, `siren`, `canister`, `panel_controls`, `panel_dark`, `rail`, `wall_monitor`, `tv_monitor`, `gear`, `slime` | `l i c k w r m t g ~` |
 
 `tools/level_cli.sh catalog tiles --search lamp` finds a kind; the editor's palette has a search box.
@@ -96,7 +96,7 @@ Catalog section `objects` lists each object type, the marker character it writes
   `"rotation": 90`, `180` or `270` (degrees clockwise). A turned spike or buzzsaw hurts on the side it now sits on.
 - `ai_bro` (`B`): health (hit points), damage (health points per hit), patrol_speed, chase_speed, jump_velocity, patrol_radius,
   sight_range, sight_height, lose_range, hit_range, hit_cooldown.
-- `checkpoint` (`K`), `exit` (`E`), `player_spawn` (`P`): a name only.
+- `exit` (`E`), `player_spawn` (`P`): a name only.
 - `lock_terminal` (`L`): `laser` (`auto` = the nearest gate, or `1`-`9`) and `minigame` (`random`, a minigame `id` from the
   level's `minigames` list, or a built-in kind name such as `dont_press`).
 - `tank_settings` ("Pit creature settings": a marker-less object keyed on the top-left tile of any deadly pit): fish_count (the number of

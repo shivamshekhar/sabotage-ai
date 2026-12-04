@@ -145,18 +145,15 @@ def ground(kind):
 
 
 # ------------------------------------------------------------------ ledges
-def ledge(kind):
-    """Catwalk, 70x70 canvas with art in the top 40px. kind: start | middle | end | single"""
+def ledge(kind, band=CYAN, broken=False):
+    """Catwalk, 70x70 canvas with art in the top 40px. kind: start | middle | end | single. `band` is the colour of the light strip under it; `broken` cracks the plate
+    and the strip (the falling ledge, see FallingLedge, which flickers between a blue and a red strip)."""
     W, H = T, 40
     im = canvas(T, T)
     d = ImageDraw.Draw(im)
     left_cap = kind in ("start", "single")
     right_cap = kind in ("end", "single")
 
-    # Hanging lattice under the plate
-    for x in range(-35, T + 35, 35):
-        d.line([(x * SS, 18 * SS), ((x + 17.5) * SS, 38 * SS)], fill=(50, 62, 90, 255), width=2 * SS)
-        d.line([((x + 17.5) * SS, 38 * SS), ((x + 35) * SS, 18 * SS)], fill=(50, 62, 90, 255), width=2 * SS)
     # Plate
     vgrad(d, 0, 0, T, 14, (62, 76, 108), (32, 40, 60))
     rect(d, 0, 0, T, 6, STEEL_LIP + (255,))
@@ -166,8 +163,8 @@ def ledge(kind):
     rect(d, 0, 13, T, 15, EDGE + (255,))
     x0 = 8 if left_cap else 0
     x1 = T - 8 if right_cap else T
-    rect(d, x0, 15, x1, 17.4, CYAN + (255,))
-    im = glow(im, [(x0, 15, x1, 17.4)], CYAN, 4, 150)
+    rect(d, x0, 15, x1, 17.4, band + (255,))
+    im = glow(im, [(x0, 15, x1, 17.4)], band, 4, 150)
     d = ImageDraw.Draw(im)
     # Rivets + seams
     for rx in (10, T - 10):
@@ -179,14 +176,17 @@ def ledge(kind):
         rect(d, 0, 0, 2.2, 15, EDGE + (255,))
     if right_cap:
         rect(d, T - 2.2, 0, T, 15, EDGE + (255,))
-    # Clear below the lattice
+    if broken:
+        # a jagged crack down through the plate and the strip (FallingLedge.CRACK is its lower end), with a bare wire hanging out of it
+        crack = [(34, 0), (39, 4), (36, 8), (43, 11), (40, 15), (44, 19)]
+        d.line([(x * SS, y * SS) for x, y in crack], fill=EDGE + (255,), width=int(2.6 * SS))
+        d.line([(36 * SS, 8 * SS), (30 * SS, 11 * SS)], fill=EDGE + (255,), width=int(1.4 * SS))
+        d.line([(43 * SS, 14 * SS), (47 * SS, 21 * SS), (45 * SS, 25 * SS)], fill=ORANGE + (255,), width=int(1.2 * SS))
+    # Clear below the ledge
     clear = Image.new("L", im.size, 0)
     ImageDraw.Draw(clear).rectangle([0, 0, T * SS, H * SS], fill=255)
     im.putalpha(ImageChops.multiply(im.getchannel("A"), clear))
     im = cut_corners(im, T, 14, tl=6 if left_cap else 0, tr=6 if right_cap else 0)
-    if left_cap:
-        # Trim the lattice start so it doesn't poke out past the chamfer
-        pass
     return finish(im)
 
 
@@ -306,7 +306,7 @@ def grade(img):
 
 GRADED_PROPS = [
     "monitor_text", "monitor_tv_text", "monitor_blank", "monitor_tv_blank", "gear_full",
-    "siren_blue", "siren_orange", "siren_green", "siren_yellow", "lamp_pole_green",
+    "siren_blue", "siren_orange", "siren_yellow", "lamp_pole_green",
     "canister_blue_vertical", "canister_yellow_vertical",
     "slime_floor_start", "slime_floor_middle", "slime_floor_end", "slime_floor_single", "slime_floor_bump",
     "panel_controls_start", "panel_controls_middle", "panel_controls_end",
@@ -344,6 +344,8 @@ if __name__ == "__main__":
         save(ground(k), f"ground_{k}")
     for k in ("start", "middle", "end", "single"):
         save(ledge(k), f"ledge_{k}")
+        save(ledge(k, broken=True), f"ledge_falling_{k}")
+        save(ledge(k, band=RED, broken=True), f"ledge_falling_{k}_red")
     save(ladder(True), "ladder_top")
     save(ladder(False), "ladder_middle")
     save(spikes(True), "spikes_up")

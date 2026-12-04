@@ -31,7 +31,6 @@ extends RefCounted
 ##   P  player spawn       E  exit door
 ##   A F N W  deadly pit liquids: toxic waste, lava, nuclear waste, a tank of robotic piranhas. Whoever falls in
 ##        dies (ordinary spikes ^ v only hurt).
-##   K  checkpoint (a green beacon: touching it sets where you respawn)
 ##   B  an AI Bro enemy, standing on the tile below the marker
 ##   1-9  a laser force field (a solid wall while on). Its id is the digit; the computer that switches it off is the lock
 ##        terminal paired with it (see terminals())
@@ -279,8 +278,6 @@ static func test_level() -> Array[String]:
 # ---- the pieces. Each draws itself starting at column c, on walking-surface row g, and returns the next free column.
 
 static func _s_flat(grid: LevelGrid, c: int, n: int, g: int, mark: String) -> int:
-	if mark.contains("K"):
-		grid.put(c + 1, g - 1, "K")
 	if mark.contains("B"):
 		grid.put(c + n / 2, g - 1, "B")
 	return c + n
@@ -543,7 +540,7 @@ const SEQ_SLAB := 4
 ## The pieces a plan can use (the first word of each entry): what they build, their parameters, how many columns they take
 ## and how they change the ground height. Used by the command-line level tool (tools/level_editor/CLI.md).
 const SEQ_PIECES := {
-	"flat": {"params": "columns, marks", "doc": "Flat ground. Marks (a string): K checkpoint, B AI Bro in the middle (needs 7+ columns for the Bro), P player spawn.", "columns": "n"},
+	"flat": {"params": "columns, marks", "doc": "Flat ground. Marks (a string): B AI Bro in the middle (needs 7+ columns for the Bro), P player spawn.", "columns": "n"},
 	"hurdle": {"params": "", "doc": "Two crates to hop onto and down from.", "columns": "3"},
 	"pit": {"params": "width, liquid", "doc": "A deadly pit (liquid A toxic, F lava, N nuclear, W piranha tank). 3 or 4 wide is a fair jump.", "columns": "width"},
 	"stones": {"params": "width, liquid", "doc": "A wide deadly pit crossed on two-tile stepping-stone ledges. Width 14 or 20.", "columns": "width"},
@@ -556,7 +553,7 @@ const SEQ_PIECES := {
 	"ladder_wall": {"params": "", "doc": "A 6-high wall with a ladder up its near side; climb, cross the top (a spike), drop down.", "columns": "6"},
 	"tunnel": {"params": "laser id 1-9", "doc": "A low-ceilinged tunnel with spikes, a lock terminal and its laser gate. Each gate id may be used once per level.", "columns": "12"},
 	"tunnel_plain": {"params": "", "doc": "A low tunnel with spikes and an AI Bro inside.", "columns": "14"},
-	"arena": {"params": "", "doc": "A 14-wide flat arena with a checkpoint and two AI Bros.", "columns": "14"},
+	"arena": {"params": "", "doc": "A 14-wide flat arena with two AI Bros.", "columns": "14"},
 	"rise": {"params": "rows (1-8)", "doc": "A ladder up a cliff: the ground after it is that many rows higher.", "columns": "3"},
 	"climb": {"params": "rows (1-4)", "doc": "A staircase of one-way ledges rising one row each: the ground after it is that many rows higher.", "columns": "3 + 5 * rows"},
 	"drop": {"params": "rows (1-6)", "doc": "A cliff down: the ground after it is that many rows lower (keep it at 6 or less; more kills).", "columns": "3"},
@@ -617,9 +614,8 @@ static func _s_rise(grid: LevelGrid, c: int, g: int, h: int) -> int:
 	return c + 3
 
 
-## A bigger flat arena with two AI Bros and a checkpoint, for the end of a level.
+## A bigger flat arena with two AI Bros, for the end of a level.
 static func _s_arena(grid: LevelGrid, c: int, g: int) -> int:
-	grid.put(c + 1, g - 1, "K")
 	grid.put(c + 4, g - 1, "B")
 	grid.put(c + 10, g - 1, "B")
 	return c + 14

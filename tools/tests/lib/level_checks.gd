@@ -92,7 +92,7 @@ static func _door_room_check(id: String, rows: Array[String]) -> Dictionary:
 				var rr := r - up
 				var cc := c + side
 				var cell := "#" if rr < 0 or cc < 0 or cc >= rows[rr].length() else rows[rr][cc]
-				if (up > 0 or side != 0) and (Level.SOLID.contains(cell) or cell == "="):
+				if (up > 0 or side != 0) and (Level.SOLID.contains(cell) or cell == "=" or cell == TileRegistry.FALLING_LEDGE_CHAR):
 					blocked.append(Vector2i(cc, rr))
 	return _result("%s: the exit door has room (%d tiles up, %d beside it)" % [id, tiles_high, tiles_aside], blocked.is_empty(), str(blocked))
 
@@ -106,13 +106,6 @@ static func _traversal_checks(id: String, rows: Array[String]) -> Array[Dictiona
 	out.append(_result(tag + "the exit can be reached from the start", not route.is_empty(), "%d steps" % route.size()))
 	var stuck := solver.stuck_nodes()
 	out.append(_result(tag + "no spot the player can reach is a dead end", stuck.is_empty(), "%d stuck, first %s" % [stuck.size(), stuck.slice(0, 3)]))
-	var coreach := solver.coreachable()
-	var bad := []
-	for r in rows.size():
-		for c in rows[r].length():
-			if rows[r][c] == "K" and not coreach.has(solver.key_for((c + 0.5) * Level.T, (r + 1) * Level.T)):
-				bad.append(Vector2i(c, r))
-	out.append(_result(tag + "from every checkpoint the exit can still be reached", bad.is_empty(), str(bad)))
 	return out
 
 

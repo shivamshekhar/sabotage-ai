@@ -71,9 +71,8 @@ func _drop_world() -> void:
 
 
 ## Wear `torso` (the rest of the outfit as it is) and throw once; returns the shot that was made (null if none in time).
-func _shoot_with(torso: StringName) -> Node2D:
-	Wardrobe.reset()
-	Wardrobe.change(&"torso", torso)
+func _shoot_with(attack: StringName) -> Node2D:
+	Loadout.equip_attack(attack)
 	var made: Array[Node2D] = []
 	player.threw.connect(func(shot: Node2D) -> void: made.append(shot))
 	player.attack_light()
@@ -87,59 +86,53 @@ func _shoot_with(torso: StringName) -> Node2D:
 func _main() -> void:
 	InputSetup.register()
 	Wardrobe.file = "user://light_attack_test.cfg"
+	Loadout.file = "user://light_attack_test_loadout.cfg"
 	await _wait(2)
 
-	# ---- which light attack goes with which torso
-	var kinds := {&"martial_gi": LightAttack.Kind.HOMING_BLAST, &"shinobi_vest": LightAttack.Kind.THROWN, &"leather_vest": LightAttack.Kind.THROWN,
-			&"smock": LightAttack.Kind.THROWN, &"aloha_shirt": LightAttack.Kind.BUBBLE, &"t_shirt": LightAttack.Kind.THROWN, &"sleeveless": LightAttack.Kind.THROWN}
-	var wrong: Array[String] = []
-	for torso: StringName in kinds:
-		if LightAttack.for_torso(torso)["kind"] != kinds[torso]:
-			wrong.append(str(torso))
-	_check("every torso has the light attack it should", wrong.is_empty(), str(wrong))
-	var every_object := true
-	for torso: StringName in LightAttack.BY_TORSO:
-		var attack := LightAttack.for_torso(torso)
-		if attack["kind"] == LightAttack.Kind.THROWN:
-			for i in PICKS:
-				if not SpriteLibrary.PROJECTILES.has(LightAttack.pick_object(attack)):
-					every_object = false
-	_check("and what a torso throws is always an object that has a picture", every_object)
+	# ---- the attacks there are, and equipping them
+	Wallet.forget()
+	Loadout.forget()
+	_check("a new player has the everyday attack, and the others cannot be equipped", Loadout.attack() == LightAttack.DEFAULT_ID and not Loadout.equip_attack(&"shuriken") and Loadout.attack() == LightAttack.DEFAULT_ID)
+	_check("the shop sells the energy blast, the shuriken and the bubble gun, 500 each", LightAttack.shop_ids() == ([&"energy_blast", &"shuriken", &"bubble_gun"] as Array[StringName])
+			and LightAttack.shop_ids().all(func(id: StringName) -> bool: return LightAttack.by_id(id)["price"] == 500))
+	_check("no attack shares its id with an outfit", LightAttack.shop_ids().all(func(id: StringName) -> bool: return WardrobeCatalog.outfit_preset(id).is_empty()))
+	Wardrobe.wear(&"masked_ninja")
+	_check("an outfit does not change the attack", Loadout.attack() == LightAttack.DEFAULT_ID)
+	Wardrobe.reset()
 	seed(7)
-	var allowed := {&"shinobi_vest": ["shuriken"], &"leather_vest": SpriteLibrary.projectiles_in("guitars") + ["vinyl_record"],
-			&"smock": SpriteLibrary.projectiles_in("paintings") + ["paintbrush", "palette"]}
+	var everyday: Array[String] = []
+	for entry: String in LightAttack.EVERYDAY:
+		everyday.append_array([entry] if SpriteLibrary.PROJECTILES.has(entry) else SpriteLibrary.projectiles_in(entry))
 	var strays: Array[String] = []
-	for torso: StringName in allowed:
-		for i in PICKS:
-			var picked := LightAttack.pick_object(LightAttack.for_torso(torso))
-			if not allowed[torso].has(picked):
-				strays.append("%s throws %s" % [torso, picked])
-	_check("the ninja throws shuriken, the rocker guitars and discs, the painter paintings, brushes and palettes", strays.is_empty(), str(strays))
-	var everyday_ok := true
 	for i in PICKS:
-		everyday_ok = everyday_ok and LightAttack.EVERYDAY.has(LightAttack.pick_object(LightAttack.for_torso(&"t_shirt")))
-	_check("a torso with no attack of its own throws the everyday objects", everyday_ok)
-	_check("an energy blast costs half the energy of a throw, the other attacks the full cost", is_equal_approx(LightAttack.energy_cost(LightAttack.for_torso(&"martial_gi")), Player.THROW_ENERGY_COST * 0.5)
-			and is_equal_approx(LightAttack.energy_cost(LightAttack.for_torso(&"smock")), Player.THROW_ENERGY_COST))
+		var picked := LightAttack.pick_object(LightAttack.equipped())
+		if not everyday.has(picked):
+			strays.append(picked)
+	_check("the everyday attack throws everyday things", strays.is_empty(), str(strays))
+	_check("an energy blast costs half the energy of a throw, the other attacks the full cost", is_equal_approx(LightAttack.energy_cost(LightAttack.by_id(&"energy_blast")), Player.THROW_ENERGY_COST * 0.5)
+			and is_equal_approx(LightAttack.energy_cost(LightAttack.by_id(&"shuriken")), Player.THROW_ENERGY_COST))
 	_check("a blast does half of what a thrown object does", HomingBlast.DAMAGE == Projectile.DAMAGE / 2 and HomingBlast.DAMAGE > 0, str(HomingBlast.DAMAGE))
+	_check("the toy gun may be fired again sooner than a throw", LightAttack.by_id(&"bubble_gun")["cooldown_share"] < 1.0)
+	for id in LightAttack.shop_ids():
+		Wallet.grant(id)
 
 	# ---- the shot that is made follows the torso, also for an outfit put together by hand
 	_make_world()
 	await _wait(3)
-	var shot := await _shoot_with(&"shinobi_vest")
-	_check("a shinobi vest throws a shuriken", shot is Projectile and (shot as Projectile).object_name == "shuriken")
+	var shot := await _shoot_with(&"shuriken")
+	_check("the shuriken attack throws a shuriken", shot is Projectile and (shot as Projectile).object_name == "shuriken")
 	_check("which whirls much faster than other thrown things", shot is Projectile and (shot as Projectile).spin_speed() >= Projectile.SPIN_SPEED * 3.0)
 	await _wait(30)
 	player.energy.set_level(1.0)
 	var level_before := player.energy.level
-	var other := await _shoot_with(&"martial_gi")
-	_check("a martial-arts gi, worn with the other pieces as they were, fires an energy blast", other is HomingBlast)
-	_check("and the shot took that energy from the bar", is_equal_approx(player.energy.level, level_before - LightAttack.energy_cost(LightAttack.for_torso(&"martial_gi"))), "%.3f" % player.energy.level)
+	var other := await _shoot_with(&"energy_blast")
+	_check("the energy blast attack fires an energy blast", other is HomingBlast)
+	_check("and the shot took that energy from the bar", is_equal_approx(player.energy.level, level_before - LightAttack.energy_cost(LightAttack.by_id(&"energy_blast"))), "%.3f" % player.energy.level)
 	var fist := player.visuals().fist_front(1)
 	_check("and the blast leaves the fist", other.global_position.distance_to(fist) < NOZZLE_MARGIN, "%.1f px from it" % other.global_position.distance_to(fist))
 	await _wait(30)
-	var bubble := await _shoot_with(&"aloha_shirt")
-	_check("an aloha shirt blows a bubble", bubble is Bubble)
+	var bubble := await _shoot_with(&"bubble_gun")
+	_check("the bubble gun blows a bubble", bubble is Bubble)
 	var nozzle := player.visuals().toy_gun_muzzle(1)
 	_check("a bubble leaves the nozzle of the toy gun", bubble.global_position.distance_to(nozzle) < NOZZLE_MARGIN, "%.1f px from it" % bubble.global_position.distance_to(nozzle))
 	var hand_y := bubble.global_position.y
@@ -166,7 +159,7 @@ func _main() -> void:
 	_make_world()
 	await _wait(3)
 	var high := _bro(Vector2(player.global_position.x + 420.0, player.global_position.y + HIGH_ENEMY_Y))
-	var homing := await _shoot_with(&"martial_gi")
+	var homing := await _shoot_with(&"energy_blast")
 	waited = 0
 	while is_instance_valid(homing) and waited < WAIT_CAP:
 		await process_frame
@@ -177,7 +170,7 @@ func _main() -> void:
 	_make_world()
 	await _wait(3)
 	var near := _bro(Vector2(player.global_position.x + 260.0, player.global_position.y))
-	var blown := await _shoot_with(&"aloha_shirt")
+	var blown := await _shoot_with(&"bubble_gun")
 	waited = 0
 	while is_instance_valid(blown) and waited < WAIT_CAP:
 		await process_frame
@@ -185,20 +178,23 @@ func _main() -> void:
 	_check("a bubble hurts the enemy it meets like a thrown object does", near.health == near.max_health - Bubble.DAMAGE, "%d of %d" % [near.health, near.max_health])
 	await _drop_world()
 
-	# ---- the toy gun is in the hand while throwing, for the outfit that blows bubbles only
+	# ---- the toy gun is in the hand while throwing, with the bubble gun equipped only
 	Wardrobe.reset()
 	var plain := Wardrobe.outfit().copy()
-	var aloha := plain.copy()
-	aloha.set_style(&"torso", &"aloha_shirt")
-	var seen := true
+	Loadout.equip_attack(&"shuriken")
 	var absent := true
 	for pose in OutfitComposer.TOY_GUN_POSES:
-		seen = seen and OutfitComposer.part_image(aloha, pose, &"gun") != null
 		absent = absent and OutfitComposer.part_image(plain, pose, &"gun") == null
-	_check("the aloha shirt holds a toy gun in both throwing poses", seen)
-	_check("an outfit without bubbles has no gun in the throwing poses", absent)
-	_check("and the shooting pose has its gun whatever is worn", OutfitComposer.part_image(plain, "shoot", &"gun") != null and OutfitComposer.part_image(aloha, "shoot", &"gun") != null)
-	_check("the picture of the throw differs with the toy gun", OutfitComposer.compose(aloha, "action2").get_data() != OutfitComposer.compose(plain, "action2").get_data())
+	var without := OutfitComposer.texture(plain, "action2")
+	Loadout.equip_attack(&"bubble_gun")
+	var seen := true
+	for pose in OutfitComposer.TOY_GUN_POSES:
+		seen = seen and OutfitComposer.part_image(plain, pose, &"gun") != null
+	_check("with the bubble gun the hero holds a toy gun in both throwing poses, whatever is worn", seen)
+	_check("without it there is no gun in the throwing poses", absent)
+	_check("and the kept picture of the throw follows", OutfitComposer.texture(plain, "action2") != without)
+	Loadout.forget()
+	Wallet.forget()
 	Wardrobe.reset()
 	Wardrobe.forget()
 	print("ALL PASS" if ok else "SOME FAILED")

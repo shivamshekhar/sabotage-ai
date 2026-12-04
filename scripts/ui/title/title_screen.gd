@@ -258,10 +258,24 @@ func _on_menu(id: StringName) -> void:
 		_shop.closed.connect(func() -> void: _shop = null)
 		return
 	if id == &"wardrobe":
-		_wardrobe = WardrobePanel.open(self)
-		_wardrobe.closed.connect(func() -> void: _wardrobe = null)
+		_open_customize()
 		return
 	_show_soon()
+
+
+## The CUSTOMIZE window, on its first tab or on `tab` (the attacks on the tab of `kind`). Its way to the shop opens the shop's gadgets on the same kind, and closing that shop comes back.
+func _open_customize(tab := &"", kind := AttackShelf.LIGHT) -> void:
+	_wardrobe = WardrobePanel.open(self)
+	if tab != &"":
+		_wardrobe.show_tab(tab)
+		_wardrobe.show_kind(kind)
+	_wardrobe.closed.connect(func() -> void: _wardrobe = null)
+	_wardrobe.shop_requested.connect(func(wanted: StringName) -> void:
+		_wardrobe = null
+		_shop = ShopPanel.open(self, &"gadgets", wanted)
+		_shop.closed.connect(func() -> void:
+			_shop = null
+			_open_customize(&"attacks", wanted)))
 
 
 ## "Are you sure you want to exit?": the game closes only if the player says yes (see GameExit).

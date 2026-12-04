@@ -54,7 +54,7 @@ func _init(map: Array[String], rotations: Dictionary = {}) -> void:
 			var i := r * cols + c
 			if ch == "#" or ch == "X" or ch == "O" or ch == TileRegistry.SOLID_CHAR:
 				_solid_grid[i] = 1
-			if ch == "=" or (ch == "H" and (r == 0 or rows[r - 1][c] != "H")):
+			if ch == "=" or ch == TileRegistry.FALLING_LEDGE_CHAR or (ch == "H" and (r == 0 or rows[r - 1][c] != "H")):
 				_oneway_grid[i] = 1
 			match ch:
 				"^", "v", "Z":          # a buzzsaw hurts like floor spikes

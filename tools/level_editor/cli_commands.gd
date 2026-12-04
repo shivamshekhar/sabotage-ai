@@ -40,7 +40,7 @@ Edit a level
   fill <file> <col0> <row0> <col1> <row1> <tile> a rectangle of tiles ('0' / '.' erases)
   rotate <file> <col> <row> <degrees>            turn a tile clockwise (0, 90, 180, 270): spikes, buzzsaws, crates and decor
   place <file> <type> <col> <row> [--name TEXT] [--prop key=value ...] [--id DIGIT --height N]
-                                                 put an object: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, laser_gate
+                                                 put an object: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, exit, player_spawn, lock_terminal, laser_gate
                                                  (laser_gate needs --id 1-9 and --height: it grows upward from <row>), tank_settings
   remove <file> <col> <row>                      erase the tile and forget the object there
   set <file> player|terrain|meta key=value ...   player values, terrain values (gravity_scale ...), title/id/next
@@ -58,7 +58,7 @@ Learn what exists
   help
 """
 
-const EXAMPLE_PLAN := [["flat", 8, "PK"], ["hurdle"], ["flat", 4], ["pit", 3, "A"], ["flat", 4], ["spikes"], ["flat", 3, "K"], ["rise", 5], ["flat", 8, "B"], ["tunnel", "1"], ["flat", 7, "B"], ["drop", 3], ["flat", 6, "K"], ["exit"]]
+const EXAMPLE_PLAN := [["flat", 8, "P"], ["hurdle"], ["flat", 4], ["pit", 3, "A"], ["flat", 4], ["spikes"], ["flat", 3], ["rise", 5], ["flat", 8, "B"], ["tunnel", "1"], ["flat", 7, "B"], ["drop", 3], ["flat", 6, "K"], ["exit"]]
 
 
 ## Run one command. `args` are the words after the program name. Returns {"ok": bool, ...}; the command's own data is in the other keys.
@@ -282,11 +282,10 @@ static func _row_set(data: Dictionary, c: int, r: int, ch: String) -> String:
 
 
 static func _counts(rows: Array[String]) -> Dictionary:
-	var n := {"bros": 0, "checkpoints": 0, "lasers": 0, "terminals": 0, "pit_cells": 0, "spike_cells": 0, "ladder_cells": 0, "ledge_cells": 0}
+	var n := {"bros": 0, "lasers": 0, "terminals": 0, "pit_cells": 0, "spike_cells": 0, "ladder_cells": 0, "ledge_cells": 0}
 	var gates := {}
 	for line in rows:
 		n["bros"] += line.count("B")
-		n["checkpoints"] += line.count("K")
 		n["terminals"] += line.count("L")
 		for ch in line:
 			if ch >= "1" and ch <= "9":
@@ -648,7 +647,7 @@ static func _place_cmd(data: Dictionary, pos: Array, flags: Dictionary) -> Dicti
 	var r := int(pos[3])
 	var entry := _entry("objects", "type", kind)
 	if entry.is_empty():
-		return {"ok": false, "error": "Unknown object type '%s'. Types: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, checkpoint, exit, player_spawn, lock_terminal, laser_gate, tank_settings." % kind}
+		return {"ok": false, "error": "Unknown object type '%s'. Types: ai_bro, drone_saucer, drone_quad, drone_orb, drone_wing, exit, player_spawn, lock_terminal, laser_gate, tank_settings." % kind}
 	var objects: Dictionary = data["objects"]
 	if kind == "laser_gate":
 		var id := _flag(flags, "id")
