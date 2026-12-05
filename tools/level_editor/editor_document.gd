@@ -438,7 +438,7 @@ func problem_for(rows_arr: Array, c: int, r: int, ch: String) -> Dictionary:
 			typed.append(row)
 		var span := LevelData.bro_flat_span(typed, c, r)
 		if span < LevelData.bro_min_flat_tiles():
-			return {"level": "warn", "text": "An AI Bro needs %d tiles of flat ground (%d here)." % [LevelData.bro_min_flat_tiles(), span]}
+			return {"level": "warn", "text": "An AI Bro needs %d tiles of flat ground, %d tiles high (%d here)." % [LevelData.bro_min_flat_tiles(), LevelData.bro_headroom_tiles(), span]}
 	elif (ch == "l" or ch == "i" or ch == "c") and LevelFile.rotation_at(data, c, r) == 0:     # (a turned one may hang or stick out of a wall)
 		if r + 1 >= h or not SOLID.contains(TileRegistry.physics_char((rows_arr[r + 1] as String)[c])):
 			return {"level": "warn", "text": "%s must stand on a solid tile." % _name_of(ch)}

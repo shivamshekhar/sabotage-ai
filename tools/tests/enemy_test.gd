@@ -272,5 +272,43 @@ func _main() -> void:
 	_check("the player that falls into a deadly pit dies", causes == ["pit"], str(causes))
 	_check("and is back at the respawn point with full health", player.global_position.distance_to(player.spawn) < 5.0 and player.health == Player.MAX_HEALTH)
 
+	main.queue_free()
+	await _wait(3)
+	await _low_corridor()
+
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
+
+
+## A corridor just two tiles high: the level accepts a Bro there (and no lower), and the Bro paces in it.
+func _low_corridor() -> void:
+	var wall := "#".repeat(12)
+	var air := ".".repeat(12)
+	var two: Array[String] = [wall, air, air, wall]
+	var one: Array[String] = [wall, wall, air, wall]
+	_check("a Bro may be placed in a corridor 2 tiles high", LevelData.bro_flat_span(two, 5, 2) == 12 and 12 >= LevelData.bro_min_flat_tiles(), str(LevelData.bro_flat_span(two, 5, 2)))
+	_check("but not in one that is lower than it is", LevelData.bro_flat_span(one, 5, 2) == 0)
+	var world := Node2D.new()
+	root.add_child(world)
+	for y: float in [50.0, -float(LevelData.bro_headroom_tiles() * Level.T) - 50.0]:      # (the floor's top is at 0, the ceiling's underside two tiles over it)
+		var body := StaticBody2D.new()
+		body.collision_layer = PhysicsLayers.WORLD
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(3000.0, 100.0)
+		shape.shape = rect
+		body.position = Vector2(0.0, y)
+		body.add_child(shape)
+		world.add_child(body)
+	var bro := AIBro.new()
+	world.add_child(bro)
+	var left := 0.0
+	var right := 0.0
+	var level_feet := true
+	for i in 600:
+		await physics_frame
+		left = minf(left, bro.position.x)
+		right = maxf(right, bro.position.x)
+		level_feet = level_feet and absf(bro.position.y) < 2.0
+	_check("and there it paces, feet on the floor", right - left > AIBro.PATROL_RADIUS and level_feet, "%.0f to %.0f" % [left, right])
+	world.queue_free()

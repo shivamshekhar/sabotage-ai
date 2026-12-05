@@ -9,7 +9,7 @@
   (`tools/tests/lib/test_arena.gd` + `tools/tests/fixtures/arena.sablevel.json`), in the larger test hall (`test_hall.gd` + `hall.sablevel.json`: far-apart Bros, pits, a laser gate) or the test boss arena (`test_boss_arena.gd`)
   or in the code-built test level, never in a real level, so redesigning a level never breaks them.
 - **Level tests are generic.** `tools/tests/level_traversal_test.gd` (checks in `tools/tests/lib/level_checks.gd`) takes any level and asks whether it can
-  be played: exit reachable, no dead ends, gates have computers and really block, power-up box reachable. Do not write tests that check where a tile or an
+  be played: exit reachable, no dead ends, gates have computers, power-up box reachable. Do not write tests that check where a tile or an
   enemy is placed. `LEVEL=level_01_03` or `LEVEL_FILE=path` runs it on one level.
 - Code must pass `tools/lint.sh` (gdlint and prettier; see docs/testing.md). Fix a finding instead of switching a rule off; a rule is switched off in `gdlintrc` only with its reason.
 - Scratch tests, probes and screenshots go in `tmp/`, never in `tools/tests/` unless they are meant to stay.

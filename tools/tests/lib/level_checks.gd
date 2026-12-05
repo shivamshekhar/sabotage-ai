@@ -2,7 +2,7 @@ class_name LevelChecks
 extends RefCounted
 ## Generic checks for ANY level, given only its id (a folder in levels/, or LevelData.FILE_ID after LevelData.use_file()). They never look at where
 ## things are placed: they ask whether the level can be played. Can the player get from the start to the exit? Is there a spot they can reach and
-## never leave? Does every laser gate have its computer in front of it, and does a gate really block the way?
+## never leave? Does every laser gate have its computer in front of it, and (Gates need not block the way: a level may have a harder route past one.)
 ## Each check returns a result {"name": String, "ok": bool, "detail": String}; run() returns all of them. The level solver (level_solver.gd) walks
 ## the level the way the player moves.
 ##
@@ -67,7 +67,6 @@ static func run(id: String) -> Array[Dictionary]:
 	var is_boss := BossFight.boss_of(id) != ""
 	out.append(_result(tag + "one start, and %s" % ("no exit (the boss ends it)" if is_boss else "one exit"),
 			_count(rows, "P") == 1 and _count(rows, "E") == (0 if is_boss else 1)))
-	out.append_array(_gate_seal_checks(id, rows))
 	out.append(_sign_check(id, rows))
 	if is_boss:
 		return out
@@ -124,7 +123,6 @@ static func _gate_checks(id: String, rows: Array[String]) -> Array[Dictionary]:
 	out.append(_result(tag + "every laser gate has a computer", terminals.size() == gates.size(), "%d computers, %d gates" % [terminals.size(), gates.size()]))
 	if ids.is_empty():
 		return out
-	out.append(_result(tag + "with every gate closed the exit cannot be reached (no way round a gate)", _solve(_gates_as_walls(rows, ids), LevelData.rotations(id)).route().is_empty()))
 	for k in ids.size():
 		var world := _solve(_gates_as_walls(rows, ids.slice(k)), LevelData.rotations(id))
 		var computer := {}
@@ -139,25 +137,6 @@ static func _gate_checks(id: String, rows: Array[String]) -> Array[Dictionary]:
 				reached = true
 				break
 		out.append(_result(tag + "with gates %s onwards closed, the computer for gate %s can be reached" % [ids[k], ids[k]], reached))
-	return out
-
-
-## Every gate is sealed from the floor to the ceiling: above the slab over a gate there must be solid tiles all the way up, or a vehicle with a booster
-## could fly over it.
-static func _gate_seal_checks(id: String, rows: Array[String]) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var top_of := {}
-	for r in rows.size():
-		for c in rows[r].length():
-			if _is_gate(rows[r][c]) and not top_of.has(c):
-				top_of[c] = r
-	for c in top_of:
-		var open_row := -1
-		for r in range(2, int(top_of[c])):
-			if not Level.SOLID.contains(rows[r][c]):
-				open_row = r
-				break
-		out.append(_result("%s: the laser gate in column %d is sealed up to the ceiling (nothing can pass over it)" % [id, c], open_row < 0, "open at row %d" % open_row))
 	return out
 
 

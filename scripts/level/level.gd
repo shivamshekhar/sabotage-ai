@@ -573,7 +573,7 @@ func _process(delta: float) -> void:
 func _spawn_bro(c: int, r: int) -> void:
 	# A Bro needs flat ground to pace on; one placed where there is not enough is skipped (with a warning)
 	if LevelData.bro_flat_span(_map, c, r) < LevelData.bro_min_flat_tiles():
-		push_warning("AI Bro at (%d, %d) not spawned: it needs %d tiles of flat ground" % [c, r, LevelData.bro_min_flat_tiles()])
+		push_warning("AI Bro at (%d, %d) not spawned: it needs %d tiles of flat ground, %d tiles high" % [c, r, LevelData.bro_min_flat_tiles(), LevelData.bro_headroom_tiles()])
 		return
 	var bro := AIBro.new()
 	if not _data.is_empty():

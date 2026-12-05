@@ -94,7 +94,7 @@ level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools
   `W` piranha tank) kill, and each has creatures that leap out of it (puffer fish and poison gas in the toxic waste, lava balls in the
   lava, glowing eels in the glowing nuclear waste, robot piranhas in the tank; see [gameplay.md](gameplay.md)). Falling further than the
   fall-death height also kills.
-- **AI Bros** (`B`) need flat ground to pace on; the builder and the validator report a Bro without room.
+- **AI Bros** (`B`) need flat ground to pace on, at least 2 tiles high (in a corridor that low neither they nor the player have room to jump); the builder and the validator report a Bro without room.
 - **Searcher drones** (`D` saucer, `Q` quadcopter, `U` orb sentry, `Y` hunter wing) hover in the middle of their tile: put them in open air, about three or four tiles above where the player walks, so that their light reaches the floor (it reaches 300 px) and there is room for their beat (160 px either side).
 - **Checkpoints** are the gate computers: unlocking one makes it the place you respawn. Before the first, you respawn at the level's start.
 - **Falling ledges** (`ledge_falling`) give way 0.5 s after being stood on (select a tile in the editor to change its delay) and come back only when the player dies: never leave one as the only way back from a place a player
@@ -125,6 +125,6 @@ The hero is the `player` character (our own art in `assets/characters/saboteur/`
 
 ## Laser gates and power-up boxes
 
-A laser gate must close its corridor completely: the gate fills the corridor from the floor to the slab above it, and above the slab a pillar of ground tiles runs on up to the ceiling (a vehicle with a booster could otherwise fly over the slab). `tools/tests/powerup_levels_test.gd` checks that every gate column is solid from the ceiling down to the gate and that a flying mech cannot get past any gate.
+A laser gate is a checkpoint the player chooses to clear: unlocking its computer sets the respawn point. A level may offer a harder route past a gate that rewards the player (with tokens, say); where there should be none, fill the corridor from the floor to the slab above it and run a pillar of ground up to the ceiling.
 
 A level may have power-up boxes (none, one or several; tile `powerup_box`, group "Pickups"): none is required. Where a box goes is up to the designer (a good one is a challenge: over a pit or gap, a tile or two past a ledge's end and two rows above it, so the player jumps from the ledge to come down on it). `powerup_levels_test` checks, for every box in a level that is not a boss arena, that a player on foot can reach it.

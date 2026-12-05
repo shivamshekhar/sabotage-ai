@@ -440,18 +440,23 @@ static func bro_min_flat_tiles() -> int:
 	return ceili((2.0 * AIBro.PATROL_RADIUS + AIBro.BODY_SIZE.x) / Level.T)
 
 
-## True if a Bro could stand in tile (c, r): ground under it, and nothing solid, no gate and no liquid in it or the
-## two tiles above. Floor spikes do not count against it (Bros are immune to them).
+## The tiles of height a Bro needs, from its own: as many as its body fills (in a space that low it paces and fights, and has no room to jump).
+static func bro_headroom_tiles() -> int:
+	return ceili(AIBro.BODY_SIZE.y / Level.T)
+
+
+## True if a Bro could stand in tile (c, r): ground under it, and nothing solid, no gate and no liquid in the
+## bro_headroom_tiles() from it upwards. Floor spikes do not count against it (Bros are immune to them).
 static func bro_can_stand(rows: Array[String], c: int, r: int) -> bool:
 	return _can_stand(TileRegistry.physics_rows(rows), c, r)
 
 
 static func _can_stand(rows: Array[String], c: int, r: int) -> bool:   # `rows` are physics rows (see TileRegistry.physics_rows)
-	if c < 0 or c >= rows[r].length() or r < 2 or r + 1 >= rows.size():
+	if c < 0 or c >= rows[r].length() or r < bro_headroom_tiles() - 1 or r + 1 >= rows.size():
 		return false
 	if not "#=@".contains(rows[r + 1][c]):
 		return false
-	for dr in range(0, 3):
+	for dr in bro_headroom_tiles():
 		if "#@XOH=123456789AFNW".contains(rows[r - dr][c]):
 			return false
 	return true

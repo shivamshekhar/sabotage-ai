@@ -89,6 +89,7 @@ var _exit_question: ConfirmDialog
 var _shop: ShopPanel
 var _naming: NameDialog
 var _wardrobe: WardrobePanel
+var _levels: LevelsPanel
 var _started := false
 var _walking := false
 var _clock := 0.0
@@ -142,7 +143,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _started or _settings != null or _wardrobe != null or _exit_question != null or _shop != null or _naming != null:
+	if _started or _settings != null or _wardrobe != null or _exit_question != null or _shop != null or _naming != null or _levels != null:
 		return
 	var key_start: bool = event is InputEventKey and event.pressed and not event.echo and KeyBindings.START_KEYS.has(int(event.keycode))
 	var tap_start: bool = _touch and ((event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT))
@@ -253,6 +254,11 @@ func _on_menu(id: StringName) -> void:
 	if id == &"exit":
 		_ask_to_exit()
 		return
+	if id == &"levels":
+		_levels = LevelsPanel.open(self)
+		_levels.closed.connect(func() -> void: _levels = null)
+		_levels.chosen.connect(_play_level)
+		return
 	if id == &"shop":
 		_shop = ShopPanel.open(self)
 		_shop.closed.connect(func() -> void: _shop = null)
@@ -276,6 +282,14 @@ func _open_customize(tab := &"", kind := AttackShelf.LIGHT) -> void:
 		_shop.closed.connect(func() -> void:
 			_shop = null
 			_open_customize(&"attacks", wanted)))
+
+
+## A level picked in LEVELS: a new game that starts there.
+func _play_level(level_id: String) -> void:
+	_levels = null
+	GameStats.reset()
+	LevelData.selected_id = level_id
+	_begin()
 
 
 ## "Are you sure you want to exit?": the game closes only if the player says yes (see GameExit).
@@ -308,7 +322,9 @@ func _begin() -> void:
 		PlayerProfile.give_name(hero_name)
 		_naming = null
 		_start())
-	_naming.cancelled.connect(func() -> void: _naming = null)
+	_naming.cancelled.connect(func() -> void:
+		_naming = null
+		LevelData.selected_id = "")
 
 
 ## The hero has a name and the player starts the game: the lettering and menu fade, the door opens and the hero walks to it.

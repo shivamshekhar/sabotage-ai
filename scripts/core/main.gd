@@ -210,6 +210,7 @@ func _on_boss_defeated() -> void:
 
 func _on_goal_reached() -> void:
 	# Finishing a level loads the next one; after the last (or a level with no next) it starts again.
+	Progress.clear(_level_id)      # (it can be played again from the title screen's LEVELS)
 	var next := LevelData.next_id(_level_id)
 	var again := next == ""
 	if again:

@@ -85,7 +85,7 @@ func _main() -> void:
 	_check("the ones that do not work yet are tagged", soon_tags == TitleMenu.ENTRIES.filter(func(e: Dictionary) -> bool: return not e["ready"]).size())
 	_check("the distant backdrop is built (a viewport with the real pits in it)", title.find_children("*", "SubViewport", true, false).size() == 1 and title.find_children("*", "PitHazard", true, false).size() >= 3)
 	_check("the hero stands left of the door", title._hero.position.x < title._door.position.x - 100.0)
-	title._on_menu(&"levels")
+	title._on_menu(&"upgrades")
 	_check("a menu entry that does not work yet says coming soon", title._soon.modulate.a > 0.9 and title._settings == null)
 	title._on_menu(&"settings")
 	await _wait(3)

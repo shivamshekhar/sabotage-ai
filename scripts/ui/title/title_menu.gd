@@ -1,7 +1,7 @@
 class_name TitleMenu
 extends PanelContainer
-## The title screen's menu, down the left side: one big button per entry, its name on the left and its icon on the right. Only the settings work so far; the rest are
-## places for what the game will have later (a level list, upgrades) and say "coming soon" on a tap; the shop sells outfits and light attacks (and, one day, vehicles). Pressing a button emits `chosen` with the entry's id.
+## The title screen's menu, down the left side: one big button per entry, its name on the left and its icon on the right. LEVELS lists the levels to play again; UPGRADES is
+## a place for what the game will have later and say "coming soon" on a tap; the shop sells outfits and light attacks (and, one day, vehicles). Pressing a button emits `chosen` with the entry's id.
 ##
 ##   var menu := TitleMenu.new()
 ##   menu.chosen.connect(func(id: StringName) -> void: print(id))
@@ -13,7 +13,7 @@ const EXIT_COLOR := Color(0.55, 0.2, 0.18)
 
 # ENTRIES: the menu from top to bottom: the id it reports, its name, its icon (a picture in assets/common/ui/icons/, see AssetPaths.ui) and whether it works yet (and, if it has one, its own "color").
 const ENTRIES := [
-	{"id": &"levels", "label": "LEVELS", "icon": "icon_levels", "ready": false},
+	{"id": &"levels", "label": "LEVELS", "icon": "icon_levels", "ready": true},
 	{"id": &"upgrades", "label": "UPGRADES", "icon": "icon_upgrades", "ready": false},
 	{"id": &"shop", "label": "SHOP", "icon": "icon_shop", "ready": true},
 	{"id": &"wardrobe", "label": "CUSTOMIZE", "icon": "icon_wardrobe", "ready": true},

@@ -82,7 +82,7 @@ Rules the game enforces (and the editor should warn about):
 
 - exactly one `P` and one `E`;
 - a lock terminal `L` needs a laser gate (digit) near it and a laser gate needs a terminal; a gate is a vertical run of its digit;
-- each AI Bro `B` needs at least `LevelData.bro_min_flat_tiles()` tiles of flat ground to pace on (`LevelData.bro_flat_span`);
+- each AI Bro `B` needs at least `LevelData.bro_min_flat_tiles()` tiles of flat ground to pace on, `LevelData.bro_headroom_tiles()` (2) tiles high (`LevelData.bro_flat_span`);
 - machine footprints must not overlap other things;
 - lamps `l`, sirens `i` and canisters `c` must stand on a solid tile.
 

@@ -5,8 +5,8 @@
 - tile kinds are entries in `levels/common/tile_registry.json`. A level is made with the level editor
   (`tools/level_editor.sh`) or the CLI (`tools/level_cli.sh`, docs in `tools/level_editor/CLI.md`).
 - Every level can be traversed from start to exit (or ends with a boss fight): `LEVEL=<id> godot --headless --path . --script res://tools/tests/level_traversal_test.gd`
-  checks it. Every laser gate is sealed from the floor to the ceiling (a vehicle with a booster must not fly over it), has its computer in front of it, and
-  really blocks the way.
+  checks it. Every laser gate has its computer in front of it. Gates are checkpoints the
+  player chooses to clear: a level may have a harder, rewarding route past one (so a gate need not be sealed to the ceiling).
 - Every level has room for its exit door (3 tiles up and one beside it, nothing solid; checked by `LevelChecks`).
 - Every deadly pit has its warning sign on the ground before it (`PitSigns`; `tools/level_cli.sh pit-signs <file>` adds the missing ones; `solve` fails without them).
 - **The editor follows the game by itself; keep it that way.** Write editor code so that a new game feature needs no editor change:

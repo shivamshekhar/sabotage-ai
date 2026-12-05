@@ -1,7 +1,7 @@
 extends SceneTree
 ## The power-up boxes (a level may have none, one or several) and the laser gates of every level, with the real physics: a player jumping from the spot the level solver found really
 ## comes down on the box (and opens it), and a mech flying at a laser gate is stopped by it.
-## (That a gate is sealed is also checked without physics by level_traversal_test.gd.) Exits non-zero on failure.
+## Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/powerup_levels_test.gd
 
 # SPOTS_TO_TRY / START_OFFSETS / DELAYS: the jumps tried: from the nearest few spots the solver found, starting a few pixels before the spot, running

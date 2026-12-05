@@ -479,7 +479,7 @@ static func _convert(pos: Array) -> Dictionary:
 # ---------------------------------------------------------------------------------------------------------------------
 
 ## Run the generic level checks (tools/tests/lib/level_checks.gd) on a level file's data: can the exit be reached, are there dead ends, do the laser
-## gates work and are sealed to the ceiling. {"ok": bool, "checks": [{"name", "ok", "detail"}], "failing": [names], "ms": int}.
+## gates have computers. {"ok": bool, "checks": [{"name", "ok", "detail"}], "failing": [names], "ms": int}.
 static func _solve_report(data: Dictionary) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	LevelData.use_file(data, "")

@@ -60,6 +60,7 @@ scripts/
     hack_popup.gd, hack_style.gd, minigames/   The unlock puzzle window (its look: HackStyle) and the puzzles
     pause_button.gd, pause_menu.gd   The menu button in the game's top-right corner and the pause menu it opens (resume, settings, quit to title)
     settings_panel.gd       The settings window: volumes, and the keys (PC) or the touch buttons (phone)
+    levels_panel.gd         The LEVELS window: replay a cleared level
     wardrobe_panel.gd       The CUSTOMIZE window: tabs for clothing (a row per slot) and light attacks; the hero in a preview
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view, defocus.gdshader), TitleMenu, TitleBro
 levels/                     Level data only: a folder per world (level_01/) with a folder per level in it (level_01_01/, ...) holding its 1_1_<title>.sablevel.json, and common/ (the tile registry)
