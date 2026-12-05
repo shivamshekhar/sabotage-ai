@@ -44,5 +44,13 @@ func _main() -> void:
 	var widest := player._health_bar.title_width("W".repeat(Player.MAX_NAME_LENGTH))
 	_check("even the widest 10-letter name is narrower than the sprite", widest < SPRITE_WIDTH, "%.0f px of %.0f" % [widest, SPRITE_WIDTH])
 
+	# a phone's browser only opens its keyboard for the name box if the web build asks for it
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var web := ""
+	for section in presets.get_sections():
+		if str(presets.get_value(section, "name", "")) == "Web":
+			web = section + ".options"
+	_check("the web build opens the phone's keyboard for text boxes", presets.get_value(web, "html/experimental_virtual_keyboard", false) == true, web)
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
