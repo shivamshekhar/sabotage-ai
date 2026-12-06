@@ -1,6 +1,6 @@
 class_name Explosion
 extends Node2D
-## An explosion: a flash, a lumpy fireball that burns down into smoke (8 pictures, assets/effects/explosion_*.png), flying sparks, floating embers and
+## An explosion: a flash, a lumpy fireball that burns down into smoke (8 pictures, assets/effects/explosion/explosion_*.png), flying sparks, floating embers and
 ## rising smoke. Anything can use it (a missile, a vehicle blowing up, a boss); `strength` scales the whole thing (1 = a vehicle's own, small for a muzzle
 ## puff or a missile).
 ##

@@ -6,6 +6,7 @@ specular glint), `outline()` / `solid()` / `paste()` / `glow()` compose them. Ea
 carrying its own copy.
 """
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -200,3 +201,15 @@ def finish(canvas, path):
 
 def inside(m, clip):
     return ImageChops.multiply(m, clip)
+
+
+# EFFECT_FOLDERS: the folder of assets/effects/ each effect's pictures go in, by the name without its frame number. The same table as AssetPaths.EFFECT_FOLDERS in the game.
+EFFECT_FOLDERS = {"explosion": "explosion", "smoke": "smoke", "laser_impact": "laser_impact", "spark": "sparks", "spark_blue": "sparks", "laser_orb": "glows", "missile_glow": "glows"}
+
+
+def effect_dir(name):
+    """The folder (made if needed) for the effect picture called `name` ("smoke_2" -> assets/effects/smoke)."""
+    base = re.sub(r"_\d+$", "", name)
+    folder = os.path.join(ROOT, "assets", "effects", EFFECT_FOLDERS[base])
+    os.makedirs(folder, exist_ok=True)
+    return folder

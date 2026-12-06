@@ -9,7 +9,7 @@ extends RefCounted
 # the folders of scripts/. Only a level's own art (its background) is per level: assets/levels/<id>/. There is no "common" folder: a kind's folder is where its art lives, whichever
 # levels use it. The levels' data is not art: it is in LEVELS, below. (How the folders are organised: docs/project-layout.md.)
 const ASSETS := "res://assets/"
-const EFFECTS := ASSETS + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
+const EFFECTS := ASSETS + "effects/"                    # generic effects any vehicle, enemy or boss can use, a folder for each (see EFFECT_FOLDERS): explosion, smoke, sparks, glows, laser impact
 const POWERUP_BOX := ASSETS + "powerups/box/"           # the power-up box and its break frames
 const MECH := ASSETS + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
 const BUZZSAW := ASSETS + "hazards/buzzsaw/"            # the buzzsaw hazard's blade and floor slot (see Buzzsaw)
@@ -59,9 +59,30 @@ static func texture(path: String) -> Texture2D:
 	return _textures[path]
 
 
+# EFFECT_FOLDERS: the folder of assets/effects/ each effect's pictures are in, by the name without its frame number ("smoke_2" is in smoke/). A new effect adds its name here
+# (tools/art/art_lib.py has the same table for the generators; tools/tests/engine/assets_test.gd checks every file is in the folder this says).
+const EFFECT_FOLDERS := {
+	"explosion": "explosion", "smoke": "smoke", "laser_impact": "laser_impact",
+	"spark": "sparks", "spark_blue": "sparks",
+	"laser_orb": "glows", "missile_glow": "glows",
+}
+
+
+## The file of an effect picture by name ("spark", "smoke_2"). An unknown name is an error (it is not in EFFECT_FOLDERS).
+static func effect_path(name: String) -> String:
+	var base := name
+	var without_number := name.rstrip("0123456789")
+	if without_number != name and without_number.ends_with("_"):
+		base = without_number.trim_suffix("_")          # ("smoke_2" -> "smoke")
+	if not EFFECT_FOLDERS.has(base):
+		push_error("AssetPaths: no folder for the effect '%s' (add it to EFFECT_FOLDERS)" % name)
+		return ""
+	return "%s%s/%s.png" % [EFFECTS, EFFECT_FOLDERS[base], name]
+
+
 ## A picture from assets/effects/ by name ("spark", "smoke_2").
 static func effect(name: String) -> Texture2D:
-	return texture(EFFECTS + name + ".png")
+	return texture(effect_path(name))
 
 
 ## The frame `index` (0-based) of an effect whose pictures are numbered from 1 ("explosion_1" ...).

@@ -62,7 +62,7 @@ assets/                     ALL pictures, sounds and data, by kind (never loose:
   vehicles/                 mech/
   powerups/                 box/
   doors/                    exit/ (the exit door)
-  effects/                  Generic effects any vehicle, enemy or boss can use: explosion, smoke, sparks, laser impact, glows
+  effects/                  Generic effects any vehicle, enemy or boss can use, a folder for each: explosion/, smoke/, sparks/, glows/, laser_impact/ (a new effect adds its name to `AssetPaths.EFFECT_FOLDERS`)
   projectiles/              thrown/ (the objects the hero throws, a folder per group), energy_blast/
   characters/               <art style>/<character>/: saboteur/ (the hero, in parts that are recoloured) and kenney_platformer/ (the AI Bro's zombie)
   ui/                       icons/, captcha/ (the captcha minigame), title/ (the logo)

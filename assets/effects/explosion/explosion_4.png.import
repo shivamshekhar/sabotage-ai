@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oa1vwiowwjc2"
-path="res://.godot/imported/missile_glow.png-8c35bc4cb6ca30cb872eb9b22b8a50e3.ctex"
+uid="uid://tacybkctnl32"
+path="res://.godot/imported/explosion_4.png-f5a73ffe53fbcffc3182e36d00eb2725.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/effects/missile_glow.png"
-dest_files=["res://.godot/imported/missile_glow.png-8c35bc4cb6ca30cb872eb9b22b8a50e3.ctex"]
+source_file="res://assets/effects/explosion/explosion_4.png"
+dest_files=["res://.godot/imported/explosion_4.png-f5a73ffe53fbcffc3182e36d00eb2725.ctex"]
 
 [params]
 

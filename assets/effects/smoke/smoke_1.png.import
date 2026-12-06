@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnqd3xvqtg4pm"
-path="res://.godot/imported/spark_blue.png-2fd1dfdc1b0aedf17da9abd70acbeb24.ctex"
+uid="uid://b7maogko584vs"
+path="res://.godot/imported/smoke_1.png-b1facadf7eba49ae49c37176fbb57631.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/effects/spark_blue.png"
-dest_files=["res://.godot/imported/spark_blue.png-2fd1dfdc1b0aedf17da9abd70acbeb24.ctex"]
+source_file="res://assets/effects/smoke/smoke_1.png"
+dest_files=["res://.godot/imported/smoke_1.png-b1facadf7eba49ae49c37176fbb57631.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dghyft4hwxkdv"
-path="res://.godot/imported/laser_impact_2.png-8e14464e9e747a8cbcf99525cad2f852.ctex"
+uid="uid://rkvvadpino4t"
+path="res://.godot/imported/smoke_3.png-5df0504955d5855e1d197921f6e3c803.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/effects/laser_impact_2.png"
-dest_files=["res://.godot/imported/laser_impact_2.png-8e14464e9e747a8cbcf99525cad2f852.ctex"]
+source_file="res://assets/effects/smoke/smoke_3.png"
+dest_files=["res://.godot/imported/smoke_3.png-5df0504955d5855e1d197921f6e3c803.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0lmvq8jm5gdg"
-path="res://.godot/imported/smoke_2.png-f6f8e2a8c883a5183d44980b4f676de1.ctex"
+uid="uid://qu5em81jwlmr"
+path="res://.godot/imported/laser_orb.png-87a9b4a41c2851ba24e99bb815f4b22d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/effects/smoke_2.png"
-dest_files=["res://.godot/imported/smoke_2.png-f6f8e2a8c883a5183d44980b4f676de1.ctex"]
+source_file="res://assets/effects/glows/laser_orb.png"
+dest_files=["res://.godot/imported/laser_orb.png-87a9b4a41c2851ba24e99bb815f4b22d.ctex"]
 
 [params]
 

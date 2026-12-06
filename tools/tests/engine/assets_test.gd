@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_check_characters()
 	_check_projectiles()
 	_check_pits()
+	_check_effects()
 	await _check_backgrounds()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
@@ -153,6 +154,19 @@ func _check_characters() -> void:
 		for state in [&"idle", &"walk", &"jump", &"fall", &"climb", &"climb_idle", &"hurt", &"throw_windup", &"throw_release", &"shoot"]:
 			states_ok = states_ok and CharacterPoses.table(character).has(state)
 	_check("characters: every character has a picture for every state", states_ok)
+
+
+## Every picture of assets/effects/ is in the folder of its effect (AssetPaths.EFFECT_FOLDERS) and loads by name.
+func _check_effects() -> void:
+	var misplaced := []
+	var count := 0
+	for folder in DirAccess.get_directories_at(AssetPaths.EFFECTS):
+		for file in DirAccess.get_files_at(AssetPaths.EFFECTS + folder):
+			if file.ends_with(".png"):
+				count += 1
+				if AssetPaths.effect_path(file.trim_suffix(".png")) != "%s%s/%s" % [AssetPaths.EFFECTS, folder, file]:
+					misplaced.append("%s/%s" % [folder, file])
+	_check("effects: every picture is in the folder of its effect, and none is loose in assets/effects", misplaced.is_empty() and count > 0 and DirAccess.get_files_at(AssetPaths.EFFECTS).is_empty(), str(misplaced))
 
 
 func _check_backgrounds() -> void:

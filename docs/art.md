@@ -73,7 +73,7 @@ assets/                            by KIND of thing, the same kinds as scripts/ 
   vehicles/mech/                   the mech's parts, damage layers, missile and flames
   powerups/box/                    the power-up box and its break frames
   doors/exit/                      the exit door
-  effects/                         generic effects any feature can use: explosion, smoke, fire, sparks, glows
+  effects/                         generic effects any feature can use, a folder for each: explosion/ smoke/ sparks/ glows/ laser_impact/ (`AssetPaths.EFFECT_FOLDERS` says which)
   characters/
     saboteur/player/               the hero: our own art made from Kenney's (generate_player.py), 17 poses, each in parts: <part>/<style>/<character>_<pose>_<part>.png
     kenney_platformer/zombie/      Kenney's zombie (the AI Bro), ten poses (see tools/checks/audit_rules.json)

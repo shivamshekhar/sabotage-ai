@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://seqxj582fcks"
-path="res://.godot/imported/explosion_1.png-354e987dad3bb1c26a8305e5522c83cd.ctex"
+uid="uid://bynfejk30mr3n"
+path="res://.godot/imported/explosion_7.png-30acb66015736e2369a3e64e742baaa8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/effects/explosion_1.png"
-dest_files=["res://.godot/imported/explosion_1.png-354e987dad3bb1c26a8305e5522c83cd.ctex"]
+source_file="res://assets/effects/explosion/explosion_7.png"
+dest_files=["res://.godot/imported/explosion_7.png-30acb66015736e2369a3e64e742baaa8.ctex"]
 
 [params]
 

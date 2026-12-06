@@ -32,15 +32,15 @@ import art_lib  # noqa: E402
 from art_lib import S, lit, outline, solid  # noqa: E402
 
 OUT = gm.OUT                                                      # the mech's own pictures
-FX = os.path.join(art_lib.ROOT, "assets", "effects")               # effects any vehicle, enemy or boss can use
 EFFECT_PREFIXES = ("explosion_", "smoke_", "spark", "missile_glow", "laser_orb")
 
 
 def out_path(name):
-    """The file for a picture called `name`: effects go to assets/effects, the mech's own parts next to the mech."""
-    folder = FX if name.startswith(EFFECT_PREFIXES) else OUT
-    os.makedirs(folder, exist_ok=True)
-    return os.path.join(folder, name)
+    """The file for a picture called `name`: effects go to their folder in assets/effects/ (art_lib.effect_dir), the mech's own parts next to the mech."""
+    if name.startswith(EFFECT_PREFIXES):
+        return os.path.join(art_lib.effect_dir(name), name)
+    os.makedirs(OUT, exist_ok=True)
+    return os.path.join(OUT, name)
 BW, BH = gm.BW, gm.BH
 mk, P, pl, poly, rr, ell, vgrad = gm.mk, gm.P, gm.pl, gm.poly, gm.rr, gm.ell, gm.vgrad
 
