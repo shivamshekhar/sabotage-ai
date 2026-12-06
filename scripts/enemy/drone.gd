@@ -281,7 +281,9 @@ func _find_player() -> void:
 
 func _patrol() -> Vector2:
 	var past := absf(global_position.x - _home.x) >= patrol_radius and signf(global_position.x - _home.x) == float(_dir)
-	if past or is_on_wall():
+	# (a wall only ends the beat if it is in the way: one it rests against after turning away from it is not, or the drone would glance and turn on the spot for ever)
+	var blocked := is_on_wall() and get_wall_normal().x * float(_dir) < 0.0
+	if past or blocked:
 		state = State.LOOK
 		_timer = 0.0
 		return Vector2.ZERO
@@ -492,7 +494,7 @@ func _fire() -> void:
 	# (the shot is made before the damage is done: a hit that kills sends the player back to a checkpoint at once)
 	LaserShot.fire(visual, visual.muzzle(), visual.to_local(to), _player if struck else null)
 	if struck:
-		_player.take_damage(damage, global_position.x)
+		_player.take_damage(damage, global_position.x, true, Player.SOFT_KNOCKBACK)
 	Sfx.play(get_tree(), Sfx.DRONE_LASER, SOUND_VOLUME)
 	fired.emit()
 

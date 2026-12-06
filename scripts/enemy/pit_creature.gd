@@ -452,7 +452,7 @@ func _bite_check() -> void:
 	var box := Rect2(feet.x - Player.BODY_SIZE.x / 2.0, feet.y - Player.BODY_SIZE.y, Player.BODY_SIZE.x, Player.BODY_SIZE.y)
 	if hurtbox().intersects(box):
 		# invulnerable for a moment after a hit: no repeats
-		var landed: bool = (_player as Player).take_damage(damage, global_position.x)
+		var landed: bool = (_player as Player).take_damage(damage, global_position.x, true, Player.SOFT_KNOCKBACK)
 		if landed:
 			for ailment in AILMENTS:
 				if species.has(ailment):

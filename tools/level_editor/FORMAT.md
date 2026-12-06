@@ -93,7 +93,7 @@ Catalog section `objects` lists each object type, the marker character it writes
 (`options` list), `bool`. Only changed values are stored under `props`.
 
 - **Rotation.** A tile of a rotatable kind (`"rotatable": true` in the registry, and any registry-only block or decor) may be turned: its cell's entry in `objects` has
-  `"rotation": 90`, `180` or `270` (degrees clockwise). A turned spike or buzzsaw hurts on the side it now sits on.
+  `"rotation": 90`, `180` or `270` (degrees clockwise). A turned spike or buzzsaw hurts on the side it now sits on, and a flame jet shoots that way. The flame jet (tile 46) has the values `on_time`, `off_time` and `delay` in its object entry.
 - `ai_bro` (`B`): health (hit points), damage (health points per hit), patrol_speed, chase_speed, jump_velocity, patrol_radius,
   sight_range, sight_height, lose_range, hit_range, hit_cooldown.
 - `exit` (`E`), `player_spawn` (`P`): a name only.

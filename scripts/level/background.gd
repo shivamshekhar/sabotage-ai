@@ -13,6 +13,10 @@ extends Node2D
 # Each level keeps its own set in assets/levels/<level>/background/ (see LevelData.background_dir()).
 const LAYERS := ["far", "mid_base", "mid_leds_a", "mid_leds_b", "cables"]
 
+# MAX_VARIANTS: how many different pictures of a layer take turns along the level (far.png, far_2.png, far_3.png ...): a hall that repeats every 1280 px looks repetitive, one that
+# alternates three halls does not. A folder with only the first set (the plain names) repeats that one. More variants cost memory: every picture is 3.6 MB in the graphics card.
+const MAX_VARIANTS := 3
+
 # TILE_W: width in pixels of each layer image. It is used as the parallax repeat size, so the
 # image repeats seamlessly sideways. It must equal the image width produced by
 # tools/art/generate_background.py, or you get gaps or overlaps at the seams.
@@ -51,25 +55,46 @@ func _ready() -> void:
 	_layer("far", 0.12, -30, FAR_TINT)
 	_layer("mid_base", 0.40, -28, MID_TINT)
 	# Two LED layers pulse in opposite phase so the racks look alive.
-	_pulse(_layer("mid_leds_a", 0.40, -27, MID_LEDS_TINT), 0.0)
-	_pulse(_layer("mid_leds_b", 0.40, -27, MID_LEDS_TINT), 0.9)
+	for s in _layer("mid_leds_a", 0.40, -27, MID_LEDS_TINT):
+		_pulse(s, 0.0)
+	for s in _layer("mid_leds_b", 0.40, -27, MID_LEDS_TINT):
+		_pulse(s, 0.9)
 	_layer("cables", 0.70, -26, CABLES_TINT)
 
 
-func _layer(image: String, scroll: float, z: int, tint: Color) -> Sprite2D:
+## The name of a layer's picture number `variant` (0 is the plain name).
+static func image_name(layer: String, variant: int) -> String:
+	return layer if variant == 0 else "%s_%d" % [layer, variant + 1]
+
+
+## How many different pictures of a layer the folder `dir` holds (at least 1; at most MAX_VARIANTS).
+static func variants_in(dir: String) -> int:
+	var n := 1
+	while n < MAX_VARIANTS and ResourceLoader.exists(dir + image_name(LAYERS[0], n) + ".png"):
+		n += 1
+	return n
+
+
+## One layer: its pictures side by side (one after the other, the first again after the last), repeated along the level and up and down. Returns the sprites.
+func _layer(image: String, scroll: float, z: int, tint: Color) -> Array[Sprite2D]:
+	var count := variants_in(dir)
 	var p := Parallax2D.new()
 	p.scroll_scale = Vector2(scroll, scroll)
-	p.repeat_size = Vector2(TILE_W, TILE_H)
+	p.repeat_size = Vector2(TILE_W * count, TILE_H)
 	p.repeat_times = 4
 	p.z_index = z
 	add_child(p)
 
-	var s := Sprite2D.new()
-	s.texture = load(dir + image + ".png")
-	s.centered = false
-	s.modulate = tint
-	p.add_child(s)
-	return s
+	var sprites: Array[Sprite2D] = []
+	for i in count:
+		var s := Sprite2D.new()
+		s.texture = load(dir + image_name(image, i) + ".png")
+		s.centered = false
+		s.position.x = i * TILE_W
+		s.modulate = tint
+		p.add_child(s)
+		sprites.append(s)
+	return sprites
 
 
 func _pulse(s: Sprite2D, delay: float) -> void:

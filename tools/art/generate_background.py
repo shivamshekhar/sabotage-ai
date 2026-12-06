@@ -8,10 +8,13 @@ a gantry with stairs and support columns shows the layout of the rest of the dat
 underside of the slab above is the ceiling. Because every rack stands on a floor inside the image,
 nothing ever floats, wherever the camera is. scripts/level/background.gd must use the same W and H.
 
-Layers: far.png, mid_base.png, mid_leds_a.png, mid_leds_b.png, cables.png.
+Layers: far.png, mid_base.png, mid_leds_a.png, mid_leds_b.png, cables.png, and VARIANTS - 1 more pictures of each (far_2.png, far_3.png ...): a hall that repeats every 1280 px looks
+repetitive, so the game lays the variants one after the other (each of them tiles on its own too: nothing crosses its left or right edge, and floor and ceiling are at the same height in
+all). The variants differ in what stands in the hall (MID_LAYOUTS), the lights and racks of make_far() and the cables; the plain names are the first variant.
 The two LED layers are the same racks' bright LEDs split into two random halves;
 the game pulses them in opposite phase so the racks look alive.
 """
+import math
 import os
 import random
 import sys
@@ -29,8 +32,15 @@ SLAB = 34   # thickness of a floor slab as seen edge-on
 BLUR_FAR = 1.8
 BLUR_MID = 2.4
 BLUR_NEAR = 1.0
+# VARIANTS: how many different pictures of each layer are made (at most LevelBackground.MAX_VARIANTS in the game).
+VARIANTS = 3
 OUT = sys.argv[1] if len(sys.argv) > 1 else "assets/levels/level_01_01/background"
 os.makedirs(OUT, exist_ok=True)
+
+
+def picture_name(layer, variant):
+    """The file name of a layer's picture number `variant` (0 is the plain name; see LevelBackground.image_name())."""
+    return "%s.png" % layer if variant == 0 else "%s_%d.png" % (layer, variant + 1)
 
 LED_COLORS = [
     ((46, 230, 107), 0.72),   # green
@@ -108,8 +118,8 @@ def slab(d, floor_y, edge, face, under, hi):
 
 
 # ---------------------------------------------------------------- far layer
-def make_far():
-    rng = random.Random(7)
+def make_far(variant=0):
+    rng = random.Random(7 + variant)
     im = vgrad((8, 11, 20), (20, 28, 48))
     d = ImageDraw.Draw(im)
 
@@ -121,6 +131,21 @@ def make_far():
         w, gap = 70, 10  # period 80 divides 1280
         x = 0
         while x < W:
+            if variant == 2 and x % 160 == 0:
+                # a cooling unit instead of two racks: wide, with a big round fan
+                top = base_y - h + 30
+                d.rectangle([x, top, x + 149, base_y], fill=body)
+                d.line([(x, top), (x + 149, top)], fill=edge)
+                d.ellipse([x + 25, top + 40, x + 125, top + 140], fill=slot, outline=edge)
+                d.ellipse([x + 55, top + 70, x + 95, top + 110], fill=edge)
+                for k in range(4):
+                    a = k * math.pi / 2 + 0.5
+                    d.line([(x + 75, top + 90), (x + 75 + 46 * math.cos(a), top + 90 + 46 * math.sin(a))], fill=edge, width=4)
+                d.rectangle([x, base_y - 4, x + 149, base_y], fill=(8, 11, 19, 255))
+                x += 160
+                continue
+            if variant == 1:
+                h = max(200, h + rng.choice((-40, -20, 0, 0, 14)))     # (the racks of this hall are of different heights)
             d.rectangle([x, base_y - h, x + w - 1, base_y], fill=body)
             d.line([(x, base_y - h), (x + w - 1, base_y - h)], fill=edge)
             d.line([(x, base_y - h), (x, base_y)], fill=edge)
@@ -147,25 +172,47 @@ def make_far():
     im = Image.alpha_composite(im, haze)
 
     # Ceiling light panels, light shafts and glow blobs
+    # the ceiling lights of each variant: (x of the panel, its width, how far its light slants sideways)
+    panels = [
+        [(60 + 320 * k, 200, 100) for k in range(4)],
+        [(30 + 256 * k, 130, -130) for k in range(5)],
+        [(120, 400, 0), (760, 400, 0)],
+    ][variant]
     shafts = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shafts)
-    for k in range(4):
-        x0 = 60 + 320 * k
-        sd.polygon([(x0, 14), (x0 + 200, 14), (x0 + 300, FAR_FLOOR), (x0 - 100, FAR_FLOOR)], fill=(130, 180, 255, 20))
+    for px, pw, slant in panels:
+        for ox in (-W, 0, W):
+            sd.polygon([(px + ox, 14), (px + pw + ox, 14), (px + pw + slant + ox + 100, FAR_FLOOR), (px + slant + ox - 100, FAR_FLOOR)], fill=(130, 180, 255, 20))
     im = Image.alpha_composite(im, shafts.filter(ImageFilter.GaussianBlur(14)))
-    blobs = [(160 + 320 * k, 20, 90, (150, 200, 255, 120)) for k in range(4)]
-    blobs += [(60 + 320 * k, FAR_FLOOR - 80, 120, (30, 90, 160, 55)) for k in range(4)]
+    blobs = [(px + pw // 2, 20, 90 if pw < 300 else 150, (150, 200, 255, 120)) for px, pw, slant in panels]
+    blobs += [(px + pw // 2 + slant // 2, FAR_FLOOR - 80, 120, (30, 90, 160, 55)) for px, pw, slant in panels]
     im = Image.alpha_composite(im, glow_layer(blobs, 40))
     d = ImageDraw.Draw(im)
-    for k in range(4):
-        x0 = 60 + 320 * k
-        d.rectangle([x0, 0, x0 + 199, 12], fill=(205, 225, 255, 255))
-    wrap_blur(im.convert("RGB"), BLUR_FAR).save(os.path.join(OUT, "far.png"))
+    for px, pw, slant in panels:
+        d.rectangle([px, 0, px + pw - 1, 12], fill=(205, 225, 255, 255))
+    if variant == 1:
+        # a far-away catwalk: a beam on posts across the whole hall
+        for x in range(0, W, 160):
+            d.rectangle([x + 70, 330, x + 78, FAR_FLOOR], fill=(24, 33, 54, 255))
+        d.rectangle([0, 322, W, 334], fill=(36, 50, 80, 255))
+        d.line([(0, 322), (W, 322)], fill=(70, 94, 140, 255), width=2)
+    wrap_blur(im.convert("RGB"), BLUR_FAR).save(os.path.join(OUT, picture_name("far", variant)))
 
 
 # ---------------------------------------------------------------- mid layer
-def make_mid():
-    rng = random.Random(21)
+# MID_LAYOUTS: what stands in the middle layer of each variant. racks: the x of every rack (160 wide); gantry: the x range of the walkway above racks (or None); stairs: the x range of the
+# flight up to its left end; columns: the x of its support columns (a pair is braced between them); cart: the x of a cart parked on the floor (or None); crates: the x of a stack of crates
+# (or None); trunk: the x range of a cooling pipe over the racks and the x of its drops to the floor (or None).
+MID_LAYOUTS = [
+    dict(seed=21, racks=(0, 160, 560, 720, 1040), gantry=(556, 1044), stairs=(334, 556), columns=(900, 1018), cart=1214, crates=None, trunk=None),
+    dict(seed=22, racks=(40, 200, 880, 1040), gantry=(876, 1204), stairs=(654, 876), columns=(1210, 1246), cart=None, crates=400, trunk=None),
+    dict(seed=23, racks=(0, 160, 420, 580, 840, 1000), gantry=None, stairs=None, columns=(), cart=1190, crates=None, trunk=(330, 1170, (362, 782))),
+]
+
+
+def make_mid(variant=0):
+    lay = MID_LAYOUTS[variant]
+    rng = random.Random(lay["seed"])
     base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(base)
     bright = {"a": [], "b": []}
@@ -209,57 +256,81 @@ def make_mid():
         d.rectangle([x - 2, MID_FLOOR - 14, x + RW + 1, MID_FLOOR], fill=(12, 15, 24, 255))
         d.line([(x - 2, MID_FLOOR - 14), (x + RW + 1, MID_FLOOR - 14)], fill=(52, 66, 96, 255))
 
-    # Rack groups: A (0-320), a gap with the stairs (320-560), B (560-880), a gap with columns, C (1040-1200)
-    for rx in (0, 160, 560, 720, 1040):
+    for rx in lay["racks"]:
         draw_rack(rx)
 
-    # Gantry: an elevated walkway over rack group B, with a railing, reached by the stairs from the floor
-    gx0, gx1 = 556, 1044
-    d.rectangle([gx0, GANTRY, gx1, GANTRY + 8], fill=(58, 72, 102, 255))           # deck
-    d.line([(gx0, GANTRY), (gx1, GANTRY)], fill=(120, 140, 184, 255), width=2)
-    d.rectangle([gx0, GANTRY + 9, gx1, GANTRY + 20], fill=(20, 26, 40, 255))        # underside beam
-    for x in range(gx0 + 6, gx1, 12):                                               # grating ticks
-        d.line([(x, GANTRY + 10), (x, GANTRY + 19)], fill=(40, 50, 74, 255))
-    for x in range(gx0 + 4, gx1, 48):                                               # railing posts
-        d.rectangle([x, GANTRY - 46, x + 3, GANTRY], fill=(90, 106, 140, 255))
-    d.line([(gx0, GANTRY - 46), (gx1, GANTRY - 46)], fill=(120, 140, 184, 255), width=3)
-    d.line([(gx0, GANTRY - 24), (gx1, GANTRY - 24)], fill=(70, 86, 118, 255), width=2)
-    # Support columns down to the floor (in the gaps between racks), with base plates and cross braces
-    for cx in (900, 1018):
-        d.rectangle([cx, GANTRY + 21, cx + 16, MID_FLOOR], fill=(36, 46, 68, 255))
-        d.line([(cx + 2, GANTRY + 21), (cx + 2, MID_FLOOR)], fill=HI, width=2)
-        d.rectangle([cx - 8, MID_FLOOR - 8, cx + 24, MID_FLOOR], fill=(14, 18, 29, 255))   # base plate
-    for y in range(GANTRY + 40, MID_FLOOR - 40, 90):                                       # X braces between the columns
-        d.line([(916, y), (1018, y + 80)], fill=(30, 38, 58, 255), width=3)
-        d.line([(1018, y), (916, y + 80)], fill=(30, 38, 58, 255), width=3)
-    # Lights under the gantry
-    for x in range(580, 1030, 90):
-        d.rectangle([x, GANTRY + 21, x + 30, GANTRY + 25], fill=(160, 200, 255, 255))
+    # A cooling pipe along the tops of the racks, with drops to the floor in the aisles
+    if lay["trunk"]:
+        t0, t1, drops = lay["trunk"]
+        ty = TOP - 86
+        d.rectangle([t0, ty, t1, ty + 22], fill=(48, 62, 90, 255), outline=(12, 15, 24, 255))
+        d.line([(t0, ty + 3), (t1, ty + 3)], fill=(110, 130, 172, 255), width=2)
+        for fx in range(t0 + 40, t1, 120):
+            d.rectangle([fx, ty - 4, fx + 10, ty + 26], fill=(20, 26, 40, 255))
+        for dx_ in drops:
+            d.rectangle([dx_, ty + 22, dx_ + 18, MID_FLOOR], fill=(40, 52, 78, 255), outline=(12, 15, 24, 255))
+            d.line([(dx_ + 3, ty + 22), (dx_ + 3, MID_FLOOR)], fill=HI, width=2)
+            d.rectangle([dx_ - 6, MID_FLOOR - 10, dx_ + 24, MID_FLOOR], fill=(14, 18, 29, 255))
+        d.rectangle([t1 - 10, ty, t1 + 8, TOP + 8], fill=(40, 52, 78, 255), outline=(12, 15, 24, 255))
 
-    # Stairs from the floor up to the gantry, in the gap between rack groups A and B
-    sx0, sx1 = 334, 556
-    steps = 14
-    dx, dy = (sx1 - sx0) / steps, (MID_FLOOR - GANTRY) / steps
-    d.polygon([(sx0, MID_FLOOR), (sx1, GANTRY), (sx1, MID_FLOOR)], fill=(18, 23, 36, 255))  # dark mass under the flight
-    for i in range(steps):
-        x = sx0 + i * dx
-        y = MID_FLOOR - (i + 1) * dy
-        d.rectangle([x, y, x + dx + 1, y + 5], fill=(88, 106, 142, 255))                   # tread
-        d.rectangle([x, y + 5, x + dx + 1, y + dy], fill=(30, 38, 58, 255))                # riser
-    d.line([(sx0, MID_FLOOR - 4), (sx1, GANTRY - 2)], fill=(12, 15, 24, 255), width=7)       # stringer
-    d.line([(sx0, MID_FLOOR - 52), (sx1, GANTRY - 52)], fill=(120, 140, 184, 255), width=3)  # handrail
-    for i in range(0, steps + 1, 2):
-        x = sx0 + i * dx
-        y = MID_FLOOR - max(i, 1) * dy
-        d.line([(x, y - 2), (x, y - 50)], fill=(90, 106, 140, 255), width=3)
+    # A stack of crates in the aisle
+    if lay["crates"]:
+        for row, count in enumerate((4, 3, 2)):
+            for k in range(count):
+                cx = lay["crates"] + k * 46 + row * 23
+                cy = MID_FLOOR - 40 * (row + 1)
+                d.rectangle([cx, cy, cx + 44, cy + 38], fill=(150, 104, 40, 255), outline=(14, 18, 28, 255))
+                d.line([(cx, cy + 19), (cx + 44, cy + 19)], fill=(110, 76, 28, 255), width=3)
+                d.line([(cx + 22, cy), (cx + 22, cy + 38)], fill=(110, 76, 28, 255), width=3)
 
-    # A small cart with crates parked at the end of the aisle
-    d.rectangle([1214, MID_FLOOR - 26, 1270, MID_FLOOR - 8], fill=(52, 64, 92, 255), outline=(14, 18, 28, 255))
-    d.rectangle([1222, MID_FLOOR - 46, 1250, MID_FLOOR - 26], fill=(150, 104, 40, 255), outline=(14, 18, 28, 255))
-    for wx in (1222, 1260):
-        d.ellipse([wx - 6, MID_FLOOR - 12, wx + 6, MID_FLOOR], fill=(12, 15, 24, 255))
+    cart_x = lay["cart"]
+    if cart_x is not None:
+        d.rectangle([cart_x, MID_FLOOR - 26, cart_x + 56, MID_FLOOR - 8], fill=(52, 64, 92, 255), outline=(14, 18, 28, 255))
+        d.rectangle([cart_x + 8, MID_FLOOR - 46, cart_x + 36, MID_FLOOR - 26], fill=(150, 104, 40, 255), outline=(14, 18, 28, 255))
+        for wx in (cart_x + 8, cart_x + 46):
+            d.ellipse([wx - 6, MID_FLOOR - 12, wx + 6, MID_FLOOR], fill=(12, 15, 24, 255))
+    if lay["gantry"]:
+        gx0, gx1 = lay["gantry"]
+        d.rectangle([gx0, GANTRY, gx1, GANTRY + 8], fill=(58, 72, 102, 255))           # deck
+        d.line([(gx0, GANTRY), (gx1, GANTRY)], fill=(120, 140, 184, 255), width=2)
+        d.rectangle([gx0, GANTRY + 9, gx1, GANTRY + 20], fill=(20, 26, 40, 255))        # underside beam
+        for x in range(gx0 + 6, gx1, 12):                                               # grating ticks
+            d.line([(x, GANTRY + 10), (x, GANTRY + 19)], fill=(40, 50, 74, 255))
+        for x in range(gx0 + 4, gx1, 48):                                               # railing posts
+            d.rectangle([x, GANTRY - 46, x + 3, GANTRY], fill=(90, 106, 140, 255))
+        d.line([(gx0, GANTRY - 46), (gx1, GANTRY - 46)], fill=(120, 140, 184, 255), width=3)
+        d.line([(gx0, GANTRY - 24), (gx1, GANTRY - 24)], fill=(70, 86, 118, 255), width=2)
+        # Support columns down to the floor (in the gaps between racks), with base plates and cross braces
+        for cx in lay["columns"]:
+            d.rectangle([cx, GANTRY + 21, cx + 16, MID_FLOOR], fill=(36, 46, 68, 255))
+            d.line([(cx + 2, GANTRY + 21), (cx + 2, MID_FLOOR)], fill=HI, width=2)
+            d.rectangle([cx - 8, MID_FLOOR - 8, cx + 24, MID_FLOOR], fill=(14, 18, 29, 255))   # base plate
+        c0, c1 = lay["columns"][0], lay["columns"][-1]
+        for y in range(GANTRY + 40, MID_FLOOR - 40, 90):                                       # X braces between the columns
+            d.line([(c0 + 16, y), (c1, y + 80)], fill=(30, 38, 58, 255), width=3)
+            d.line([(c1, y), (c0 + 16, y + 80)], fill=(30, 38, 58, 255), width=3)
+        # Lights under the gantry
+        for x in range(gx0 + 24, gx1 - 14, 90):
+            d.rectangle([x, GANTRY + 21, x + 30, GANTRY + 25], fill=(160, 200, 255, 255))
 
-    wrap_blur(base, BLUR_MID).save(os.path.join(OUT, "mid_base.png"))
+        # Stairs from the floor up to the gantry, in the gap between rack groups A and B
+        sx0, sx1 = lay["stairs"]
+        steps = 14
+        dx, dy = (sx1 - sx0) / steps, (MID_FLOOR - GANTRY) / steps
+        d.polygon([(sx0, MID_FLOOR), (sx1, GANTRY), (sx1, MID_FLOOR)], fill=(18, 23, 36, 255))  # dark mass under the flight
+        for i in range(steps):
+            x = sx0 + i * dx
+            y = MID_FLOOR - (i + 1) * dy
+            d.rectangle([x, y, x + dx + 1, y + 5], fill=(88, 106, 142, 255))                   # tread
+            d.rectangle([x, y + 5, x + dx + 1, y + dy], fill=(30, 38, 58, 255))                # riser
+        d.line([(sx0, MID_FLOOR - 4), (sx1, GANTRY - 2)], fill=(12, 15, 24, 255), width=7)       # stringer
+        d.line([(sx0, MID_FLOOR - 52), (sx1, GANTRY - 52)], fill=(120, 140, 184, 255), width=3)  # handrail
+        for i in range(0, steps + 1, 2):
+            x = sx0 + i * dx
+            y = MID_FLOOR - max(i, 1) * dy
+            d.line([(x, y - 2), (x, y - 50)], fill=(90, 106, 140, 255), width=3)
+
+    wrap_blur(base, BLUR_MID).save(os.path.join(OUT, picture_name("mid_base", variant)))
 
     for key, leds in bright.items():
         core = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -270,23 +341,28 @@ def make_mid():
             cd.rectangle([x - 3, y - 3, x + 3, y + 3], fill=c + (255,))
             hd.ellipse([x - 11, y - 11, x + 11, y + 11], fill=c + (110,))
         halo = halo.filter(ImageFilter.GaussianBlur(5))
-        wrap_blur(Image.alpha_composite(halo, core), BLUR_MID).save(os.path.join(OUT, f"mid_leds_{key}.png"))
+        wrap_blur(Image.alpha_composite(halo, core), BLUR_MID).save(os.path.join(OUT, picture_name("mid_leds_" + key, variant)))
 
 
 # -------------------------------------------------------------- cables layer
-def make_cables():
+# CABLE_SPECS: the hanging cable bundles of each variant, as (x where it hangs from, x where it goes up again, how far it sags, colour, thickness, y of its ends) inside a period of PERIODS' width.
+# CABLE_PERIODS: the x where each period of a variant starts (the bundles repeat in every). CABLE_COLUMNS: the x of the support columns of each variant (the first has one at each edge).
+CABLE_SPECS = [
+    [(0, 640, 80, (240, 138, 36), 7, 36), (0, 640, 60, (58, 150, 230), 6, 40), (60, 580, 100, (14, 18, 28), 11, 34), (200, 640, 70, (220, 60, 60), 5, 38), (0, 420, 50, (14, 18, 28), 8, 36)],
+    [(20, 300, 110, (58, 150, 230), 8, 38), (90, 420, 60, (14, 18, 28), 9, 36), (160, 400, 90, (240, 138, 36), 6, 40), (300, 420, 40, (220, 60, 60), 5, 34)],
+    [(30, 1250, 150, (14, 18, 28), 12, 36), (120, 1100, 90, (240, 138, 36), 7, 40), (400, 900, 120, (58, 150, 230), 6, 34)],
+]
+CABLE_PERIODS = [(0, 640), (0, 427, 853), (0,)]
+CABLE_COLUMNS = [(0, W - 18), (330, 960), (620,)]
+
+
+def make_cables(variant=0):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
-    # Hanging cable bundles (endpoints sit on period boundaries -> seamless)
-    specs = [
-        (0, 640, 80, (240, 138, 36), 7, 36),
-        (0, 640, 60, (58, 150, 230), 6, 40),
-        (60, 580, 100, (14, 18, 28), 11, 34),
-        (200, 640, 70, (220, 60, 60), 5, 38),
-        (0, 420, 50, (14, 18, 28), 8, 36),
-    ]
-    for p in (0, 640):
+    # Hanging cable bundles (those of the first variant end on period boundaries, so the picture tiles seamlessly)
+    specs = CABLE_SPECS[variant]
+    for p in CABLE_PERIODS[variant]:
         for x0, x1, sag, col, wd, yb in specs:
             pts = []
             for i in range(41):
@@ -300,20 +376,21 @@ def make_cables():
     for x in range(10, W, 40):
         d.rectangle([x, 12, x + 20, 20], fill=(32, 40, 60, 255))
 
-    # Support columns (one per tile, wrapping around the seam), floor to ceiling
-    for x0 in (0, W - 18):
+    # Support columns, floor to ceiling
+    for x0 in CABLE_COLUMNS[variant]:
         d.rectangle([x0, 0, x0 + 17, H], fill=(13, 17, 27, 255))
-        d.line([(x0 + (2 if x0 == 0 else 15), 0), (x0 + (2 if x0 == 0 else 15), H)], fill=(44, 57, 84, 255), width=2)
+        d.line([(x0 + (2 if x0 < W / 2 else 15), 0), (x0 + (2 if x0 < W / 2 else 15), H)], fill=(44, 57, 84, 255), width=2)
     for y in range(120, H - 20, 180):  # hazard bands on the columns
-        for x0 in (0, W - 18):
+        for x0 in CABLE_COLUMNS[variant]:
             d.rectangle([x0, y, x0 + 17, y + 14], fill=(245, 197, 24, 255))
             for s in range(0, 18, 8):
                 d.polygon([(x0 + s, y), (x0 + s + 4, y), (x0 + s + 8, y + 14), (x0 + s + 4, y + 14)], fill=(20, 20, 24, 255))
-    wrap_blur(im, BLUR_NEAR).save(os.path.join(OUT, "cables.png"))
+    wrap_blur(im, BLUR_NEAR).save(os.path.join(OUT, picture_name("cables", variant)))
 
 
 if __name__ == "__main__":
-    make_far()
-    make_mid()
-    make_cables()
+    for variant in range(VARIANTS):
+        make_far(variant)
+        make_mid(variant)
+        make_cables(variant)
     print("wrote layers to", OUT)

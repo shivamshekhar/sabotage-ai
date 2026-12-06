@@ -13,6 +13,7 @@ const EFFECTS := COMMON + "effects/"                    # generic effects any ve
 const POWERUP_BOX := COMMON + "powerups/box/"           # the power-up box and its break frames
 const MECH := COMMON + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
 const BUZZSAW := COMMON + "buzzsaw/"                    # the buzzsaw hazard's blade and floor slot (see Buzzsaw)
+const FLAME_JET := COMMON + "flame_jet/"                # the flame of the flamethrower hose (see FlameJet)
 const DRONES := COMMON + "drones/"                      # the searcher drones, a folder per skin (see DroneSkin)
 const BOSS_SALTMAN := ASSETS + "bosses/saltman/"        # the boss's layers
 const BOSS_SPRAY := BOSS_SALTMAN + "spray/"             # what the boss shoots: RAM stick, CPU, chipset
@@ -87,6 +88,16 @@ static func drone(skin: String, name: String) -> Texture2D:
 ## A picture of the buzzsaw by name ("blade", "slot").
 static func buzzsaw(name: String) -> Texture2D:
 	return texture(BUZZSAW + name + ".png")
+
+
+## The flame of the flamethrower hose, frame `index` (1-based: flame_jet_1 ...).
+static func flame_jet(index: int) -> Texture2D:
+	return texture("%sflame_jet_%d.png" % [FLAME_JET, index])
+
+
+## Where a flame jet meets a surface: frame `index` (1-based: flame_splash_1 ...).
+static func flame_splash(index: int) -> Texture2D:
+	return texture("%sflame_splash_%d.png" % [FLAME_JET, index])
 
 
 ## An icon of the puzzle window by name ("icon_firewall", "icon_lock", "icon_unlocked").

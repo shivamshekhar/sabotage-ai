@@ -113,6 +113,47 @@
       }
     },
     {
+      "id": 46,
+      "key": "flame_jet",
+      "type": "flame_jet",
+      "rotatable": true,
+      "name": "Flame jets (burn)",
+      "group": "Hazards",
+      "behavior": "flame_jet",
+      "sprite": {
+        "tile": "flame_hose"
+      },
+      "props": [
+        {
+          "key": "on_time",
+          "label": "Seconds the jets burn",
+          "type": "float",
+          "default": 2.0,
+          "min": 0.2,
+          "max": 20.0,
+          "step": 0.1
+        },
+        {
+          "key": "off_time",
+          "label": "Seconds the jets are off",
+          "type": "float",
+          "default": 2.0,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.1
+        },
+        {
+          "key": "delay",
+          "label": "Start offset (seconds, to stagger a row)",
+          "type": "float",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.1
+        }
+      ]
+    },
+    {
       "id": 8,
       "key": "pit_toxic",
       "char": "A",

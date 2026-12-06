@@ -240,6 +240,12 @@ func _ready() -> void:
 
 # ---------- map helpers ----------
 
+## True if the world point is inside a wall, a block or a ledge: what a jet of flame cannot pass (see FlameJet.measure()).
+func blocks_flame(point: Vector2) -> bool:
+	var cell := _cell(floori(point.x / T), floori(point.y / T))
+	return SOLID.contains(cell) or cell == "="
+
+
 func _cell(c: int, r: int) -> String:
 	if r < 0 or r >= _map.size() or c < 0 or c >= _map[r].length():
 		return "#"  # out of bounds counts as solid wall
@@ -403,6 +409,13 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 				decor.add_child(pulse)
 				var reach := float(glow["size"]) * GLOW_SLEEP_REACH
 				sleeper.watch(pulse, Rect2(decor.transform * pulse.position - Vector2(reach, reach) / 2.0, Vector2(reach, reach)))
+		"flame_jet":   # a flamethrower hose, on a floor, a ceiling or a wall (turned like spikes); its on and off times are set in the level editor
+			var jet := FlameJet.new(c, r, _degrees(c, r))
+			if not _data.is_empty():
+				jet.configure(LevelFile.object_at(_data, c, r).get("props", {}))
+			add_child(jet)
+			jet.measure(blocks_flame)       # (a jet stops at a wall, a ledge or a ceiling in its way)
+			sleeper.watch(jet.look, jet.reach())
 		"falling_ledge":   # a ledge that gives way: built a whole row at a time (_build_falling_ledges())
 			pass
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn

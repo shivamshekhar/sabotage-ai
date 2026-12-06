@@ -167,8 +167,15 @@ static func _find_folders() -> void:
 static func use_file(data: Dictionary, dir: String = "") -> Array[String]:
 	var errors := LevelFile.validate(data)
 	file_data = data
-	file_dir = dir
+	file_dir = pictures_dir(dir)
 	return errors
+
+
+## The folder a level file's relative pictures (its background) are looked for in: a level file lives in the folder of its id (levels/<world>/<id>/), and the pictures of that level in assets/levels/<id>/
+## (art_dir()), so that is the folder; for any other folder (a file given on the command line) it is the folder itself. Both the game and the level editor use this, so a level looks the same in both.
+static func pictures_dir(level_folder: String) -> String:
+	var own := art_dir(level_folder.get_file())
+	return own if level_folder != "" and DirAccess.dir_exists_absolute(own) else level_folder
 
 
 ## The parsed level file of a level (cached); empty for the test level.

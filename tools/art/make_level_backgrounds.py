@@ -1,6 +1,5 @@
 """Give each level its own background: the layers in assets/levels/level_01_01/background/ (made by generate_background.py) are colour-graded
-into assets/levels/<level>/background/ for the other levels, so each level has a look of its own (cool water, hot foundry, green
-reactor).
+(every variant of every layer: far.png, far_2.png ...) into assets/levels/<level>/background/ for the other levels, so each level has a look of its own (cool water, green reactor; the foundry has a background of its own, see generate_foundry_background.py).
 
 Usage (from the repo root; needs Pillow):
     python tools/art/make_level_backgrounds.py
@@ -18,8 +17,8 @@ SOURCE = "assets/levels/level_01_01/background"
 # brightens that colour, below 1 removes it. Keep the values within about 0.6 to 1.3 so the racks stay readable.
 GRADES = {
     "level_01_02": (0.78, 1.05, 1.20),   # the cooling plant: cold teal-blue
-    "level_01_03": (1.25, 0.88, 0.68),   # the foundry: hot orange
     "level_01_04": (0.80, 1.20, 0.82),   # the reactor core: green glow
+    "level_01_05": (1.0, 1.0, 1.0),      # the boss hall: the first level's own colours
 }
 
 

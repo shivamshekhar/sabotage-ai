@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_check_characters()
 	_check_projectiles()
 	_check_pits()
-	_check_backgrounds()
+	await _check_backgrounds()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
 
@@ -165,3 +165,36 @@ func _check_backgrounds() -> void:
 		if load(LevelData.background_dir(LevelData.DEFAULT_ID) + layer + ".png") == null:
 			missing.append(layer)
 	_check("backgrounds: all layers load", missing.is_empty(), str(missing))
+	var uneven := []
+	for id in LevelData.level_ids():   # every layer of a level has the same number of pictures taking turns (far.png, far_2.png ...), all of the size the parallax repeats
+		var dir := LevelData.art_dir(id) + LevelData.BACKGROUND_FOLDER + "/"
+		var count := LevelBackground.variants_in(dir)
+		for layer in LevelBackground.LAYERS:
+			for variant in LevelBackground.MAX_VARIANTS:
+				var path := dir + LevelBackground.image_name(layer, variant) + ".png"
+				var texture := load(path) as Texture2D if ResourceLoader.exists(path) else null
+				if (variant < count) != (texture != null) or (texture != null and texture.get_size() != Vector2(LevelBackground.TILE_W, LevelBackground.TILE_H)):
+					uneven.append(path)
+	_check("backgrounds: every layer has the same pictures taking turns, all of the right size", uneven.is_empty(), str(uneven))
+	var hall := LevelBackground.new()
+	hall.dir = LevelData.art_dir("level_01_03") + LevelData.BACKGROUND_FOLDER + "/"
+	root.add_child.call_deferred(hall)
+	await process_frame       # (the layers are made when the node enters the tree)
+	var repeat_ok := hall.get_child_count() == LevelBackground.LAYERS.size()
+	for layer_node in hall.get_children():
+		repeat_ok = repeat_ok and (layer_node as Parallax2D).repeat_size.x == LevelBackground.TILE_W * LevelBackground.variants_in(hall.dir) and layer_node.get_child_count() == LevelBackground.variants_in(hall.dir)
+	_check("backgrounds: a layer lays its pictures side by side and repeats them", repeat_ok and LevelBackground.variants_in(hall.dir) > 1, "%d layers, %d pictures" % [hall.get_child_count(), LevelBackground.variants_in(hall.dir)])
+	hall.queue_free()
+	# a level file played from the editor (or the command line) has the background of its level, as a level chosen in the game has: not the first level's
+	var foundry := LevelData.file_path("level_01_03")
+	LevelData.use_file(LevelFile.load_file(foundry)["data"], foundry.get_base_dir())
+	var played := LevelData.background_dir(LevelData.FILE_ID)
+	_check("backgrounds: a level file played from its own folder has its level's background", played == LevelData.background_dir("level_01_03") and played.contains("level_01_03"), played)
+	var differ := []
+	for id in LevelData.level_ids():       # the level editor shows each level's file the background the game gives that level (it asks the same way: EditorCanvas._load_background())
+		var data := LevelData.data_for(id)
+		var shown := LevelData.resolve_background(str(LevelFile.value(data, "terrain", "background", LevelData.BACKGROUND_FOLDER)), LevelData.pictures_dir(LevelData.file_path(id).get_base_dir()))
+		if shown != LevelData.background_dir(id):
+			differ.append(id)
+	_check("backgrounds: the level editor and the game show every level the same background", differ.is_empty(), str(differ))
+	_check("and a file from any other folder looks beside itself", LevelData.pictures_dir("res://tools/tests/fixtures") == "res://tools/tests/fixtures" and LevelData.pictures_dir("") == "")

@@ -153,6 +153,10 @@ const KNOCKBACK_UP := -420.0
 # Higher: thrown further back. Lower: barely pushed.
 const KNOCKBACK_X := 260.0
 
+# SOFT_KNOCKBACK: the share of the usual knockback (both ways) that a laser of a drone, a creature of a pit and a flame give: they hurt but do not throw the player about. 1 would be
+# the full push, 0 none.
+const SOFT_KNOCKBACK := 0.5
+
 # STUN_TIME: seconds after a hit during which steering input is ignored and ladders cannot
 # be grabbed, so the knockback plays out.
 # Higher: more "ouch", less control. Lower: you can steer almost immediately and the
@@ -317,8 +321,8 @@ func _ready() -> void:
 
 
 ## Returns true if the hit landed (not blocked by invulnerability). `from_enemy` is false for spikes and the like: only an enemy's hit is made worse by radiation sickness.
-## `source_x` is the x of whatever hit us, if it has a position: the knockback pushes away from it.
-func take_damage(amount: int, source_x: float = NAN, from_enemy := true) -> bool:
+## `source_x` is the x of whatever hit us, if it has a position: the knockback pushes away from it. `knock_scale` makes the knockback of this hit a share of the usual (SOFT_KNOCKBACK: a softer one).
+func take_damage(amount: int, source_x: float = NAN, from_enemy := true, knock_scale := 1.0) -> bool:
 	if _invuln_timer > 0.0 or _pit_dying or _pickup_frozen or is_walking_to():     # (nothing stops a player on their way into a door)
 		return false
 	if DebugOptions.infinite_health():
@@ -327,7 +331,7 @@ func take_damage(amount: int, source_x: float = NAN, from_enemy := true) -> bool
 	if amount <= 0:
 		return false
 	if mech != null:
-		return _mech_takes_damage(amount, source_x)
+		return _mech_takes_damage(amount, source_x, knock_scale)
 	if from_enemy:
 		amount = roundi(float(amount) * _status.damage_taken_scale())     # (radiation sickness makes enemies hit harder)
 	health = maxi(0, health - amount)
@@ -345,7 +349,7 @@ func take_damage(amount: int, source_x: float = NAN, from_enemy := true) -> bool
 		var push := -_facing
 		if not is_nan(source_x) and not is_equal_approx(source_x, global_position.x):
 			push = 1 if global_position.x > source_x else -1
-		velocity = Vector2(push * knock_x, knock_up)
+		velocity = Vector2(push * knock_x, knock_up) * knock_scale
 		_visuals.flinch(_facing)
 		_visuals.blink(invuln_seconds)
 	return true
@@ -479,14 +483,14 @@ func _leave_mech(explode: bool) -> void:
 
 
 ## A hit while in the mech: the mech takes it (the player's own health is untouched). Knocked back a little, then invulnerable briefly.
-func _mech_takes_damage(amount: int, source_x: float) -> bool:
+func _mech_takes_damage(amount: int, source_x: float, knock_scale := 1.0) -> bool:
 	var push := -_facing
 	if not is_nan(source_x) and not is_equal_approx(source_x, global_position.x):
 		push = 1 if global_position.x > source_x else -1
 	var broke := mech.take_damage(amount)
 	if not broke:
 		_invuln_timer = invuln_seconds
-		velocity = Vector2(push * knock_x * 0.5, knock_up * 0.4)
+		velocity = Vector2(push * knock_x * 0.5, knock_up * 0.4) * knock_scale
 	return true
 
 

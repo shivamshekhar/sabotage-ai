@@ -108,8 +108,8 @@ var _ping_cell := Vector2i(-1, -1)
 var _ping_time := 0.0
 var _fit_pending := false
 var _bg_name := ""
-var _bg_far: Texture2D
-var _bg_mid: Texture2D
+var _bg_far: Array[Texture2D] = []
+var _bg_mid: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -672,21 +672,31 @@ func _pit_kind(ch: String) -> String:
 
 func _load_background() -> void:
 	var bg := str(doc.get_setting("terrain", "background"))
-	var base := doc.path.get_base_dir() if doc.path != "" else LevelData.art_dir(LevelData.DEFAULT_ID)
+	var base := LevelData.pictures_dir(doc.path.get_base_dir()) if doc.path != "" else LevelData.art_dir(LevelData.DEFAULT_ID)      # (where the game looks for them)
 	if bg + "|" + base == _bg_name:
 		return
 	_bg_name = bg + "|" + base
 	var dir := LevelData.resolve_background(bg, base)   # the level's own background/ folder (or the first level's)
-	_bg_far = load(dir + "far.png") if ResourceLoader.exists(dir + "far.png") else null
-	_bg_mid = load(dir + "mid_base.png") if ResourceLoader.exists(dir + "mid_base.png") else null
-	if _bg_far == null:
+	_bg_far = _load_layer(dir, "far")
+	_bg_mid = _load_layer(dir, "mid_base")
+	if _bg_far.is_empty():
 		# a background folder without the game's layer names: show its first image
 		var d := DirAccess.open(dir)
 		if d != null:
 			for f in d.get_files():
 				if f.ends_with(".png"):
-					_bg_far = load(dir + f)
+					_bg_far.append(load(dir + f))
 					break
+
+
+## The pictures of a background layer that take turns along the level, as the game shows them (none if the folder has no such layer).
+func _load_layer(dir: String, layer: String) -> Array[Texture2D]:
+	var pictures: Array[Texture2D] = []
+	if not ResourceLoader.exists(dir + layer + ".png"):
+		return pictures
+	for i in LevelBackground.variants_in(dir):
+		pictures.append(load(dir + LevelBackground.image_name(layer, i) + ".png"))
+	return pictures
 
 
 ## True if the cell holds this character (outside the grid counts as empty).
@@ -780,13 +790,14 @@ func _draw_backdrop(level_rect: Rect2, tl: Vector2, br: Vector2) -> void:
 		_load_background()
 		var vis := level_rect.intersection(Rect2(tl, br - tl))
 		for tex_pair in [[_bg_far, FAR_TINT], [_bg_mid, MID_TINT]]:
-			var tex: Texture2D = tex_pair[0]
-			if tex == null or vis.size.x <= 0.0:
+			var pictures: Array[Texture2D] = tex_pair[0]
+			if pictures.is_empty() or vis.size.x <= 0.0:
 				continue
-			var tw := float(tex.get_width())
-			var th := float(tex.get_height())
+			var tw := float(pictures[0].get_width())
+			var th := float(pictures[0].get_height())
 			var x := floorf(vis.position.x / tw) * tw
 			while x < vis.end.x:
+				var tex: Texture2D = pictures[posmod(roundi(x / tw), pictures.size())]       # (the pictures take turns, as in the game)
 				var y := floorf(vis.position.y / th) * th
 				while y < vis.end.y:
 					var piece := Rect2(x, y, tw, th).intersection(level_rect)

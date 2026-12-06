@@ -65,7 +65,7 @@ scripts/
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view, defocus.gdshader), TitleMenu, TitleBro
 levels/                     Level data only: a folder per world (level_01/) with a folder per level in it (level_01_01/, ...) holding its 1_1_<title>.sablevel.json, and common/ (the tile registry)
 assets/                     ALL pictures and sounds, as <category>/<feature>/:
-  common/                   art that does not belong to one level: tiles/, machines/, door/, pit_hazards/, effects/ (generic), powerups/box/, vehicles/mech/, drones/<skin>/, buzzsaw/, ui/ (icons/, captcha/, title/)
+  common/                   art that does not belong to one level: tiles/, machines/, door/, pit_hazards/, effects/ (generic), powerups/box/, vehicles/mech/, drones/<skin>/, buzzsaw/, flame_jet/, ui/ (icons/, captcha/, title/)
   levels/                   only a level's own art: <id>/background/
   bosses/saltman/, characters/ (saboteur/, kenney_platformer/), projectiles/, fonts/ (press_start_2p: the game's font), data/profanity/, audio/ (music/, sfx/) (see art.md)
 tools/

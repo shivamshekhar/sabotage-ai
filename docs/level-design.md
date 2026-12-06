@@ -16,7 +16,7 @@ assets/levels/                the art, the same shape (see art.md)
   common/                     art every level shares
     tiles/  machines/  pit_hazards/
   level_01_01/
-    background/               this level's parallax background layers (far, mid_base, mid_leds_a, mid_leds_b, cables)
+    background/               this level's parallax background layers (far, mid_base, mid_leds_a, mid_leds_b, cables); each layer may come in up to 3 variants (far.png, far_2.png, far_3.png) that take turns along the level
   level_01_02/ ...
 ```
 
@@ -90,6 +90,7 @@ level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools
 
 ## Hazards, enemies, checkpoints
 
+- **Flame jets** (`flame_jet`) burn the player in turns (set how long they burn, how long they are off and a start offset in the editor; turn one to put it on a ceiling or a wall). Touching a jet costs 10 health at once and sets the player alight. In a low tunnel there is no jumping over them: make the gaps long enough to run through.
 - **Spikes** (`^` floor, `v` ceiling) and **buzzsaws** (`Z`, in the floor) hurt for 20 health points. **Deadly pits** (`A` toxic waste, `F` lava, `N` nuclear waste,
   `W` piranha tank) kill, and each has creatures that leap out of it (puffer fish and poison gas in the toxic waste, lava balls in the
   lava, glowing eels in the glowing nuclear waste, robot piranhas in the tank; see [gameplay.md](gameplay.md)). Falling further than the

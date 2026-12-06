@@ -7,6 +7,9 @@ extends SceneTree
 # WAIT_CAP: the most frames to wait for something to happen before the check fails.
 const WAIT_CAP := 600
 
+# WALL_STAY_CAP: the most frames (about 3 seconds) a drone may stay at a wall in a row: it glances both ways (about 1.1 seconds) and turns.
+const WALL_STAY_CAP := 200
+
 # HOVER: the height (px, up is negative) the drones of these tests search at, above the floor at y = 0.
 const HOVER := -300.0
 
@@ -85,6 +88,7 @@ func _main() -> void:
 	await _skins()
 	await _from_a_level()
 	await _searching()
+	await _at_a_wall()
 	await _spotting()
 	await _attacking()
 	await _dodging()
@@ -176,6 +180,26 @@ func _searching() -> void:
 	_check("every lamp and the lens give off an orange light that goes on and off with the lamps",
 			halos.size() == skin.lamps.size() and not skin.lamps.is_empty() and (halos[0] as Sprite2D).modulate == DroneVisual.SEARCH_GLOW
 			and drone.visual._eye_halo.modulate == DroneVisual.SEARCH_GLOW and drone.visual._halos.visible == drone.visual.lamps_lit(), "%d lamps" % halos.size())
+	_drop_world()
+	await _wait(3)
+
+
+## A drone whose beat reaches a wall (as in the foundry, beside a tall block) glances both ways, turns and flies back along the wall: it does not stand there looking about for ever
+## (it did: the wall it rested against counted as a wall in its way after it had turned).
+func _at_a_wall() -> void:
+	_make_world(-2000.0)
+	_solid(Rect2(-560, -350, 560, 350))                  # a tall block with its right face at x = 0, the floor at its foot
+	var drone := _drone(Vector2(175.0, -245.0), "saucer")       # (at its default beat: its left end is inside the block)
+	await _wait(2)
+	var rightmost := -INF
+	var stay := 0                      # how many frames in a row it has been at the wall
+	var longest := 0
+	for i in 900:
+		await physics_frame
+		rightmost = maxf(rightmost, drone.global_position.x)
+		stay = stay + 1 if drone.global_position.x < Drone.BODY_SIZE.x / 2.0 + 2.0 else 0
+		longest = maxi(longest, stay)
+	_check("a drone that reaches a wall turns back and flies on along it (it is not at the wall for ever)", longest < WALL_STAY_CAP and rightmost > 100.0, "longest stay %d frames, furthest %.0f" % [longest, rightmost])
 	_drop_world()
 	await _wait(3)
 
