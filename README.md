@@ -36,6 +36,6 @@ Keyboard (change it in SETTINGS): arrows move, Space jumps, E uses computers, Q 
 
 ## License and credits
 
-Captcha pictures are Google Noto Emoji (Apache License 2.0; credits: [assets/common/ui/captcha/CREDITS.md](assets/common/ui/captcha/CREDITS.md)). The **code** is under the [GNU GPL v3](LICENSE); the game's **own assets** (generated art and sounds, name, logo, characters, levels) are All Rights Reserved: see [LICENSE-ASSETS.md](LICENSE-ASSETS.md), which also lists the third-party assets and their licences. Character and tile art by [Kenney](https://kenney.nl) (CC0); the
+Captcha pictures are Google Noto Emoji (Apache License 2.0; credits: [assets/ui/captcha/CREDITS.md](assets/ui/captcha/CREDITS.md)). The **code** is under the [GNU GPL v3](LICENSE); the game's **own assets** (generated art and sounds, name, logo, characters, levels) are All Rights Reserved: see [LICENSE-ASSETS.md](LICENSE-ASSETS.md), which also lists the third-party assets and their licences. Character and tile art by [Kenney](https://kenney.nl) (CC0); the
 thrown paintings are pixel-art reductions of public-domain works from Wikimedia Commons (Mona Lisa, The Starry Night, The Great
 Wave off Kanagawa, Girl with a Pearl Earring, The Scream, Vitruvian Man). The title logo is drawn with two fonts under the SIL Open Font License 1.1 (Black Ops One by Castle Type, Orbitron by Matt McInerney), downloaded by the generator and not shipped. Details in [docs/art.md](docs/art.md).

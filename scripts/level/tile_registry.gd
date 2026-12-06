@@ -1,6 +1,6 @@
 class_name TileRegistry
 extends RefCounted
-## The list of every kind of tile a level can contain: levels/common/tile_registry.json. It is data, so the game, the level editor and
+## The list of every kind of tile a level can contain: assets/data/tile_registry.json. It is data, so the game, the level editor and
 ## the command-line tool all know the same tiles, and a new kind of tile is one new entry in that file, with no limit on how many
 ## there can be (the numbers in level files are plain integers, not characters).
 ##

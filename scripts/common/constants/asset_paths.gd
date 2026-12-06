@@ -5,42 +5,41 @@ extends RefCounted
 
 # ---- folders
 #
-# The pictures and sounds are all under ASSETS, grouped as  assets/<category>/<feature>/...  (the levels' data is not art: it is in LEVELS, below). What does not belong to one level
-# (the tiles, machines, door, pit hazards, effects, power-ups, vehicles and the interface) is in assets/common/<feature>/; a level's own art is in assets/levels/<id>/.
+# The pictures and sounds are all under ASSETS, one folder for each KIND of thing (assets/<kind>/<name>/...: tiles, hazards, enemies, bosses, vehicles, powerups, ui, ...), the same kinds as
+# the folders of scripts/. Only a level's own art (its background) is per level: assets/levels/<id>/. There is no "common" folder: a kind's folder is where its art lives, whichever
+# levels use it. The levels' data is not art: it is in LEVELS, below. (How the folders are organised: docs/project-layout.md.)
 const ASSETS := "res://assets/"
-const COMMON := ASSETS + "common/"                      # art that does not belong to one level: used by every level, and by the title screen and the shop
-const EFFECTS := COMMON + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
-const POWERUP_BOX := COMMON + "powerups/box/"           # the power-up box and its break frames
-const MECH := COMMON + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
-const BUZZSAW := COMMON + "buzzsaw/"                    # the buzzsaw hazard's blade and floor slot (see Buzzsaw)
-const FLAME_JET := COMMON + "flame_jet/"                # the flame of the flamethrower hose (see FlameJet)
-const DRONES := COMMON + "drones/"                      # the searcher drones, a folder per skin (see DroneSkin)
+const EFFECTS := ASSETS + "effects/"                    # generic effects any vehicle, enemy or boss can use: explosion, smoke, fire, sparks, glows
+const POWERUP_BOX := ASSETS + "powerups/box/"           # the power-up box and its break frames
+const MECH := ASSETS + "vehicles/mech/"                 # the mech's own parts, its damage layers and its missile
+const BUZZSAW := ASSETS + "hazards/buzzsaw/"            # the buzzsaw hazard's blade and floor slot (see Buzzsaw)
+const FLAME_JET := ASSETS + "hazards/flame_jet/"        # the flame of the flamethrower hose (see FlameJet)
+const PIT_HAZARDS := ASSETS + "hazards/pit/"            # the deadly pits: a folder per liquid, with its creatures (see PitHazard)
+const DRONES := ASSETS + "enemies/drones/"              # the searcher drones, a folder per skin (see DroneSkin)
 const BOSS_SALTMAN := ASSETS + "bosses/saltman/"        # the boss's layers
 const BOSS_SPRAY := BOSS_SALTMAN + "spray/"             # what the boss shoots: RAM stick, CPU, chipset
-const UI_ICONS := COMMON + "ui/icons/"                  # icons of the puzzle window
-const CAPTCHA := COMMON + "ui/captcha/"                 # the captcha minigame's pictures, riddles and credits
+const UI_ICONS := ASSETS + "ui/icons/"                  # icons of the puzzle window
+const CAPTCHA := ASSETS + "ui/captcha/"                 # the captcha minigame's pictures, riddles and credits
 const CHARACTERS := ASSETS + "characters/"                # one folder per art style (see SpriteLibrary.CHARACTER_STYLES), then one per character
 const HERO_LAYERS := CHARACTERS + "saboteur/player/"        # the hero's parts, a folder per part (head/, torso/, ...) holding one picture per pose (see OutfitComposer)
-const PROJECTILES := ASSETS + "projectiles/pixel_art/"
+const PROJECTILES := ASSETS + "projectiles/thrown/"     # the objects the hero throws, a folder per group (see SpriteLibrary.PROJECTILES)
 const ENERGY_BLAST := ASSETS + "projectiles/energy_blast/"     # the martial-arts energy blast in flight and its burst (see HomingBlast)
 const MUSIC := ASSETS + "audio/music/"
 const SFX := ASSETS + "audio/sfx/"                      # the short sound effects (see Sfx)
-const TITLE_LOGO := COMMON + "ui/title/logo.png"        # the title screen's logo
+const TITLE_LOGO := ASSETS + "ui/title/logo.png"        # the title screen's logo
 
-# Level art, shared by all levels (in assets/common/) and one background per level (assets/levels/<id>/background/).
+# Level art: the tiles (the game's own set and the Kenney pack it falls back on), the machines and the exit door are shared by all levels; each level has its own background (assets/levels/<id>/background/).
 const LEVEL_ART := ASSETS + "levels/"
-const TILES_BASE := COMMON + "tiles/kenney_industrial/"      # the original tile art (the fallback)
-const TILES_THEMED := COMMON + "tiles/data_center/"          # the themed tile art (preferred when a tile has one)
-const MACHINES := COMMON + "machines/data_center/"
-const PIT_HAZARDS := COMMON + "pit_hazards/"
-const DOOR := COMMON + "door/"                                # the exit door's frame, corridor and leaf (see ExitDoor)
+const TILES_BASE := ASSETS + "tiles/kenney_industrial/"      # the Kenney pack's tile art (the fallback)
+const TILES_THEMED := ASSETS + "tiles/game/"                 # the game's own tile art (preferred when a tile has one)
+const MACHINES := ASSETS + "machines/"                       # the machines (a folder for each, with its LED and shadow pictures)
+const DOOR := ASSETS + "doors/exit/"                         # the exit door's frame, corridor and leaf (see ExitDoor)
 
-# Level data (not art): levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json, and the tile registry every level shares.
+# Level data (not art): levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json.
 const LEVELS := "res://levels/"
-const LEVELS_COMMON := LEVELS + "common/"
 
 # ---- files
-const TILE_REGISTRY := LEVELS_COMMON + "tile_registry.json"
+const TILE_REGISTRY := ASSETS + "data/tile_registry.json"      # every kind of tile the level editor offers and the game builds (see TileRegistry)
 const CAPTCHA_MANIFEST := CAPTCHA + "manifest.json"
 const MUSIC_LEVEL := MUSIC + "the_mountain_retro_game.mp3"
 const MUSIC_BOSS := MUSIC + "ihatetuesdays_boss_fight.mp3"
@@ -48,7 +47,7 @@ const PROFANITY_WORDLIST := ASSETS + "data/profanity/wordlist.json"     # the wo
 const MAIN_SCENE := "res://scenes/main.tscn"                      # the game itself: a level
 const TITLE_SCENE := "res://scenes/title.tscn"                    # the title screen (what the game starts on)
 const DEFOCUS_SHADER := "res://scripts/ui/title/defocus.gdshader"        # puts a picture out of focus (the title screen's distant backdrop)
-const PART_FLASH_SHADER := "res://scripts/vehicle/part_flash.gdshader"       # turns a picture white (the mech parts at the flash)
+const PART_FLASH_SHADER := "res://scripts/vehicles/mech/part_flash.gdshader"       # turns a picture white (the mech parts at the flash)
 
 static var _textures := {}
 
@@ -60,7 +59,7 @@ static func texture(path: String) -> Texture2D:
 	return _textures[path]
 
 
-## A picture from assets/common/effects/ by name ("spark", "smoke_2").
+## A picture from assets/effects/ by name ("spark", "smoke_2").
 static func effect(name: String) -> Texture2D:
 	return texture(EFFECTS + name + ".png")
 

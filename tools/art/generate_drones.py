@@ -1,4 +1,4 @@
-"""Makes the searcher drones' pictures (assets/common/drones/<skin>/), four skins that share one behaviour (see Drone, scripts/enemy/drone.gd):
+"""Makes the searcher drones' pictures (assets/enemies/drones/<skin>/), four skins that share one behaviour (see Drone, scripts/enemies/drone/drone.gd):
 saucer, quad (quadcopter), orb (orb sentry) and wing (hunter wing).
 
 A drone is put together by the game from parts that overlap each other, so that nothing ever shows a gap, whatever way a part moves:
@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 
 import art_lib as al
 
-OUT = os.path.join(al.ROOT, "assets", "common", "drones")
+OUT = os.path.join(al.ROOT, "assets", "enemies", "drones")
 
 # The size of a drone in game pixels (beacon on top to turret underneath), and how many picture pixels one game pixel is.
 SIZE = (76, 54)

@@ -1,6 +1,6 @@
 class_name LevelFile
 extends RefCounted
-## Reading, writing and checking level files (*.sablevel.json; the format is described in tools/level_editor/FORMAT.md).
+## Reading, writing and checking level files (*.sablevel.json; the format is described in docs/level-format.md).
 ## The game plays them (see LevelData.use_file()), and the level editor in tools/level_editor/ makes them.
 
 # FORMAT_VERSION: the version written to files. Version 2 stores the tiles as CSV rows of tile numbers (see encode_rows());
@@ -11,7 +11,7 @@ const OLDEST_FORMAT := 1
 # MAX_NAME_LENGTH: longest name an object or the player may have (the player's is cut to Player.MAX_NAME_LENGTH anyway).
 const MAX_NAME_LENGTH := 24
 
-# META_KEYS: the keys of a level file's "meta" section the game reads (the level editor must offer each: tools/tests/editor_sync_test.gd checks it).
+# META_KEYS: the keys of a level file's "meta" section the game reads (the level editor must offer each: tools/tests/editor/editor_sync_test.gd checks it).
 const META_KEYS := ["id", "title", "next", "stage", "boss"]
 
 
@@ -135,7 +135,7 @@ static func decode_rows(csv_rows: Array, keys: Variant = {}) -> Dictionary:
 			line += ch
 		rows.append(line)
 	for id in unknown:
-		errors.append("Unknown tile number %d (it is not in levels/common/tile_registry.json); those tiles became empty." % id)
+		errors.append("Unknown tile number %d (it is not in assets/data/tile_registry.json); those tiles became empty." % id)
 	if typeof(keys) == TYPE_DICTIONARY:
 		for id_text in (keys as Dictionary):
 			var kind := TileRegistry.kind_for_id(int(str(id_text)))

@@ -10,10 +10,9 @@ extends RefCounted
 ##
 ##   if DebugMode.available(): add_debug_button()
 
-# DEBUG_FLAG_FILE: the file that makes an exported build a debug build; DEBUG_KEY: the key in it that must be true. ENV_BUILD_VARIABLE: the environment variable tools/export_preset.sh reads.
+# DEBUG_FLAG_FILE: the file that makes an exported build a debug build; DEBUG_KEY: the key in it that must be true.
 const DEBUG_FLAG_FILE := "res://debug_build.json"
 const DEBUG_KEY := "debug"
-const ENV_BUILD_VARIABLE := "DEBUG_BUILD"
 
 ## True makes available() say no whatever the build is (a test pretends to be a production build).
 static var force_production := false

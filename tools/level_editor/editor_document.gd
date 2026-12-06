@@ -1,8 +1,8 @@
 class_name EditorDocument
 extends RefCounted
-## The level being edited: the level Dictionary (the file format of tools/level_editor/FORMAT.md), the selection, the clipboard
+## The level being edited: the level Dictionary (the file format of docs/level-format.md), the selection, the clipboard
 ## and the undo history. It knows nothing about the user interface (nodes only observe its signals), so it can be tested
-## headless (tools/tests/editor_test.gd). Every edit is one undo step; several changes can be made one step with
+## headless (tools/tests/editor/editor_test.gd). Every edit is one undo step; several changes can be made one step with
 ## begin_edit() / end_edit().
 
 ## Emitted after an edit (or undo/redo/load). kind says what changed: "tiles", "objects", "props", "meta", "terrain", "player",
@@ -524,14 +524,6 @@ func erase(c: int, r: int) -> void:
 	end_edit()
 
 
-## Erase every cell in a list (a stroke).
-func erase_cells(cells: Array[Vector2i]) -> void:
-	begin_edit()
-	for cell in cells:
-		erase(cell.x, cell.y)
-	end_edit()
-
-
 # ---------------------------------------------------------------- things, selection
 
 ## The thing under (c, r): {} for empty space, else {"rect": Rect2i, "anchor": Vector2i, "object": bool, "char": String}.
@@ -783,16 +775,6 @@ func paste_at(at: Vector2i) -> Dictionary:
 	if clipboard.is_empty():
 		return {"ok": false, "text": "The clipboard is empty."}
 	return _apply_block(clipboard, at, Rect2i(), true)
-
-
-## Check pasting at `at`: {"ok", "level", "text", "dest"}.
-func preview_paste(at: Vector2i) -> Dictionary:
-	if clipboard.is_empty():
-		return {"ok": false, "level": "error", "text": "The clipboard is empty.", "dest": Rect2i()}
-	var sim := _simulate(data["tiles"], data["objects"], clipboard, at, Rect2i())
-	var prob: Dictionary = sim["problem"]
-	return {"ok": prob.is_empty() or str(prob["level"]) != "error", "level": str(prob.get("level", "")),
-		"text": str(prob.get("text", "")), "dest": sim["dest"]}
 
 
 ## Empty every selected cell (machines whose footprint is selected go too).

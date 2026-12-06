@@ -103,7 +103,7 @@ const HAZARD_DAMAGE := 20
 
 # MAX_NAME_LENGTH: the most characters of the player's name that are kept and shown above the health
 # bar. Longer names are cut off, so a name can never be wider than the sprite (HealthBar.TITLE_FONT_SIZE
-# sets the letter size; tools/tests/health_test.gd checks the widest name fits).
+# sets the letter size; tools/tests/player/health_test.gd checks the widest name fits).
 # Higher: room for longer names, but they may stick out past the sprite. Lower: shorter names only.
 const MAX_NAME_LENGTH := 10
 
@@ -399,13 +399,6 @@ func freeze_for_pickup() -> void:
 	_windup = -1.0
 	_throw_pose_timer = 0.0
 	_emp_pose_timer = 0.0
-
-
-## The player's own picture and bars go (the pilot in the new vehicle takes their place).
-func hide_for_pickup() -> void:
-	_visuals.visible = false
-	_health_bar.visible = false
-	_energy_bar.visible = false
 
 
 func end_pickup_freeze() -> void:

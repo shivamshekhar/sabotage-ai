@@ -1,6 +1,6 @@
 """Makes the burst where a laser burns into what it hits (see LaserImpact, scripts/common/effects/laser_impact.gd):
 
-    assets/common/effects/laser_impact_1.png ... _4.png      a white-hot spot in a red glow with splashes of light flying out, a different splash in each frame
+    assets/effects/laser_impact_1.png ... _4.png      a white-hot spot in a red glow with splashes of light flying out, a different splash in each frame
 
 The pictures are light (the game adds them onto what is behind), ASSET_SCALE times their size in the game.
 
@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import art_lib as al
 
-OUT = os.path.join(al.ROOT, "assets", "common", "effects")
+OUT = os.path.join(al.ROOT, "assets", "effects")
 
 FRAMES = 4
 SIZE = 64                # the picture's side, game pixels

@@ -1,26 +1,24 @@
 # Where things go
 
+The full tree, with what each class is for, is in [docs/project-layout.md](../../docs/project-layout.md). The rules:
+
 ```
-scripts/
-  common/                 reusable, feature-independent pieces
-    constants/            Groups, InputActions, PhysicsLayers, AssetPaths
-    audio/                AudioBuses, Sfx (the sound groups and one-shot effects)
-    effects/              Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), LightCone, LaserShot, LaserImpact, ParticlePreset, FrameAnimation, ChargeEffect, EffectWarmUp (anything that makes a visual effect)
-    ui/                   HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash, GreenTick (generic UI)
-    util/                 Sprites, Blend, Geom, Homing, WarmUp, SpriteBatch, OffscreenSleeper (small helpers; the last three keep the game smooth, see docs/performance.md)
-  core/                   startup, input, settings and key bindings, music, running totals (GameStats)
-  player/ enemy/ boss/ vehicle/ powerup/ shop/ level/ ui/     one folder per kind of thing in the game (ui/title/ is the title screen)
-assets/                   ALL pictures and sounds, grouped as <category>/<feature>/ (same rule everywhere: a category folder, then the feature's own folder)
-  common/                 art that does not belong to one level: tiles/, machines/, door/, pit_hazards/, effects/ (explosion, smoke, fire, sparks, glows), powerups/box/, vehicles/mech/, drones/<skin>/, buzzsaw/, ui/{icons,captcha,title}/
-  levels/                 only a level's own art: <id>/background/ (the art side of levels/)
-  fonts/press_start_2p/  bosses/saltman/  characters/  projectiles/  data/profanity/  audio/{music,sfx/<feature>}/
-levels/                   level DATA only (no pictures): one folder per level + common/tile_registry.json
-tools/                    scripts, art generators (tools/art/), level editor, tests (tools/tests/)
-docs/                     the project's documentation
-tmp/                      scratch space (git-ignored)
+scripts/   code      common/ (reusable, belongs to no kind)  core/ save/ level/ player/ ui/   |   enemies/ hazards/ bosses/ vehicles/ powerups/ pickups/  (kinds of thing)
+assets/    pictures, sounds, data: by KIND, the same kinds as scripts/:  tiles/ machines/ hazards/ enemies/ bosses/ vehicles/ powerups/ doors/ effects/ projectiles/ characters/ ui/ audio/ fonts/ data/
+           and levels/<id>/ for a level's own art (its background)
+levels/    level DATA only (no pictures): levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json
+tools/     the scripts you run, checks/ dev/ hooks/ level_editor/ art/ tests/<area>/
+docs/      the project's documentation          tmp/  scratch space (git-ignored)          _unused_assets/  parked assets (git-ignored)
 ```
 
-- If something in a feature folder could be used by another feature (an effect, a picture, a helper), **move it to `common/` (code) / `assets/common/<feature>/` (pictures)** and
-  give it a general name. A script that mentions "mech" in its name must be about the mech.
-- A new folder gets its place in this list and in `docs/project-layout.md`.
-- Moving a picture: move its `.import` file with it (`git mv`), then re-import (`godot --headless --path . --import`).
+- **A folder is named for a kind of thing; the same kind has the same name in `scripts/` and `assets/`.** Plural = a collection you add to (`enemies/`, `hazards/`, `bosses/`: a new one is a new folder inside:
+  `scripts/enemies/<enemy>/`, `assets/bosses/<boss>/`); singular = one system (`level/`, `player/`, `core/`, `save/`).
+- **There is no `assets/common/`.** Art lives with its kind. Only a level's own art is per level (`assets/levels/<id>/`). Reusable _code_ that belongs to no kind goes in `scripts/common/`
+  (`combat/`, `effects/`, `ui/`, `util/`, ...), with a general name: a script that mentions "mech" in its name must be about the mech.
+- **What belongs together stays together.** A hazard's script is in `scripts/hazards/` and its own art in `assets/hazards/<name>/`; a thing remembered between runs (a file in `user://`) is in `scripts/save/`; a window is in
+  `scripts/ui/panels/`, whatever it shows. Do not put a class in a feature's folder just because that feature needed it first: if another kind uses it, move it to `scripts/common/`.
+- **Tile pictures are the one exception to "art with its kind":** everything the level editor or the level builder draws with a tile name (the spikes, a hazard's editor icon, the token, the power-up box icon)
+  is in `assets/tiles/<set>/<category>/`, because `SpriteLibrary.tile()` finds them by that one rule (`TILE_CATEGORIES`). The feature's _own_ art (a blade, a flame, frames) is in its kind's folder.
+- A shader sits next to the one script that uses it. A scene is in `scenes/` (the game's two) or next to its tool.
+- A new folder gets its place in `docs/project-layout.md` (and in this list if it is a new kind).
+- Moving a file: `git mv` it with its `.import` / `.uid` companions, update `AssetPaths` and every path string (`git grep` the old path), re-import (`godot --headless --path . --import`) and run the tests.

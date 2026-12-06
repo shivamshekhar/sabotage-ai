@@ -2,7 +2,7 @@ class_name LevelCli
 extends RefCounted
 ## The command-line side of the level editor: everything a person can do in the editor window with a level file, as commands that
 ## print JSON, so a script or an AI assistant can create and check levels without the GUI. Run it with
-## `tools/level_cli.sh <command> ...` (see tools/level_editor/CLI.md). `run()` takes the arguments and returns the result; the
+## `tools/level_cli.sh <command> ...` (see docs/level-cli.md). `run()` takes the arguments and returns the result; the
 ## `level_cli.gd` script prints it.
 ##
 ## File paths: absolute, `res://...`, `user://...`, or relative to the project root. Commands that change a file change it in
@@ -22,8 +22,8 @@ const HELP := """level_cli: create and check level files (*.sablevel.json) from 
 Every command prints one JSON object; its "ok" field says whether it worked. File paths are absolute, res://, user:// or relative
 to the project root. Commands that change a file change it in place and add the level's current "problems" to the result.
 
-Where levels live: levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json, such as levels/level_01_01/level_01_02/1_2_cooling_plant.sablevel.json (levels/common/ holds what every level shares), with the
-level's background layers in assets/levels/<id>/background/ (assets/common/ holds the art every level shares). Give `new` / `from-plan` a file of that form and
+Where levels live: levels/<world>/<id>/<world>_<stage>_<title>.sablevel.json, such as levels/level_01_01/level_01_02/1_2_cooling_plant.sablevel.json, with the
+level's background layers in assets/levels/<id>/background/. Give `new` / `from-plan` a file of that form and
 the level's id is the name of its folder and its background folder is created (copied from level_01_01's, or --background-from <id>); `needs_import` in the result says Godot has to
 import the copied images (tools/level_cli.sh does that for you). Chain levels with `set <file> meta next=<id>`.
 
@@ -211,7 +211,7 @@ static func _tile_char(text: String) -> String:
 
 
 ## The catalog entry (a Dictionary) in `section` whose `field` equals `value`, or {}. Placeable objects are kinds of the tile
-## registry (levels/common/tile_registry.json); the other sections are in the editor catalog.
+## registry (assets/data/tile_registry.json); the other sections are in the editor catalog.
 static func _entry(section: String, field: String, value: String) -> Dictionary:
 	if section == "objects":
 		for k in TileRegistry.kinds():

@@ -1,4 +1,4 @@
-"""Generates the pictures of the martial-arts energy blast (scripts/player/homing_blast.gd): a ball of cyan energy with a white core and a tail of speed streaks, and the burst of
+"""Generates the pictures of the martial-arts energy blast (scripts/player/attacks/homing_blast.gd): a ball of cyan energy with a white core and a tail of speed streaks, and the burst of
 specks it ends in.
 
 Usage (needs Pillow and numpy; from the repo root):  python tools/art/generate_energy_blast.py

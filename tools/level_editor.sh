@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the level editor (tools/level_editor/README.md).
+# Starts the level editor (docs/level-editor.md).
 #
 # Usage (Git Bash, from anywhere):  tools/level_editor.sh
 #   Optional env var:  GODOT=/path/to/Godot_..._win64.exe   (default: the winget install)

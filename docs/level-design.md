@@ -5,30 +5,27 @@ plays them as they are.
 
 ```
 levels/                       the data
-  common/tile_registry.json   every kind of tile
   level_01/                   world 1 (levels 1-1 to 1-4 and the boss fight 1-5)
     level_01_01/
       1_1_server_hall.sablevel.json   the level: tiles, objects, player/terrain values, puzzles, title, next level
     level_01_02/
       1_2_cooling_plant.sablevel.json
     ...
-assets/levels/                the art, the same shape (see art.md)
-  common/                     art every level shares
-    tiles/  machines/  pit_hazards/
+assets/levels/                the levels' own art, the same shape (see art.md); what every level shares is in assets/<kind>/ (tiles/, machines/, hazards/ ...) and every kind of tile is in assets/data/tile_registry.json
   level_01_01/
     background/               this level's parallax background layers (far, mid_base, mid_leds_a, mid_leds_b, cables); each layer may come in up to 3 variants (far.png, far_2.png, far_3.png) that take turns along the level
   level_01_02/ ...
 ```
 
-| Way to make a level                                                   | Use it for                                           | Docs                                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
-| **Level editor** (a Godot window: palette, drag and drop, inspectors) | making a level by hand                               | [tools/level_editor/README.md](../tools/level_editor/README.md) |
-| **Level CLI** (`tools/level_cli.sh`)                                  | scripts and AI assistants making and checking levels | [tools/level_editor/CLI.md](../tools/level_editor/CLI.md)       |
+| Way to make a level                                                   | Use it for                                           | Docs                                            |
+| --------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
+| **Level editor** (a Godot window: palette, drag and drop, inspectors) | making a level by hand                               | [docs/level-editor.md](../docs/level-editor.md) |
+| **Level CLI** (`tools/level_cli.sh`)                                  | scripts and AI assistants making and checking levels | [docs/level-cli.md](../docs/level-cli.md)       |
 
 The map's `E` is the level's **exit door** (see gameplay.md): the door is 2 tiles wide and 3 tall and stands on the `E` tile, so the tiles above it and beside it must be free
 (`level_traversal_test.gd` checks it for every level).
 
-The file format is described in [tools/level_editor/FORMAT.md](../tools/level_editor/FORMAT.md). Play any file with
+The file format is described in [docs/level-format.md](../docs/level-format.md). Play any file with
 `godot --path . -- --level-file=path/to/level.sablevel.json`.
 
 ## The levels
@@ -56,23 +53,23 @@ Each level has its own colour-graded copy of the background (`tools/art/make_lev
 ## Making a new level
 
 1. `tools/level_cli.sh from-plan levels/level_01/level_01_05/1_5_my_level.sablevel.json --plan @plan.json --title "MY LEVEL"` builds it from pieces and gives
-   it its own `background/` folder (see [CLI.md](../tools/level_editor/CLI.md)); or open the editor (`tools/level_editor.sh`) and
+   it its own `background/` folder (see [level-cli.md](level-cli.md)); or open the editor (`tools/level_editor.sh`) and
    draw it by hand, saving into `levels/level_01_05/`.
 2. `tools/level_cli.sh solve levels/level_01/level_01_05/1_5_my_level.sablevel.json` proves the exit can be reached and the laser gates work in order.
 3. Chain it: `tools/level_cli.sh set levels/level_01/level_01_04/1_4_reactor_core.sablevel.json meta next=level_01_05`.
-4. `tools/run_tests.sh` checks every level folder (`tools/tests/levels_test.gd`).
+4. `tools/run_tests.sh` checks every level folder (`tools/tests/levels/levels_test.gd`).
 
 ## Tiles
 
 A level's tiles are a **CSV grid of tile numbers** (like Tiled's CSV layers): row after row of numbers in the level file
 (`tools/level_cli.sh export-csv` / `import-csv` convert to and from a plain `.csv`). Every number is the permanent `id` of a kind in
-`levels/common/tile_registry.json`, which is built for any number of tile kinds (1000+ is fine):
+`assets/data/tile_registry.json`, which is built for any number of tile kinds (1000+ is fine):
 
 - **A new solid block, decor picture or decor machine is one entry in the registry and its sprite, with no code change.** Give it a
   new `id`, a `key`, a `name`, a `group`, `"behavior": "solid"` / `"decor"` / `"machine"` and a `sprite`. It shows up in the editor's
   palette (searchable, large groups start folded) and in `tools/level_cli.sh catalog tiles`.
 - Kinds with behaviour of their own (ground, ladders, spikes, pits, enemies, lasers...) are built into the game and have a map
-  character; see the table in [FORMAT.md](../tools/level_editor/FORMAT.md). Inside the game the map is still rows of characters (a
+  character; see the table in [level-format.md](level-format.md). Inside the game the map is still rows of characters (a
   private one per generic kind), and `TileRegistry.physics_rows()` reduces a map to what each tile does for the solver and the AI.
 
 Ground, ledge and slime tiles pick their start/middle/end variant from their neighbours.
@@ -86,7 +83,7 @@ The limits come from the movement constants in `scripts/player/player.gd` (the c
 
 Keep steps and gaps comfortably inside them. `tools/tests/lib/level_solver.gd` simulates the player's jumps from every spot; the
 level tests and `tools/level_cli.sh solve` use it to prove a level can be finished and has no dead ends. To print and solve one
-level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools/solve_level.gd`.
+level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools/dev/solve_level.gd`.
 
 ## Hazards, enemies, checkpoints
 
@@ -117,12 +114,12 @@ turning arc and a still marker), a safe cracker (`safe_cracker`: nested rings lo
 block onto a tower), "don't press the red button", "press the button that SAYS green" (three buttons), "wrong answers only" (3
 questions), button mashing (tap a small red arcade button 4 times while it hops around) and a riddle captcha (a funny riddle told by the thing itself, such as "I have 88 keys but
 cannot open a single door. What am I?", and six cartoon pictures with one right answer; a stockpile of 28 riddles and 48 cartoon emoji
-pictures in `assets/common/ui/captcha/`). The captcha is _resting_: it is not in the "random" choice (`HackPopup.RESTING`) but can still be
+pictures in `assets/ui/captcha/`). The captcha is _resting_: it is not in the "random" choice (`HackPopup.RESTING`) but can still be
 asked for by name. To add a puzzle, subclass `Minigame` (or `QuizGame` for multiple choice), give it `auto_solve()` / `auto_fail()` test
 hooks and register it in `HackPopup` (`GAME_NAMES`, `_make_game`) and in `tools/level_editor/catalog.json`;
-`tools/tests/minigame_test.gd` then checks it. Always put a computer where the player can reach it before its laser.
+`tools/tests/ui/minigame_test.gd` then checks it. Always put a computer where the player can reach it before its laser.
 
-The hero is the `player` character (our own art in `assets/characters/saboteur/`, made by `tools/art/generate_player.py` from the Kenney hero) and the AI Bro the Kenney `zombie`; only the poses the game shows are kept (`tools/audit_rules.json` lists them, `CharacterPoses` says which show which state). To use another character, add its poses, give it an art style in `SpriteLibrary.CHARACTER_STYLES` and point `PlayerSprite.CHARACTER` at it.
+The hero is the `player` character (our own art in `assets/characters/saboteur/`, made by `tools/art/generate_player.py` from the Kenney hero) and the AI Bro the Kenney `zombie`; only the poses the game shows are kept (`tools/checks/audit_rules.json` lists them, `CharacterPoses` says which show which state). To use another character, add its poses, give it an art style in `SpriteLibrary.CHARACTER_STYLES` and point `PlayerSprite.CHARACTER` at it.
 
 ## Laser gates and power-up boxes
 

@@ -1,7 +1,7 @@
 class_name ProfanityFilter
 extends RefCounted
 ## Says whether a name contains a swear word or a slur, so nobody can call their hero by one. It works offline and calls nothing: the words are the open-source better_profanity package's list
-## (assets/data/profanity/wordlist.json, fetched by tools/fetch_profanity_words.py: English from better_profanity, MIT, and Hindi in Latin letters, "Hinglish", from the LDNOOBW lists, CC BY 4.0; see LICENSE-ASSETS.md). That package is Python, which a game on a phone or in a browser cannot run, so
+## (assets/data/profanity/wordlist.json, fetched by tools/dev/fetch_profanity_words.py: English from better_profanity, MIT, and Hindi in Latin letters, "Hinglish", from the LDNOOBW lists, CC BY 4.0; see LICENSE-ASSETS.md). That package is Python, which a game on a phone or in a browser cannot run, so
 ## this is only the small amount of matching a name needs on top of its list, following the package's own idea of "leetspeak": digits that stand for letters (f4ck, sh1t, a55) are read as the letters.
 ##
 ## A name is a few letters, so it is checked as a whole and a bit harder than a sentence: the package matches whole words only, which lets "xxfuckxx" through. Here the name also fails if it contains

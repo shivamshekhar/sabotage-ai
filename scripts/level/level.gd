@@ -19,7 +19,7 @@ const T := 70
 
 # SOLID: the map characters that are solid, i.e. get a collider and block the player: ground
 # '#', metal crate 'X', orange crate 'O', and '@' for a solid block of a kind that has an entry in
-# levels/common/tile_registry.json (TileRegistry.physics_rows() puts it in the map). _build_solid_colliders() merges
+# assets/data/tile_registry.json (TileRegistry.physics_rows() puts it in the map). _build_solid_colliders() merges
 # neighbouring solid cells into large rectangles. A new kind of solid block needs no code: it is a registry entry with
 # `"behavior": "solid"` and a sprite. Ledges '=' and ladder decks are NOT listed: they are one-way and built separately.
 const SOLID := "#XO@"

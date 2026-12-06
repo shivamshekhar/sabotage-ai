@@ -1,8 +1,8 @@
-"""Makes the buzzsaw hazard's pictures (see Buzzsaw, scripts/level/buzzsaw.gd):
+"""Makes the buzzsaw hazard's pictures (see Buzzsaw, scripts/hazards/buzzsaw.gd):
 
-    assets/common/buzzsaw/blade.png      the round blade, whole (the game turns it and shows the part above the floor)
-    assets/common/buzzsaw/slot.png       the steel slot in the floor it spins in, drawn over the blade's lower edge
-    assets/common/tiles/data_center/hazards/buzzsaw.png      the saw as it stands in a tile: the level editor's picture
+    assets/hazards/buzzsaw/blade.png      the round blade, whole (the game turns it and shows the part above the floor)
+    assets/hazards/buzzsaw/slot.png       the steel slot in the floor it spins in, drawn over the blade's lower edge
+    assets/tiles/game/hazards/buzzsaw.png      the saw as it stands in a tile: the level editor's picture
 
 The blade and the slot are saved at ASSET_SCALE times their size in the game.
 
@@ -16,8 +16,8 @@ from PIL import Image
 
 import art_lib as al
 
-OUT = os.path.join(al.ROOT, "assets", "common", "buzzsaw")
-TILE_OUT = os.path.join(al.ROOT, "assets", "common", "tiles", "data_center", "hazards", "buzzsaw.png")
+OUT = os.path.join(al.ROOT, "assets", "hazards", "buzzsaw")
+TILE_OUT = os.path.join(al.ROOT, "assets", "tiles", "game", "hazards", "buzzsaw.png")
 
 ASSET_SCALE = 2          # picture pixels per game pixel
 RADIUS = 36.0            # the blade's radius to the tips of its teeth, game pixels (keep in step with Buzzsaw.RADIUS)
