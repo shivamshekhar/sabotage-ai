@@ -447,7 +447,7 @@ func _on_command(id: int) -> void:
 		Cmd.HELP:
 			EditorDialogs.help(self)
 		Cmd.ABOUT:
-			EditorDialogs.message(self, "About", "sabotage.ai level editor\nEdits *.sablevel.json files (tools/level_editor/FORMAT.md).\nEverything it can place comes from tools/level_editor/catalog.json.")
+			EditorDialogs.message(self, "About", "sabotage.ai level editor\nEdits *.sablevel.json files (docs/level-format.md).\nEverything it can place comes from tools/level_editor/catalog.json.")
 	_update_title()
 
 

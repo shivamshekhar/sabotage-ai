@@ -1,15 +1,15 @@
 class_name LevelData
 extends RefCounted
 ## Where levels come from. Every level of the real game is a level file (*.sablevel.json; the format is in
-## tools/level_editor/FORMAT.md) in its own folder, and the folders are grouped by world, the way the HUD numbers the levels (1-1, 1-2, ...): a world has up to
+## docs/level-format.md) in its own folder, and the folders are grouped by world, the way the HUD numbers the levels (1-1, 1-2, ...): a world has up to
 ## LEVELS_PER_WORLD levels, the last of them its boss fight.
 ##
 ##   levels/level_<world>/level_<world>_<stage>/<world>_<stage>_<title>.sablevel.json
 ##       e.g. levels/level_01_01/level_01_02/1_2_cooling_plant.sablevel.json: the level: tiles, objects, player and terrain values, puzzles, title, next level
-##   levels/common/tile_registry.json  the kinds of tile every level shares
+##   assets/data/tile_registry.json  the kinds of tile every level shares
 ## and the pictures, the same way (data in levels/, art in assets/levels/):
 ##   assets/levels/<id>/background/    that level's parallax background layers (see LevelBackground.LAYERS)
-##   assets/common/             art every level shares: tiles/, machines/, pit_hazards/ (see SpriteLibrary)
+##   assets/<kind>/             art every level shares: tiles/, machines/, hazards/, ... (see SpriteLibrary)
 ##
 ## The ids are the names of the level folders (level_01_01, level_01_02, ...). The game starts on DEFAULT_ID and finishing a level loads the one
 ## named in its meta.next. Two ids are special:
@@ -19,7 +19,7 @@ extends RefCounted
 ## Play one with the environment variable LEVEL=<id> (see docs/level-design.md). New levels are made with the level
 ## editor (tools/level_editor.sh) or the level command-line tool (tools/level_cli.sh).
 ##
-## Tiles are kinds in levels/common/tile_registry.json (TileRegistry): level files store their numbers as CSV; inside the game each kind is one
+## Tiles are kinds in assets/data/tile_registry.json (TileRegistry): level files store their numbers as CSV; inside the game each kind is one
 ## character. The kinds the game has always had keep the characters below; any other kind (a solid block, a decor picture) is only a
 ## registry entry with a private character, and TileRegistry.physics_rows() reduces a map to what each tile does.
 ##
@@ -49,9 +49,6 @@ extends RefCounted
 # <world>_<stage>_<title>: see file_name_for()).
 const LEVELS_DIR := AssetPaths.LEVELS
 const LEVEL_FILE_SUFFIX := ".sablevel.json"
-
-# COMMON_FOLDER: the folder inside LEVELS_DIR that holds what all levels share (the tile registry); it is not a world.
-const COMMON_FOLDER := "common"
 
 # LEVELS_PER_WORLD: how many levels make a world, as in Super Mario Bros: four levels and the boss fight (1-1 to 1-4, then the boss as 1-5); the next world would start at 2-1.
 const LEVELS_PER_WORLD := 5
@@ -152,8 +149,6 @@ static func _find_folders() -> void:
 	var worlds := Array(DirAccess.get_directories_at(LEVELS_DIR))
 	worlds.sort()
 	for world: String in worlds:
-		if world == COMMON_FOLDER:
-			continue
 		var levels := Array(DirAccess.get_directories_at(LEVELS_DIR + world))
 		levels.sort()
 		for level: String in levels:
@@ -452,12 +447,6 @@ static func bro_headroom_tiles() -> int:
 	return ceili(AIBro.BODY_SIZE.y / Level.T)
 
 
-## True if a Bro could stand in tile (c, r): ground under it, and nothing solid, no gate and no liquid in the
-## bro_headroom_tiles() from it upwards. Floor spikes do not count against it (Bros are immune to them).
-static func bro_can_stand(rows: Array[String], c: int, r: int) -> bool:
-	return _can_stand(TileRegistry.physics_rows(rows), c, r)
-
-
 static func _can_stand(rows: Array[String], c: int, r: int) -> bool:   # `rows` are physics rows (see TileRegistry.physics_rows)
 	if c < 0 or c >= rows[r].length() or r < bro_headroom_tiles() - 1 or r + 1 >= rows.size():
 		return false
@@ -537,7 +526,7 @@ static func _inside_machine(grid: LevelGrid, c: int, r: int) -> bool:
 # ---------------------------------------------------------------------------------------------
 # THE LEVEL BUILDER: levels are put together from pieces (the `_s_*` functions above, plus "rise", "climb", "drop" and "arena"
 # below that change the height of the ground). A level is a plan, a list of pieces left to right, and seq_build_plan() draws
-# it. This is what `tools/level_cli.sh from-plan` uses to make a level file, and tools/tests/levels_test.gd proves the
+# it. This is what `tools/level_cli.sh from-plan` uses to make a level file, and tools/tests/levels/levels_test.gd proves the
 # levels it makes can be finished and cannot trap the player.
 # ---------------------------------------------------------------------------------------------
 
@@ -550,7 +539,7 @@ const SEQ_SLAB := 4
 
 
 ## The pieces a plan can use (the first word of each entry): what they build, their parameters, how many columns they take
-## and how they change the ground height. Used by the command-line level tool (tools/level_editor/CLI.md).
+## and how they change the ground height. Used by the command-line level tool (docs/level-cli.md).
 const SEQ_PIECES := {
 	"flat": {"params": "columns, marks", "doc": "Flat ground. Marks (a string): B AI Bro in the middle (needs 7+ columns for the Bro), P player spawn.", "columns": "n"},
 	"hurdle": {"params": "", "doc": "Two crates to hop onto and down from.", "columns": "3"},

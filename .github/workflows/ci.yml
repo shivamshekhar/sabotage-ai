@@ -36,8 +36,8 @@ jobs:
         run: tools/lint.sh
       - name: Asset audit and editor sync
         run: |
-          python tools/audit_assets.py
-          python tools/sync_editor.py --check
+          python tools/checks/audit_assets.py
+          python tools/checks/sync_editor.py --check
 
   tests:
     name: Tests

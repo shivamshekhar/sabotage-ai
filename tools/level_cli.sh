@@ -4,7 +4,7 @@
 #   tools/level_cli.sh from-plan levels/my_level.sablevel.json --plan @plan.json && tools/level_cli.sh solve levels/my_level.sablevel.json
 # Prints one JSON object (the part of Godot's output between the LEVEL_CLI markers); exit code 0 = the command worked.
 # Optional env var:  GODOT=/path/to/Godot_..._console.exe   (default: the winget install)
-# Details: tools/level_editor/CLI.md
+# Details: docs/level-cli.md
 set -u
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe}"

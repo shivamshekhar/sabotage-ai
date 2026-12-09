@@ -3,10 +3,10 @@ extends RefCounted
 ## Kinematic reachability solver for a level map. It simulates the player's movement (same
 ## constants and per-frame order as Player) from every standable spot, using a set of
 ## representative inputs, and builds a graph of where the player can get to.
-## Used by tools/tests/levels_test.gd to prove a level can be finished, cannot trap the player,
+## Used by tools/tests/levels/levels_test.gd to prove a level can be finished, cannot trap the player,
 ## and that its big gaps cannot simply be jumped. It is a model, not the engine: it is
 ## deliberately a little pessimistic (hazards are full-size, takeoff speed is limited to
-## what a run-up gives), and tools/tests/solver_calibration_test.gd checks its jump against the real Player.
+## what a run-up gives), and tools/tests/levels/solver_calibration_test.gd checks its jump against the real Player.
 
 # T: tile size in pixels; must match Level.T.
 const T := 70

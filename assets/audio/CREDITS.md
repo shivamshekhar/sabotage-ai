@@ -6,5 +6,5 @@
   the boss stage, downloaded from Pixabay by the project owner (Pixabay content licence: free to use, no attribution required).
 The sound effects (`sfx/<feature>/`) are CC0 recordings picked by the project owner, except `sfx/ui/` and `sfx/drone/` (made by `tools/art/generate_sfx.py`):
 
-- `sfx/door/open.ogg`, `sfx/door/close.ogg`, `sfx/weapons/missile_launch.ogg` (`explosionCrunch_004`): "Sci-Fi Sounds" by Kenney (www.kenney.nl), CC0 (https://opengameart.org/content/sci-fi-sounds).
+- `sfx/door/open.ogg`, `sfx/door/close.ogg`, `sfx/mech/missile_launch.ogg` (`explosionCrunch_004`): "Sci-Fi Sounds" by Kenney (www.kenney.nl), CC0 (https://opengameart.org/content/sci-fi-sounds).
 - `sfx/mech/booster.wav`: "Rocket Engine" (`rocket_engine.001.wav`) by theMinesAreShakin on OpenGameArt, CC0 (https://opengameart.org/content/rocket-engine).

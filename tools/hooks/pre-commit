@@ -27,12 +27,12 @@ step "lint and formatting"
 tools/lint.sh || stop "lint (fix the formatting with tools/lint.sh --fix)"
 
 step "assets, editor"
-python tools/audit_assets.py || stop "asset audit"
+python tools/checks/audit_assets.py || stop "asset audit"
 # The editor follows the game by itself: new tile pictures get their registry entries here (and the entries are part of this commit); the editor tests (tools/run_tests.sh) fail if
 # the game has anything else the editor cannot show or edit.
-if ! python tools/sync_editor.py --check > /dev/null; then
-  python tools/sync_editor.py || stop "editor sync"
-  git add levels/common/tile_registry.json
+if ! python tools/checks/sync_editor.py --check > /dev/null; then
+  python tools/checks/sync_editor.py || stop "editor sync"
+  git add assets/data/tile_registry.json
 fi
 
 step "builds: web, desktop, phone"

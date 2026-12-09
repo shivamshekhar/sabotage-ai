@@ -2,12 +2,12 @@
 
 Usage (from the repo root; needs Pillow, numpy):  python tools/art/generate_flame_jet.py
 
-HOSE    assets/common/tiles/data_center/hazards/flame_hose.png : a one-tile manifold bolted to the floor, its three outlets pointing up (the game turns it for a ceiling or a wall).
-FLAME   assets/common/flame_jet/flame_jet_<1..8>.png : the flame of all three outlets, 70 x 320 px, its root at the bottom (the outlets are at HOSE_NOZZLE_Y in the tile; see FlameJet).
+HOSE    assets/tiles/game/hazards/flame_hose.png : a one-tile manifold bolted to the floor, its three outlets pointing up (the game turns it for a ceiling or a wall).
+FLAME   assets/hazards/flame_jet/flame_jet_<1..8>.png : the flame of all three outlets, 70 x 320 px, its root at the bottom (the outlets are at HOSE_NOZZLE_Y in the tile; see FlameJet).
         Each jet is a burner's flame: a small dark gap at the outlet, a thin blue-white cone, then a hot white core, off-yellow, orange and red towards the tip, with a bright inner cone inside
         an orange-red envelope and a glowing ring at the outlet. The eight frames loop without a join, and bands of heat travel up each jet from one frame to the next, so it looks like a jet
         that is being shot out and not a flame that stands still.
-SPLASH assets/common/flame_jet/flame_splash_<1..8>.png : where a jet meets a wall, a ledge or a ceiling the flame rolls along the surface: 90 x 44 px, the surface at the top edge and the
+SPLASH assets/hazards/flame_jet/flame_splash_<1..8>.png : where a jet meets a wall, a ledge or a ceiling the flame rolls along the surface: 90 x 44 px, the surface at the top edge and the
         jet's end in the middle of it. The same colours and the same eight-frame loop as the jets.
 Also tmp/art_previews/flame_jet.png (the hose with its flame, and the frames, for looking at only).
 """
@@ -28,8 +28,8 @@ FRAMES = 8
 JET_X = [16.0, 35.0, 54.0]          # where the three outlets are across the tile (keep in step with FlameJet.JET_X)
 HOSE_BAR_BOTTOM = 50                # the lowest row of the hose in the tile before it is lowered onto the floor
 HOSE_NOZZLE_Y = 46.0                # where the outlets end in the tile (keep in step with FlameJet.NOZZLE_Y)
-OUT_TILE = os.path.join(art_lib.ROOT, "assets", "common", "tiles", "data_center", "hazards")
-OUT_FLAME = os.path.join(art_lib.ROOT, "assets", "common", "flame_jet")
+OUT_TILE = os.path.join(art_lib.ROOT, "assets", "tiles", "game", "hazards")
+OUT_FLAME = os.path.join(art_lib.ROOT, "assets", "hazards", "flame_jet")
 
 EDGE = (11, 14, 22)
 STEEL_TOP = (62, 76, 108)

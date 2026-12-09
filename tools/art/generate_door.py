@@ -1,10 +1,10 @@
 """Draws the exit door of a level (the data-center door the player walks into to finish it), in the style of the level tiles: navy steel, cyan edge lights,
 hazard-yellow stripes, lit bevels. It is a double sliding door in a heavy frame, 2 tiles wide and 3 tall (140x210):
 
-    assets/common/door/door_frame.png     the frame: two pillars, the header with a lamp socket and a hazard stripe, the threshold (the opening is clear)
-    assets/common/door/door_inside.png    the dark corridor behind the door, exactly the shape of the opening (the game clips the leaves to it)
-    assets/common/door/door_leaf.png      the left leaf; the right one is the same picture flipped
-    assets/common/tiles/data_center/structure/door_exit.png      the closed door whole: what the level editor shows for the exit
+    assets/doors/exit/door_frame.png     the frame: two pillars, the header with a lamp socket and a hazard stripe, the threshold (the opening is clear)
+    assets/doors/exit/door_inside.png    the dark corridor behind the door, exactly the shape of the opening (the game clips the leaves to it)
+    assets/doors/exit/door_leaf.png      the left leaf; the right one is the same picture flipped
+    assets/tiles/game/structure/door_exit.png      the closed door whole: what the level editor shows for the exit
 
 Usage (from the repo root; needs Pillow, numpy, opencv):
     python tools/art/generate_door.py
@@ -17,8 +17,8 @@ from PIL import Image, ImageChops, ImageDraw
 import art_lib
 from art_lib import S, lit, outline, solid, paste, glow, rrect_mask, poly_mask, gradient_y, gradient_x, blur
 
-DOOR_DIR = os.path.join(art_lib.ROOT, "assets", "common", "door")
-TILE_DIR = os.path.join(art_lib.ROOT, "assets", "common", "tiles", "data_center", "structure")
+DOOR_DIR = os.path.join(art_lib.ROOT, "assets", "doors", "exit")
+TILE_DIR = os.path.join(art_lib.ROOT, "assets", "tiles", "game", "structure")
 W, H = 140, 210                      # the door's size in final pixels (2 x 3 tiles of 70)
 PILLAR = 18                          # the width of each side pillar
 HEADER = 40                          # the height of the header

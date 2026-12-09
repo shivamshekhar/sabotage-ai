@@ -1,6 +1,6 @@
 class_name ExitDoor
 extends Node2D
-## The exit door of a level: a heavy data-center sliding door (pictures in assets/common/door/, made by tools/art/generate_door.py). Its origin is the middle of
+## The exit door of a level: a heavy data-center sliding door (pictures in assets/doors/exit/, made by tools/art/generate_door.py). Its origin is the middle of
 ## its foot, on the floor. When the player comes near, the two leaves slide apart and the lamp over the door turns from red to green; when the player reaches the doorway
 ## they walk in by themselves (their controls are ignored), vanish into the dark corridor, and the door closes behind them. Then `entered` is emitted: that is how a level
 ## is finished (Level.goal_reached). `receive()` does the vanishing for any node, so the title screen's hero uses the same door (with `watch_player` off).

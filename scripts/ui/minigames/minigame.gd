@@ -6,7 +6,7 @@ extends Control
 ##
 ## Puzzles built on _build_frame() get a shared layout: a status line, a prompt, their own content, and
 ## an optional timer bar (see _start_clock()). Every puzzle also has two test hooks, auto_solve() and
-## auto_fail(), that play it correctly or wrongly, so tools/tests/minigame_test.gd can check each one.
+## auto_fail(), that play it correctly or wrongly, so tools/tests/ui/minigame_test.gd can check each one.
 
 signal solved
 

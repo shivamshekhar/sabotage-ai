@@ -10,8 +10,8 @@ Writes <out>/<group>/projectile_<name>.png, 32x32, transparent background:
   ninja/      the shuriken the masked-ninja outfit throws
   guitars/    four electric guitars (red, purple flying V, black, green) the leather-vest (rocker) outfit throws
   art/        the painter's palette (the smock outfit throws paintings, the paintbrush and this)
-  bubbles/    the soap bubble the toy gun of the aloha-shirt outfit blows (see scripts/player/bubble.gd)
-The folder names MUST match SpriteLibrary.PROJECTILE_GROUPS (tools/tests/assets_test.gd checks it).
+  bubbles/    the soap bubble the toy gun of the aloha-shirt outfit blows (see scripts/player/attacks/bubble.gd)
+The folder names MUST match SpriteLibrary.PROJECTILE_GROUPS (tools/tests/engine/assets_test.gd checks it).
 """
 import os
 import sys
@@ -20,7 +20,7 @@ import urllib.request
 from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "assets", "projectiles", "pixel_art")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "assets", "projectiles", "thrown")
 SOURCES = os.path.join(HERE, "sources")
 SIZE = 32
 

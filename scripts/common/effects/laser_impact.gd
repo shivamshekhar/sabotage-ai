@@ -1,6 +1,6 @@
 class_name LaserImpact
 extends Node2D
-## The burn where a laser strikes: a flickering splash of light (assets/common/effects/laser_impact_*.png, made by tools/art/generate_laser_impact.py), drawn over what is hit,
+## The burn where a laser strikes: a flickering splash of light (assets/effects/laser_impact/laser_impact_*.png, made by tools/art/generate_laser_impact.py), drawn over what is hit,
 ## with sparks thrown back towards where the beam came from. Whatever owns the beam places it, aims it (face()) and fades it (show_strength()).
 
 # PICTURE: the name of the splash's pictures in the effects folder, numbered from 1.

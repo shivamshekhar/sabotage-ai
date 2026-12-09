@@ -11,7 +11,7 @@ extends Node2D
 # edge plus its grab padding plus half the player's width (see TouchControls: MARGIN,
 # DPAD_RADIUS, DPAD_GRAB_PADDING and Player.BODY_SIZE).
 # Higher: more empty wall visible at the level's ends. Lower: the player can disappear
-# behind the controls. tools/tests/hud_clearance_test.gd checks this.
+# behind the controls. tools/tests/ui/hud_clearance_test.gd checks this.
 const TOUCH_SIDE_PADDING := 400
 
 # ARRIVAL_FLASH_TIME: seconds the white of the title screen's flash takes to clear away when the first level starts.

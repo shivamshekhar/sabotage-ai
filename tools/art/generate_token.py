@@ -1,8 +1,8 @@
-"""Generates the Token, the currency of the game (scripts/shop/token.gd): a round coin that is a piece of a green printed circuit board, drawn flat like a cartoon coin (a ring, an inset board, no outline and no glow).
+"""Generates the Token, the currency of the game (scripts/pickups/token.gd): a round coin that is a piece of a green printed circuit board, drawn flat like a cartoon coin (a ring, an inset board, no outline and no glow).
 
 Usage (needs Pillow and numpy; from the repo root):  python tools/art/generate_token.py
 
-Writes assets/common/tiles/data_center/pickups/token.png (a tile picture, TILE px square, so the level editor offers it as the "Token" tile) and, for looking at only,
+Writes assets/tiles/game/pickups/token.png (a tile picture, TILE px square, so the level editor offers it as the "Token" tile) and, for looking at only,
 tmp/art_previews/token_preview.png. The look is a real board seen from above: a deep green mask, bundles of light traces with a dark outline that bend at 45 degrees and end in ring pads,
 dotted pad arrays (like the underside of a processor), silver solder balls, and a flat outer ring.
 """
@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import art_lib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "assets", "common", "tiles", "data_center", "pickups", "token.png")
+OUT = os.path.join(HERE, "..", "..", "assets", "tiles", "game", "pickups", "token.png")
 
 # TILE: the picture's size (px): a level tile. DISC_RADIUS: the radius (px) of the coin in it; the rest is the glow. SS: the supersampling (the picture is drawn this many times bigger).
 TILE = 70

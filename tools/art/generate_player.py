@@ -1,5 +1,5 @@
 """Draws the player's sprites as layers: the blocky Kenney character (CC0, tools/art/sources/kenney_platformer_player/) with the detail added on top, split into parts so
-the wardrobe (scripts/player/outfit.gd) can change them one by one.
+the wardrobe (scripts/player/outfit/outfit.gd) can change them one by one.
 
 The shapes, proportions and flat colours of the original are kept. Every frame is cut into parts, each a picture of its own, 128 x 110 px like the frame (the 80 px wide original
 in the middle, room at the sides for the gun; feet on the bottom edge; facing right, the game flips them), named  player_<pose>_<part>.png  (the look the character has to begin

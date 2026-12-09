@@ -69,7 +69,7 @@ func _build_index() -> void:
 	_items.clear()
 	_by_type.clear()
 	tiles = []
-	# Every tile and placeable object is a kind of the game's tile registry (levels/common/tile_registry.json): the palette lists
+	# Every tile and placeable object is a kind of the game's tile registry (assets/data/tile_registry.json): the palette lists
 	# them all, however many there are. A kind marked `hidden` is drawn and named by the canvas but has no drawer item of its own
 	# (the laser gate: one drawer item, `auto_id`, hands out the next free id; the other ids are hidden kinds).
 	for k in TileRegistry.kinds():

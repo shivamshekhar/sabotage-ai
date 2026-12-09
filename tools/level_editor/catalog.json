@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "doc": "Everything the level editor can edit apart from tiles (tiles and placeable objects are in levels/common/tile_registry.json): the tank settings, player, terrain, meta and minigame kinds.",
+  "doc": "Everything the level editor can edit apart from tiles (tiles and placeable objects are in assets/data/tile_registry.json): the tank settings, player, terrain, meta and minigame kinds.",
   "tiles": [],
   "objects": [
     {

@@ -34,7 +34,7 @@ Example: `hair/crop/player_walk2_hair.png`, `head/player_walk2_head.png`.
 - **File:** `player_<pose>_<part>.png`. The file name is the **same in every style folder** of a part; only the folder tells the styles apart.
 - **Folder:** lower case letters and `_` (`long_sleeves`). The folder name is the style's id (it is saved in the player's outfit) and, in upper case with `_` shown
   as a space, what the wardrobe screen says (`long_sleeves` shows as LONG SLEEVES).
-- **Pose** is one of the names in `tools/audit_rules.json` (`idle1`, `walk2`, `shoot`, ...). `CharacterPoses` says which pose shows which state.
+- **Pose** is one of the names in `tools/checks/audit_rules.json` (`idle1`, `walk2`, `shoot`, ...). `CharacterPoses` says which pose shows which state.
 - **Colour is not a style.** There is no folder per colour: colours are made at run time from the original tones (`WardrobeCatalog.PALETTES` and `recolor()`).
 - **All pictures of a part are the same size** (128x110 px, the whole figure's frame, feet on the bottom edge, facing right), so they stack without any offset.
 - **Parts and layers:** boots, pants, arms, torso, gun, gloves, head, hair, goggles, drawn in that order (bottom to top, `CharacterPoses.PARTS`).
@@ -52,10 +52,10 @@ Example: `hair/crop/player_walk2_hair.png`, `head/player_walk2_head.png`.
 ## Adding a new style (clothing)
 
 1. Make a folder named for the style in the part's folder, e.g. `assets/characters/saboteur/player/torso/hoodie/`.
-2. Put `player_<pose>_torso.png` for the poses in it (at least `idle1`, which `tools/tests/wardrobe_test.gd` requires; the full set is the aim).
+2. Put `player_<pose>_torso.png` for the poses in it (at least `idle1`, which `tools/tests/player/wardrobe_test.gd` requires; the full set is the aim).
    Draw it in `generate_player.py` (add it to `STYLE_FOLDERS` there) or by hand in the same 128x110 frame.
 3. Run `godot --headless --path . --import`. That is all: the wardrobe finds the folder by itself and lists it (original style first, the others alphabetically).
-4. Run `wardrobe_test` and `python tools/audit_assets.py` (a picture that does not follow the naming above is reported as unused).
+4. Run `wardrobe_test` and `python tools/checks/audit_assets.py` (a picture that does not follow the naming above is reported as unused).
 
 ## Hand-made pictures and the generator
 

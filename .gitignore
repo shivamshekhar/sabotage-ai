@@ -28,3 +28,6 @@ debug_build.json
 
 # Node tools (prettier)
 node_modules/
+
+# Assets nothing uses right now, parked for later (see _unused_assets/README.txt)
+/_unused_assets/

@@ -22,7 +22,7 @@ REPEAT="${REPEAT:-1}"
 ONLY="${ONLY:-}"
 mkdir -p tmp/test_logs
 failed=0
-for t in tools/tests/*.gd; do
+for t in $(find tools/tests -name "*_test.gd" | sort); do
   name=$(basename "$t" .gd)
   if [ -n "$ONLY" ] && [ "$ONLY" != "$name" ]; then
     continue
