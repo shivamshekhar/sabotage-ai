@@ -40,7 +40,8 @@ scripts/                    CODE
     level_file.gd           Reads, writes and checks level files (*.sablevel.json, tiles as CSV numbers)
     level_grid.gd           The map as a grid, for building and checking
     tile_registry.gd        The registry of every tile kind (assets/data/tile_registry.json)
-    background.gd           Parallax background (5 layers, each in up to 3 variants that take turns; blinking LEDs)
+    background.gd           Parallax background (5 layers, each in up to 3 variants that take turns; blinking LEDs) and the props on it
+    background_prop.gd      One moving thing of a background (spin, sway, slide, frames, pulse, scroll, particles); asleep while far from the screen
     exit_door.gd            The exit door: slides open, takes the player in, finishes the level (also on the title screen)
     falling_ledge.gd        A ledge that falls away when stood on
     machine_fans.gd, machine_screens.gd   GENERATED (by generate_machines.py): where each machine's fans and monitor screens sit

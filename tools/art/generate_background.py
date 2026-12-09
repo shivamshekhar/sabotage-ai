@@ -21,6 +21,10 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+import numpy as np
+
+import hall_lib as hl
+
 W, H = 1280, 700
 # Where the floor top sits inside each layer's image (y in px from the top). The far floor is higher up the
 # image than the mid one: further-away floors rise towards the horizon, which gives depth.
@@ -119,7 +123,9 @@ def slab(d, floor_y, edge, face, under, hi):
 
 # ---------------------------------------------------------------- far layer
 def make_far(variant=0):
+    """The far layer. Returns the picture and where its fans are (the props that turn in them)."""
     rng = random.Random(7 + variant)
+    fans = {}
     im = vgrad((8, 11, 20), (20, 28, 48))
     d = ImageDraw.Draw(im)
 
@@ -137,10 +143,7 @@ def make_far(variant=0):
                 d.rectangle([x, top, x + 149, base_y], fill=body)
                 d.line([(x, top), (x + 149, top)], fill=edge)
                 d.ellipse([x + 25, top + 40, x + 125, top + 140], fill=slot, outline=edge)
-                d.ellipse([x + 55, top + 70, x + 95, top + 110], fill=edge)
-                for k in range(4):
-                    a = k * math.pi / 2 + 0.5
-                    d.line([(x + 75, top + 90), (x + 75 + 46 * math.cos(a), top + 90 + 46 * math.sin(a))], fill=edge, width=4)
+                fans[x] = (x + 75, top + 90)                       # (the blades are a prop that turns: see make_props)
                 d.rectangle([x, base_y - 4, x + 149, base_y], fill=(8, 11, 19, 255))
                 x += 160
                 continue
@@ -197,16 +200,18 @@ def make_far(variant=0):
         d.rectangle([0, 322, W, 334], fill=(36, 50, 80, 255))
         d.line([(0, 322), (W, 322)], fill=(70, 94, 140, 255), width=2)
     wrap_blur(im.convert("RGB"), BLUR_FAR).save(os.path.join(OUT, picture_name("far", variant)))
+    return list(fans.values())
 
 
 # ---------------------------------------------------------------- mid layer
 # MID_LAYOUTS: what stands in the middle layer of each variant. racks: the x of every rack (160 wide); gantry: the x range of the walkway above racks (or None); stairs: the x range of the
 # flight up to its left end; columns: the x of its support columns (a pair is braced between them); cart: the x of a cart parked on the floor (or None); crates: the x of a stack of crates
-# (or None); trunk: the x range of a cooling pipe over the racks and the x of its drops to the floor (or None).
+# (or None); trunk: the x range of a cooling pipe over the racks and the x of its drops to the floor (or None); beacon: the x of a warning light on a mast on a rack; patrol: the x range a
+# service robot rolls along (on the gantry's deck, or the floor if there is no gantry): props, see make_props().
 MID_LAYOUTS = [
-    dict(seed=21, racks=(0, 160, 560, 720, 1040), gantry=(556, 1044), stairs=(334, 556), columns=(900, 1018), cart=1214, crates=None, trunk=None),
-    dict(seed=22, racks=(40, 200, 880, 1040), gantry=(876, 1204), stairs=(654, 876), columns=(1210, 1246), cart=None, crates=400, trunk=None),
-    dict(seed=23, racks=(0, 160, 420, 580, 840, 1000), gantry=None, stairs=None, columns=(), cart=1190, crates=None, trunk=(330, 1170, (362, 782))),
+    dict(seed=21, racks=(0, 160, 560, 720, 1040), gantry=(556, 1044), stairs=(334, 556), columns=(900, 1018), cart=1214, crates=None, trunk=None, beacon=240, patrol=(596, 1004)),
+    dict(seed=22, racks=(40, 200, 880, 1040), gantry=(876, 1204), stairs=(654, 876), columns=(1210, 1246), cart=None, crates=400, trunk=None, beacon=280, patrol=(916, 1164)),
+    dict(seed=23, racks=(0, 160, 420, 580, 840, 1000), gantry=None, stairs=None, columns=(), cart=1190, crates=None, trunk=(330, 1170, (362, 782)), beacon=660, patrol=(742, 836)),
 ]
 
 
@@ -283,6 +288,10 @@ def make_mid(variant=0):
                 d.line([(cx, cy + 19), (cx + 44, cy + 19)], fill=(110, 76, 28, 255), width=3)
                 d.line([(cx + 22, cy), (cx + 22, cy + 38)], fill=(110, 76, 28, 255), width=3)
 
+    bx = lay["beacon"]                                                    # a mast with a lamp housing on a rack: the beacon on it turns (a prop)
+    d.rectangle([bx - 3, TOP - 54, bx + 3, TOP - 14], fill=(12, 15, 24, 255))
+    d.rectangle([bx - 9, TOP - 60, bx + 9, TOP - 50], fill=(30, 38, 58, 255), outline=(12, 15, 24, 255))
+    d.rectangle([bx - 6, TOP - 58, bx + 6, TOP - 54], fill=(90, 106, 140, 255))
     cart_x = lay["cart"]
     if cart_x is not None:
         d.rectangle([cart_x, MID_FLOOR - 26, cart_x + 56, MID_FLOOR - 8], fill=(52, 64, 92, 255), outline=(14, 18, 28, 255))
@@ -388,9 +397,67 @@ def make_cables(variant=0):
     wrap_blur(im, BLUR_NEAR).save(os.path.join(OUT, picture_name("cables", variant)))
 
 
+# ----------------------------------------------------------------------------------------------------------------- the moving props
+def robot_picture():
+    """A small inspection robot on tracks with a sensor dome and an amber lens: it rolls along the gantry (a prop)."""
+    hl.use_palette((10, 14, 22), (140, 164, 206), (70, 90, 124), (36, 46, 70), (14, 18, 29))
+    c = hl.Canvas(size=(52, 44))
+    hl.solid_part(c, 4, 26, 48, 40, (58, 66, 84), (26, 32, 46), r=6)                  # the tracks
+    for x in range(10, 46, 8):
+        c.disc(x, 33, 3.2, (14, 18, 28))
+        c.disc(x, 33, 1.4, (120, 134, 170))
+    hl.solid_part(c, 10, 10, 42, 28, (96, 120, 164), (44, 58, 88), r=4)                # the body
+    c.box(14, 16, 28, 21, (14, 18, 28), r=1)
+    c.box(15, 17, 27, 20, (60, 200, 255))                                              # a screen
+    c.disc(35, 18, 5, (14, 18, 28))
+    c.disc(35, 18, 3.6, (255, 176, 60))                                                # the lens
+    c.disc(34, 17, 1.2, (255, 236, 190))
+    c.box(24, 4, 28, 11, (14, 18, 28))                                                  # an antenna
+    c.disc(26, 4, 2.4, (14, 18, 28))
+    c.disc(26, 4, 1.4, (255, 90, 80))
+    return c
+
+
+def pulse_picture(period=160, height=14):
+    """Streaks of light, like data on its way along a cable tray: a bright head and a fading tail, green and cyan. One period of them (they repeat without a join)."""
+    a = np.zeros((height, period, 4), np.float32)
+    for x0, length, color in ((14, 46, (60, 255, 150)), (92, 30, (80, 220, 255))):
+        for i in range(length):
+            k = (i / length) ** 1.6
+            a[height // 2 - 1:height // 2 + 1, x0 + i, :3] = color
+            a[height // 2 - 1:height // 2 + 1, x0 + i, 3] = 255 * k
+            a[height // 2 - 3:height // 2 + 3, x0 + i, :3] = color
+            a[height // 2 - 3:height // 2 + 3, x0 + i, 3] = np.maximum(a[height // 2 - 3:height // 2 + 3, x0 + i, 3], 90 * k)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def make_props(fans_by_variant):
+    """Everything that moves in this hall: the beacons that turn on the racks, the inspection robot on the gantry (or the floor), data streaking along the cable tray, and the fans of the
+    far cooling units."""
+    sheet = hl.PropSheet(OUT)
+    robot = robot_picture()
+    beam = hl.beacon_picture(150, (255, 176, 60))
+    pulses = pulse_picture()
+    hl.use_palette((10, 14, 22), (140, 164, 206), (70, 90, 124), (36, 46, 70), (14, 18, 29))
+    for v in range(VARIANTS):
+        lay = MID_LAYOUTS[v]
+        top = MID_FLOOR - 300                                                             # the tops of the racks
+        sheet.add("beacon_%d" % v, "mid", v, (lay["beacon"], top - 62), "spin", beam, additive=True, speed=3.2, phase=v * 0.9)
+        x0, x1 = lay["patrol"]
+        deck = MID_FLOOR - 400 if lay["gantry"] else MID_FLOOR
+        sheet.add("robot_%d" % v, "mid", v, (x0 + 26, deck - 22), "slide", robot, by=[x1 - x0 - 52, 0], period=20.0 + 3 * v, bob=0.8, phase=v * 5.0)
+        sheet.add("data_%d" % v, "cables", v, (hl.W / 2, 16), "scroll", pulses, additive=True, width=hl.W, speed=70.0 + 20 * v, blur_radius=0.5)
+    for i, (fx, fy) in enumerate(fans_by_variant[2]):
+        sheet.add("far_fan_%d" % i, "far", 2, (fx, fy), "spin", hl.fan_picture(92, 6, 0.42), speed=(5.0 if i % 2 == 0 else -4.0), phase=i * 0.4)
+    sheet.save()
+    return sheet
+
+
 if __name__ == "__main__":
+    fans = []
     for variant in range(VARIANTS):
-        make_far(variant)
+        fans.append(make_far(variant))
         make_mid(variant)
         make_cables(variant)
+    make_props(fans)
     print("wrote layers to", OUT)

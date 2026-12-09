@@ -196,7 +196,8 @@ func _check_backgrounds() -> void:
 	await process_frame       # (the layers are made when the node enters the tree)
 	var repeat_ok := hall.get_child_count() == LevelBackground.LAYERS.size()
 	for layer_node in hall.get_children():
-		repeat_ok = repeat_ok and (layer_node as Parallax2D).repeat_size.x == LevelBackground.TILE_W * LevelBackground.variants_in(hall.dir) and layer_node.get_child_count() == LevelBackground.variants_in(hall.dir)
+		var pictures := layer_node.get_children().filter(func(n: Node) -> bool: return n is Sprite2D)       # (the props of the background are in the layers too)
+		repeat_ok = repeat_ok and (layer_node as Parallax2D).repeat_size.x == LevelBackground.TILE_W * LevelBackground.variants_in(hall.dir) and pictures.size() == LevelBackground.variants_in(hall.dir)
 	_check("backgrounds: a layer lays its pictures side by side and repeats them", repeat_ok and LevelBackground.variants_in(hall.dir) > 1, "%d layers, %d pictures" % [hall.get_child_count(), LevelBackground.variants_in(hall.dir)])
 	hall.queue_free()
 	# a level file played from the editor (or the command line) has the background of its level, as a level chosen in the game has: not the first level's

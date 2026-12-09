@@ -64,7 +64,7 @@ static func texture(path: String) -> Texture2D:
 const EFFECT_FOLDERS := {
 	"explosion": "explosion", "smoke": "smoke", "laser_impact": "laser_impact",
 	"spark": "sparks", "spark_blue": "sparks",
-	"laser_orb": "glows", "missile_glow": "glows",
+	"laser_orb": "glows", "missile_glow": "glows", "puff": "glows",
 }
 
 

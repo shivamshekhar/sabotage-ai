@@ -1,0 +1,247 @@
+{
+ "doc": "The moving things of this background (BackgroundProp). Written by the generator of the hall: do not edit by hand.",
+ "props": [
+  {
+   "name": "beacon_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    240,
+    238
+   ],
+   "kind": "spin",
+   "additive": true,
+   "speed": 3.2,
+   "phase": 0.0,
+   "picture": "beacon_0"
+  },
+  {
+   "name": "robot_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    622,
+    178
+   ],
+   "kind": "slide",
+   "by": [
+    356,
+    0
+   ],
+   "period": 20.0,
+   "bob": 0.8,
+   "phase": 0.0,
+   "picture": "robot_0"
+  },
+  {
+   "name": "data_0",
+   "layer": "cables",
+   "variant": 0,
+   "at": [
+    640.0,
+    16
+   ],
+   "kind": "scroll",
+   "additive": true,
+   "width": 1280,
+   "speed": 70.0,
+   "picture": "data_0"
+  },
+  {
+   "name": "beacon_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    280,
+    238
+   ],
+   "kind": "spin",
+   "additive": true,
+   "speed": 3.2,
+   "phase": 0.9,
+   "picture": "beacon_1"
+  },
+  {
+   "name": "robot_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    942,
+    178
+   ],
+   "kind": "slide",
+   "by": [
+    196,
+    0
+   ],
+   "period": 23.0,
+   "bob": 0.8,
+   "phase": 5.0,
+   "picture": "robot_1"
+  },
+  {
+   "name": "data_1",
+   "layer": "cables",
+   "variant": 1,
+   "at": [
+    640.0,
+    16
+   ],
+   "kind": "scroll",
+   "additive": true,
+   "width": 1280,
+   "speed": 90.0,
+   "picture": "data_1"
+  },
+  {
+   "name": "beacon_2",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    660,
+    238
+   ],
+   "kind": "spin",
+   "additive": true,
+   "speed": 3.2,
+   "phase": 1.8,
+   "picture": "beacon_2"
+  },
+  {
+   "name": "robot_2",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    768,
+    578
+   ],
+   "kind": "slide",
+   "by": [
+    42,
+    0
+   ],
+   "period": 26.0,
+   "bob": 0.8,
+   "phase": 10.0,
+   "picture": "robot_2"
+  },
+  {
+   "name": "data_2",
+   "layer": "cables",
+   "variant": 2,
+   "at": [
+    640.0,
+    16
+   ],
+   "kind": "scroll",
+   "additive": true,
+   "width": 1280,
+   "speed": 110.0,
+   "picture": "data_2"
+  },
+  {
+   "name": "far_fan_0",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    75,
+    404
+   ],
+   "kind": "spin",
+   "speed": 5.0,
+   "phase": 0.0,
+   "picture": "far_fan_0"
+  },
+  {
+   "name": "far_fan_1",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    235,
+    404
+   ],
+   "kind": "spin",
+   "speed": -4.0,
+   "phase": 0.4,
+   "picture": "far_fan_1"
+  },
+  {
+   "name": "far_fan_2",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    395,
+    404
+   ],
+   "kind": "spin",
+   "speed": 5.0,
+   "phase": 0.8,
+   "picture": "far_fan_2"
+  },
+  {
+   "name": "far_fan_3",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    555,
+    404
+   ],
+   "kind": "spin",
+   "speed": -4.0,
+   "phase": 1.2000000000000002,
+   "picture": "far_fan_3"
+  },
+  {
+   "name": "far_fan_4",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    715,
+    404
+   ],
+   "kind": "spin",
+   "speed": 5.0,
+   "phase": 1.6,
+   "picture": "far_fan_4"
+  },
+  {
+   "name": "far_fan_5",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    875,
+    404
+   ],
+   "kind": "spin",
+   "speed": -4.0,
+   "phase": 2.0,
+   "picture": "far_fan_5"
+  },
+  {
+   "name": "far_fan_6",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    1035,
+    404
+   ],
+   "kind": "spin",
+   "speed": 5.0,
+   "phase": 2.4000000000000004,
+   "picture": "far_fan_6"
+  },
+  {
+   "name": "far_fan_7",
+   "layer": "far",
+   "variant": 2,
+   "at": [
+    1195,
+    404
+   ],
+   "kind": "spin",
+   "speed": -4.0,
+   "phase": 2.8000000000000003,
+   "picture": "far_fan_7"
+  }
+ ]
+}
