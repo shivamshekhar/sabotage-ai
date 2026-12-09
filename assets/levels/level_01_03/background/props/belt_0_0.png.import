@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6ix758j6jod"
-path="res://.godot/imported/far_fan_6.png-53fad7254d7fba2490a8088077f9602f.ctex"
+uid="uid://jio6dgaq4j6s"
+path="res://.godot/imported/belt_0_0.png-e4a048394216587d993bca87ab6caf5c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/levels/level_01_01/background/props/far_fan_6.png"
-dest_files=["res://.godot/imported/far_fan_6.png-53fad7254d7fba2490a8088077f9602f.ctex"]
+source_file="res://assets/levels/level_01_03/background/props/belt_0_0.png"
+dest_files=["res://.godot/imported/belt_0_0.png-e4a048394216587d993bca87ab6caf5c.ctex"]
 
 [params]
 

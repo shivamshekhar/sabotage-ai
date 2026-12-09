@@ -24,6 +24,7 @@ func _main() -> void:
 	_every_list()
 	await _building_and_moving()
 	await _sleeping()
+	await _where_the_layers_draw_them()
 	print("ALL PASS" if ok else "SOME FAILED")
 	quit(0 if ok else 1)
 
@@ -76,7 +77,7 @@ func _building_and_moving() -> void:
 		{"name": "a", "kind": "spin", "picture": "lamp_0_0", "speed": 2.0},
 		{"name": "b", "kind": "sway", "picture": "lamp_0_0", "angle": 10.0, "period": 2.0, "pivot": [0, -40]},
 		{"name": "c", "kind": "slide", "picture": "lamp_0_0", "by": [200, 0], "period": 4.0},
-		{"name": "d", "kind": "scroll", "picture": "belt_0", "width": 200, "speed": 100.0},
+		{"name": "d", "kind": "scroll", "picture": "belt_0_0", "width": 200, "speed": 100.0},
 		{"name": "e", "kind": "pulse", "picture": "lamp_0_0", "low": 0.2, "high": 1.0, "period": 1.0, "grow": 0.2},
 		{"name": "f", "kind": "rise", "amount": 5, "lifetime": 1.0},
 	]
@@ -118,19 +119,58 @@ func _sleeping() -> void:
 		return
 	var scroll: float = (hall._layers[target.layer] as Parallax2D).scroll_scale.x
 	var size := get_root().get_visible_rect().size
-	var near_center := target.area.get_center() / scroll            # the camera's middle that puts the prop at the middle of the view
-	root.canvas_transform = Transform2D(0.0, size / 2.0 - near_center)
+	var near_corner := (target.area.get_center() - size / 2.0) / scroll       # the top-left of the view that has the prop in the middle of it
+	root.canvas_transform = Transform2D(0.0, -near_corner)
 	hall.check_props()
 	_check("a prop near the camera is awake", target.process_mode != Node.PROCESS_MODE_DISABLED)
-	root.canvas_transform = Transform2D(0.0, size / 2.0 - (near_center + Vector2(FAR / scroll, 0.0)))
+	root.canvas_transform = Transform2D(0.0, -(near_corner + Vector2(FAR / scroll, 0.0)))
 	hall.check_props()
 	_check("and asleep when the camera is far from it", target.process_mode == Node.PROCESS_MODE_DISABLED, "%d of %d awake" % [hall.awake_prop_count(), hall.prop_count()])
 	var at: Vector2 = target.position
 	for i in 30:
 		await process_frame
 	_check("an asleep prop keeps still", target.position == at)
-	root.canvas_transform = Transform2D(0.0, size / 2.0 - (near_center + Vector2(hall.TILE_W * 3.0 / scroll, 0.0)))
+	root.canvas_transform = Transform2D(0.0, -(near_corner + Vector2(hall.TILE_W * 3.0 / scroll, 0.0)))
 	hall.check_props()
 	_check("a prop is awake near any repeat of its pictures (the layer repeats every three pictures)", target.process_mode != Node.PROCESS_MODE_DISABLED)
 	root.canvas_transform = Transform2D.IDENTITY
 	hall.queue_free()
+
+
+## Where a prop really is on the screen is decided by the engine's Parallax2D, not by LevelBackground: for a camera in many places, every prop that is on the screen (on any repeat of its layer) must be awake
+## (a prop that was seen standing still until the player came near was caused by working out the wrong place). The camera is a real Camera2D, the places are spread over a level in both directions.
+func _where_the_layers_draw_them() -> void:
+	for id in ["level_01_01", "level_01_02", "level_01_03", "level_01_04"]:
+		await _where_one_level_draws_them(id)
+
+
+func _where_one_level_draws_them(id: String) -> void:
+	var world := Node2D.new()
+	root.add_child(world)
+	var camera := Camera2D.new()
+	world.add_child(camera)
+	camera.make_current()
+	var hall := LevelBackground.new()
+	hall.dir = LevelData.background_dir(id)
+	world.add_child(hall)
+	await process_frame
+	var size := get_root().get_visible_rect().size
+	var repeat := Vector2(LevelBackground.TILE_W * LevelBackground.variants_in(hall.dir), LevelBackground.TILE_H)
+	var seen := 0
+	var asleep_but_seen := []
+	for x in [0.0, 700.0, 1600.0, 2500.0, 4100.0, 5300.0]:
+		for y in [300.0, 1000.0]:
+			camera.global_position = Vector2(x, y)
+			for i in 3:
+				await process_frame
+			hall.check_props()
+			var view := root.get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, size)
+			for prop in hall._props:
+				var offset: Vector2 = prop.global_position - view.get_center()
+				offset = Vector2(wrapf(offset.x, -repeat.x / 2.0, repeat.x / 2.0), wrapf(offset.y, -repeat.y / 2.0, repeat.y / 2.0))
+				if absf(offset.x) < size.x / 2.0 and absf(offset.y) < size.y / 2.0:
+					seen += 1
+					if prop.process_mode == Node.PROCESS_MODE_DISABLED:
+						asleep_but_seen.append("%s at camera %s" % [prop.name_in_file, camera.global_position])
+	_check("%s: every prop the camera really shows is awake (the engine's own placement of the layers)" % id, seen > 20 and asleep_but_seen.is_empty(), "%d seen, %s" % [seen, asleep_but_seen.slice(0, 3)])
+	world.queue_free()

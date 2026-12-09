@@ -267,6 +267,7 @@ class PropSheet:
     def __init__(self, out_dir):
         self.dir = os.path.join(out_dir, "props")
         self.entries = []
+        self._saved = {}                        # the bytes of each picture saved -> its name: identical pictures (the same fan in every picture of a hall) are saved once
         os.makedirs(self.dir, exist_ok=True)
         for f in os.listdir(self.dir):          # (a regenerated hall starts from nothing: a prop that is no longer drawn must not stay)
             os.remove(os.path.join(self.dir, f))
@@ -281,8 +282,11 @@ class PropSheet:
             im = picture.done() if isinstance(picture, Canvas) else picture
             radius = PROP_BLUR[layer] if blur_radius is None else blur_radius
             blurred = blur(im, radius * (0.6 if additive else 1.0))      # (a glow is already soft)
-            blurred.save(os.path.join(self.dir, name + ".png"))
-            entry["picture"] = name
+            key = blurred.tobytes() + str(blurred.size).encode()
+            if key not in self._saved:
+                self._saved[key] = name
+                blurred.save(os.path.join(self.dir, name + ".png"))
+            entry["picture"] = self._saved[key]
         self.entries.append(entry)
         return entry
 

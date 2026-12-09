@@ -14,7 +14,7 @@ extends Node2D
 ##   slide    (a picture that travels: see `by`)
 ##   pulse    low, high (opacity), period (s), grow (share of size it swells by)
 ##   flicker  low, high (opacity), fps
-##   scroll   width (px of belt it shows), speed (px a second): the picture repeats along it
+##   scroll   width (px of belt it shows), speed (px a second), offset (px along the belt where this piece starts, so pieces of one belt carry on from each other): the picture repeats along it
 ##   rise     amount, lifetime (s), speed [min, max], direction [x, y], spread (degrees), scale [min, max], gravity [x, y], width (px the particles start along), tint [r, g, b, a]
 
 enum Kind { FRAMES, SPIN, SWAY, SLIDE, PULSE, FLICKER, SCROLL, RISE }
@@ -161,7 +161,7 @@ func _apply(delta: float) -> void:
 				_sprite.modulate.a = _flicker.randf_range(float(_spec.get("low", 0.2)), float(_spec.get("high", 1.0)))
 		Kind.SCROLL:
 			_scroll = fmod(_scroll + float(_spec.get("speed", 40.0)) * delta, float(_sprite.texture.get_width()))
-			_sprite.region_rect.position.x = -_scroll
+			_sprite.region_rect.position.x = fposmod(float(_spec.get("offset", 0.0)) - _scroll, float(_sprite.texture.get_width()))
 		Kind.RISE:
 			pass
 	if _spec.has("by"):

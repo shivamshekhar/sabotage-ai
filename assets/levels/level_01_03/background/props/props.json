@@ -95,20 +95,35 @@
     -53
    ],
    "phase": 1.7,
-   "picture": "lamp_0_1"
+   "picture": "lamp_0_0"
   },
   {
-   "name": "belt_0",
+   "name": "belt_0_0",
    "layer": "mid",
    "variant": 0,
    "at": [
-    637.5,
+    483.0,
     497.0
    ],
    "kind": "scroll",
-   "width": 519,
+   "width": 166,
    "speed": 34.0,
-   "picture": "belt_0"
+   "offset": 30,
+   "picture": "belt_0_0"
+  },
+  {
+   "name": "belt_0_1",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    748.0,
+    497.0
+   ],
+   "kind": "scroll",
+   "width": 44,
+   "speed": 34.0,
+   "offset": 356,
+   "picture": "belt_0_0"
   },
   {
    "name": "tap_embers_0",
@@ -401,7 +416,7 @@
    ],
    "period": 26.0,
    "phase": 4.0,
-   "picture": "ladle_1"
+   "picture": "ladle_0"
   },
   {
    "name": "ladle_drip_1",
@@ -462,7 +477,7 @@
     -53
    ],
    "phase": 0.0,
-   "picture": "lamp_1_0"
+   "picture": "lamp_0_0"
   },
   {
    "name": "lamp_1_1",
@@ -480,20 +495,21 @@
     -53
    ],
    "phase": 1.7,
-   "picture": "lamp_1_1"
+   "picture": "lamp_0_0"
   },
   {
-   "name": "belt_1",
+   "name": "belt_1_0",
    "layer": "mid",
    "variant": 1,
    "at": [
-    785.0,
+    868.0,
     497.0
    ],
    "kind": "scroll",
-   "width": 314,
+   "width": 104,
    "speed": 34.0,
-   "picture": "belt_1"
+   "offset": 196,
+   "picture": "belt_0_0"
   },
   {
    "name": "tap_embers_1",
@@ -584,7 +600,7 @@
    "period": 3.2,
    "grow": 0.06,
    "phase": 0.0,
-   "picture": "induction_glow_1_0"
+   "picture": "induction_glow_0_0"
   },
   {
    "name": "chimney_1_0",
@@ -786,7 +802,7 @@
    ],
    "period": 26.0,
    "phase": 8.0,
-   "picture": "ladle_2"
+   "picture": "ladle_0"
   },
   {
    "name": "ladle_drip_2",
@@ -847,7 +863,7 @@
     -53
    ],
    "phase": 0.0,
-   "picture": "lamp_2_0"
+   "picture": "lamp_0_0"
   },
   {
    "name": "lamp_2_1",
@@ -865,7 +881,7 @@
     -53
    ],
    "phase": 1.7,
-   "picture": "lamp_2_1"
+   "picture": "lamp_0_0"
   },
   {
    "name": "induction_glow_2_0",
@@ -882,7 +898,7 @@
    "period": 3.2,
    "grow": 0.06,
    "phase": 0.0,
-   "picture": "induction_glow_2_0"
+   "picture": "induction_glow_0_0"
   },
   {
    "name": "induction_glow_2_1",
@@ -899,7 +915,7 @@
    "period": 4.2,
    "grow": 0.06,
    "phase": 1.1,
-   "picture": "induction_glow_2_1"
+   "picture": "induction_glow_0_0"
   },
   {
    "name": "chimney_2_0",

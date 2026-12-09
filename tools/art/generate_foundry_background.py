@@ -102,7 +102,28 @@ def blast_furnace(c, cx, floor):
     c.box(cx - 40, floor - 104, cx + 40, floor - 98, STEEL_HI)
 
 
-def conveyor(c, x0, x1, y, floor):
+# BELT_HOOD: the width of the housing at an end of the belt that the wafers go into and come out of (so they never end in thin air).
+BELT_HOOD = 30
+# ARM_SPAN: how far (left, right) of the robot arm's base the arm covers the belt: its base, its links and the gripper on the belt. The wafers do not ride there (the arm picks them up and puts them down).
+ARM_SPAN = (-34, 126)
+
+
+def belt_pieces(lay):
+    """The stretches of the belt the wafers ride on, as (x0, x1) pairs: the belt between its two housings, less whatever is in front of it (the robot arm, the wafer store, an induction furnace), because a prop is
+    drawn over the still picture: it must stop where something covers the belt, so that the wafers look to go behind it. Also returns which ends have a housing (False where the belt ends under something)."""
+    x0, x1 = lay["belt"]
+    covers = [(lay["arm"] + ARM_SPAN[0], lay["arm"] + ARM_SPAN[1])]
+    if lay["store"] is not None:
+        covers.append((lay["store"], lay["store"] + 128))
+    covers += [(ix - 96, ix + 96) for ix in lay["inductions"]]
+    hoods = [not any(a <= x0 + BELT_HOOD and b >= x0 for a, b in covers), not any(a <= x1 and b >= x1 - BELT_HOOD for a, b in covers)]
+    pieces = [(x0 + (BELT_HOOD if hoods[0] else 0), x1 - (BELT_HOOD if hoods[1] else 0))]
+    for a, b in sorted(covers):
+        pieces = [seg for (s, e) in pieces for seg in ((s, min(e, a)), (max(s, b), e)) if seg[1] - seg[0] > 8]
+    return pieces, hoods
+
+
+def conveyor(c, x0, x1, y, floor, hoods=(True, True)):
     """A belt on legs with cross braces and rollers (what rides on it is a prop: belt_items())."""
     for x in range(x0 + 20, x1, 90):
         solid_part(c, x, y + 14, x + 12, floor, STEEL, STEEL_LO)
@@ -112,6 +133,12 @@ def conveyor(c, x0, x1, y, floor):
     c.box(x0 + 4, y + 1, x1 - 4, y + 4, (150, 124, 110))
     for x in range(x0 + 14, x1 - 8, 22):                          # rollers under the belt
         c.disc(x, y + 11, 4, (30, 24, 26), outline=EDGE)
+    for side, has in zip((0, 1), hoods):                          # the housings at the ends, with a slot at the belt
+        if has:
+            hx = x0 - 2 if side == 0 else x1 - BELT_HOOD + 2
+            solid_part(c, hx, y - 38, hx + BELT_HOOD, y + 4, (118, 98, 92), (64, 52, 50), r=3)
+            c.box(hx + (BELT_HOOD - 6 if side == 0 else 0), y - 18, hx + (BELT_HOOD if side == 0 else 6), y - 1, EDGE)
+            rivets(c, hx + 6, hx + BELT_HOOD - 6, y - 30, 12)
 
 
 # BELT_PERIOD: the width of the strip of wafers, chips and trays that rides the conveyor (a prop, see make_props): it repeats, so the belt never runs empty.
@@ -228,7 +255,7 @@ def make_mid_base(variant=0):
     if lay["lith"] is not None:
         lithography(c, lay["lith"], MID_FLOOR)
     if lay["belt"]:
-        conveyor(c, lay["belt"][0], lay["belt"][1], BELT_Y, MID_FLOOR)
+        conveyor(c, lay["belt"][0], lay["belt"][1], BELT_Y, MID_FLOOR, belt_pieces(lay)[1])
         robot_arm(c, lay["arm"], MID_FLOOR, BELT_Y)
     if lay["store"] is not None:
         wafer_store(c, lay["store"], MID_FLOOR)
@@ -426,8 +453,8 @@ def make_props():
         for i, x in enumerate(CEILINGS[v]["lamps"]):
             sheet.add("lamp_%d_%d" % (v, i), "cables", v, (x, 107), "sway", lamp, angle=3.0, period=6.5 + i, pivot=[0, -53], phase=i * 1.7)
         if lay["belt"]:
-            x0, x1 = lay["belt"]
-            sheet.add("belt_%d" % v, "mid", v, ((x0 + x1) / 2, BELT_Y - BELT_BASE + BELT_PICTURE_H / 2), "scroll", items, width=x1 - x0 - 16, speed=34.0)
+            for i, (px0, px1) in enumerate(belt_pieces(lay)[0]):
+                sheet.add("belt_%d_%d" % (v, i), "mid", v, ((px0 + px1) / 2, BELT_Y - BELT_BASE + BELT_PICTURE_H / 2), "scroll", items, width=px1 - px0, speed=34.0, offset=px0 - lay["belt"][0])
         if lay["furnace"] is not None:
             fx = lay["furnace"]
             sheet.add("tap_embers_%d" % v, "mid", v, (fx, 548), "rise", None, additive=True, amount=7, lifetime=1.4, speed=[24, 60], direction=[0, -1], spread=32, scale=[0.1, 0.2], gravity=[0, -16],

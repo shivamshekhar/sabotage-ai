@@ -329,7 +329,7 @@
    "kind": "spin",
    "speed": 9.0,
    "phase": 0.0,
-   "picture": "fan_1_0"
+   "picture": "fan_0_0"
   },
   {
    "name": "steam_fan_1_0",
@@ -378,7 +378,7 @@
    ],
    "kind": "spin",
    "speed": -14.0,
-   "picture": "impeller_1_0"
+   "picture": "impeller_0_0"
   },
   {
    "name": "needle_1_0",
@@ -414,7 +414,7 @@
     0
    ],
    "phase": 0.7,
-   "picture": "needle_1_1"
+   "picture": "needle_1_0"
   },
   {
    "name": "needle_1_2",
@@ -432,7 +432,7 @@
     0
    ],
    "phase": 1.4,
-   "picture": "needle_1_2"
+   "picture": "needle_1_0"
   },
   {
    "name": "needle_1_3",
@@ -450,7 +450,7 @@
     0
    ],
    "phase": 2.0999999999999996,
-   "picture": "needle_1_3"
+   "picture": "needle_1_0"
   },
   {
    "name": "bubbles_1_0",
@@ -713,7 +713,7 @@
    ],
    "kind": "spin",
    "speed": -14.0,
-   "picture": "impeller_2_0"
+   "picture": "impeller_0_0"
   },
   {
    "name": "needle_2_0",
@@ -731,7 +731,7 @@
     0
    ],
    "phase": 0.0,
-   "picture": "needle_2_0"
+   "picture": "needle_1_0"
   },
   {
    "name": "needle_2_1",
@@ -749,7 +749,7 @@
     0
    ],
    "phase": 0.7,
-   "picture": "needle_2_1"
+   "picture": "needle_1_0"
   },
   {
    "name": "needle_2_2",
@@ -767,7 +767,7 @@
     0
    ],
    "phase": 1.4,
-   "picture": "needle_2_2"
+   "picture": "needle_1_0"
   },
   {
    "name": "bubbles_2_0",

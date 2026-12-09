@@ -98,9 +98,9 @@ func check_props() -> void:
 	var view := get_viewport().get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
 	var repeat := Vector2(TILE_W * variants_in(dir), TILE_H)
 	for prop in _props:
-		# (what a layer shows of itself moves slower than the camera: scroll_scale; the middle of the view on the layer is the camera's times that)
+		# (a Parallax2D moves its content by (1 - scroll_scale) times the top-left corner of the view, so that is where the middle of the view is on the layer)
 		var scroll: float = (_layers[prop.layer] as Parallax2D).scroll_scale.x
-		var centre := (view.get_center() - global_position) * scroll
+		var centre := view.get_center() - global_position - (1.0 - scroll) * (view.position - global_position)
 		var reach := (view.size + prop.area.size) / 2.0 + Vector2.ONE * PROP_MARGIN
 		var offset := prop.area.get_center() - centre
 		offset = Vector2(wrapf(offset.x, -repeat.x / 2.0, repeat.x / 2.0), wrapf(offset.y, -repeat.y / 2.0, repeat.y / 2.0))

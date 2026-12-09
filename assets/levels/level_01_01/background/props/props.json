@@ -59,7 +59,7 @@
    "additive": true,
    "speed": 3.2,
    "phase": 0.9,
-   "picture": "beacon_1"
+   "picture": "beacon_0"
   },
   {
    "name": "robot_1",
@@ -77,7 +77,7 @@
    "period": 23.0,
    "bob": 0.8,
    "phase": 5.0,
-   "picture": "robot_1"
+   "picture": "robot_0"
   },
   {
    "name": "data_1",
@@ -91,7 +91,7 @@
    "additive": true,
    "width": 1280,
    "speed": 90.0,
-   "picture": "data_1"
+   "picture": "data_0"
   },
   {
    "name": "beacon_2",
@@ -105,7 +105,7 @@
    "additive": true,
    "speed": 3.2,
    "phase": 1.8,
-   "picture": "beacon_2"
+   "picture": "beacon_0"
   },
   {
    "name": "robot_2",
@@ -123,7 +123,7 @@
    "period": 26.0,
    "bob": 0.8,
    "phase": 10.0,
-   "picture": "robot_2"
+   "picture": "robot_0"
   },
   {
    "name": "data_2",
@@ -137,7 +137,7 @@
    "additive": true,
    "width": 1280,
    "speed": 110.0,
-   "picture": "data_2"
+   "picture": "data_0"
   },
   {
    "name": "far_fan_0",
@@ -163,7 +163,7 @@
    "kind": "spin",
    "speed": -4.0,
    "phase": 0.4,
-   "picture": "far_fan_1"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_2",
@@ -176,7 +176,7 @@
    "kind": "spin",
    "speed": 5.0,
    "phase": 0.8,
-   "picture": "far_fan_2"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_3",
@@ -189,7 +189,7 @@
    "kind": "spin",
    "speed": -4.0,
    "phase": 1.2000000000000002,
-   "picture": "far_fan_3"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_4",
@@ -202,7 +202,7 @@
    "kind": "spin",
    "speed": 5.0,
    "phase": 1.6,
-   "picture": "far_fan_4"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_5",
@@ -215,7 +215,7 @@
    "kind": "spin",
    "speed": -4.0,
    "phase": 2.0,
-   "picture": "far_fan_5"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_6",
@@ -228,7 +228,7 @@
    "kind": "spin",
    "speed": 5.0,
    "phase": 2.4000000000000004,
-   "picture": "far_fan_6"
+   "picture": "far_fan_0"
   },
   {
    "name": "far_fan_7",
@@ -241,7 +241,7 @@
    "kind": "spin",
    "speed": -4.0,
    "phase": 2.8000000000000003,
-   "picture": "far_fan_7"
+   "picture": "far_fan_0"
   }
  ]
 }
