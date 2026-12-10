@@ -104,8 +104,8 @@ def blast_furnace(c, cx, floor):
 
 # BELT_HOOD: the width of the housing at an end of the belt that the wafers go into and come out of (so they never end in thin air).
 BELT_HOOD = 30
-# ARM_SPAN: how far (left, right) of the robot arm's base the arm covers the belt: its base, its links and the gripper on the belt. The wafers do not ride there (the arm picks them up and puts them down).
-ARM_SPAN = (-34, 126)
+# ARM_SPAN: how far (left, right) of the robot arm's base the arm reaches over the belt as it swings from side to side. The wafers do not ride there (the arm picks them up and puts them down).
+ARM_SPAN = (-130, 130)
 
 
 def belt_pieces(lay):
@@ -190,21 +190,38 @@ def lithography(c, x0, floor):
         c.box(x0 + 52, 305 + k * 10, x0 + 72, 311 + k * 10, col)
 
 
-def robot_arm(c, bx, floor, belt_y):
-    """A two-jointed arm on a base, with a gripper reaching down to the belt."""
+def robot_base(c, bx, floor, belt_y):
+    """The pedestal of the robot arm, with its hazard stripe. (The arm itself turns on it: it is a prop, see arm_picture().)"""
     solid_part(c, bx - 34, belt_y - 36, bx + 34, floor, STEEL, STEEL_LO)
     c.box(bx - 30, belt_y - 24, bx + 30, belt_y - 20, HAZARD)
-    c.line([(bx, belt_y - 36), (bx + 46, 392)], EDGE, 22)
-    c.line([(bx, belt_y - 36), (bx + 46, 392)], (130, 108, 98), 17)
-    c.line([(bx + 46, 392), (bx + 112, 430)], EDGE, 18)
-    c.line([(bx + 46, 392), (bx + 112, 430)], (150, 124, 112), 13)
-    for jx, jy in ((bx, belt_y - 36), (bx + 46, 392), (bx + 112, 430)):
+
+
+# ARM_PICTURE: the size of the arm's picture and where its base joint is in it (px), and ARM_JOINTS: the joints and the end of its links, from the base joint, as (right, up) in px.
+ARM_PICTURE = (150, 134)
+ARM_PIVOT = (20, 96)
+ARM_REACH = 150             # how far the arm's picture reaches to the right of the base joint, for the belt pieces and the preview
+
+
+def arm_picture():
+    """The two-jointed arm with its gripper, pointing right from its base joint (the prop turns it about that joint: a robot arm swinging round its base). The lamp on its elbow is part of it."""
+    c = Canvas(size=ARM_PICTURE)
+    px, py = ARM_PIVOT
+    elbow = (px + 46, py - 80)
+    wrist = (px + 112, py - 42)
+    c.line([(px, py), elbow], EDGE, 22)
+    c.line([(px, py), elbow], (130, 108, 98), 17)
+    c.line([elbow, wrist], EDGE, 18)
+    c.line([elbow, wrist], (150, 124, 112), 13)
+    for jx, jy in ((px, py), elbow, wrist):
         c.disc(jx, jy, 12, EDGE)
         c.disc(jx, jy, 9, (176, 150, 134))
         c.disc(jx, jy, 4, (60, 48, 48))
-    c.box(bx + 108, 430, bx + 116, belt_y - 8, EDGE)
-    c.box(bx + 109, 430, bx + 115, belt_y - 9, (130, 108, 98))
-    c.poly([(bx + 100, belt_y - 12), (bx + 124, belt_y - 12), (bx + 120, belt_y - 3), (bx + 104, belt_y - 3)], (90, 74, 70), outline=EDGE)
+    c.box(wrist[0] - 4, wrist[1], wrist[0] + 4, py + 28, EDGE)
+    c.box(wrist[0] - 3, wrist[1], wrist[0] + 3, py + 27, (130, 108, 98))
+    c.poly([(wrist[0] - 12, py + 24), (wrist[0] + 12, py + 24), (wrist[0] + 8, py + 33), (wrist[0] - 8, py + 33)], (90, 74, 70), outline=EDGE)
+    c.disc(elbow[0] + 4, elbow[1] - 4, 3.2, (255, 90, 80))                      # the lamp
+    c.disc(elbow[0] + 4, elbow[1] - 4, 1.6, (255, 200, 190))
+    return c
 
 
 def wafer_store(c, x0, floor):
@@ -256,7 +273,7 @@ def make_mid_base(variant=0):
         lithography(c, lay["lith"], MID_FLOOR)
     if lay["belt"]:
         conveyor(c, lay["belt"][0], lay["belt"][1], BELT_Y, MID_FLOOR, belt_pieces(lay)[1])
-        robot_arm(c, lay["arm"], MID_FLOOR, BELT_Y)
+        robot_base(c, lay["arm"], MID_FLOOR, BELT_Y)
     if lay["store"] is not None:
         wafer_store(c, lay["store"], MID_FLOOR)
     for ix in lay["inductions"]:
@@ -306,7 +323,6 @@ def make_leds(which, variant=0):
         if lay["belt"]:
             for x in range(lay["belt"][0] + 30, lay["belt"][1] - 20, 46):
                 c.box(x, BELT_Y + 5, x + 6, BELT_Y + 9, GREEN + (255,))
-            glow_at(c, lay["arm"] + 66, 392, 12, 12, RED, 0.9, None)
     return wrap_blur(c.done(), BLUR_LEDS if which == "a" else 1.6)
 
 
@@ -444,6 +460,7 @@ def make_props():
     lamp = lamp_picture()
     ladle = ladle_picture()
     items = belt_items()
+    arm = arm_picture()
     for v in range(VARIANTS):
         lay = MID_LAYOUTS[v]
         lx = lay["ladle"]
@@ -453,6 +470,9 @@ def make_props():
         for i, x in enumerate(CEILINGS[v]["lamps"]):
             sheet.add("lamp_%d_%d" % (v, i), "cables", v, (x, 107), "sway", lamp, angle=3.0, period=6.5 + i, pivot=[0, -53], phase=i * 1.7)
         if lay["belt"]:
+            pw, ph = ARM_PICTURE
+            sheet.add("arm_%d" % v, "mid", v, (lay["arm"] - ARM_PIVOT[0] + pw / 2, BELT_Y - 36 - ARM_PIVOT[1] + ph / 2), "sweep", arm, range=[0, 160], period=9.0, dim=1.0, phase=v * 2.0,
+                      pivot=[ARM_PIVOT[0] - pw / 2, ARM_PIVOT[1] - ph / 2])
             for i, (px0, px1) in enumerate(belt_pieces(lay)[0]):
                 sheet.add("belt_%d_%d" % (v, i), "mid", v, ((px0 + px1) / 2, BELT_Y - BELT_BASE + BELT_PICTURE_H / 2), "scroll", items, width=px1 - px0, speed=34.0, offset=px0 - lay["belt"][0])
         if lay["furnace"] is not None:

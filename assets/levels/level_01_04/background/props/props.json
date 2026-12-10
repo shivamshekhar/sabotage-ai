@@ -148,10 +148,64 @@
     1085.0,
     291
    ],
-   "kind": "spin",
+   "kind": "sweep",
    "additive": true,
-   "speed": 3.0,
+   "speed": 2.8,
    "picture": "beacon_0_0"
+  },
+  {
+   "name": "beacon_lamp_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1085.0,
+    291
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.7,
+   "high": 1.0,
+   "period": 1.2,
+   "grow": 0.1,
+   "picture": "beacon_lamp_0_0"
+  },
+  {
+   "name": "leak_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    624.0,
+    301.0
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.78,
+    1.0,
+    0.86,
+    0.22
+   ],
+   "phase": 0.0
   },
   {
    "name": "steam_0_0",
@@ -159,7 +213,7 @@
    "variant": 0,
    "at": [
     520.0,
-    210
+    150.8
    ],
    "kind": "rise",
    "additive": true,
@@ -229,46 +283,205 @@
    ],
    "kind": "frames",
    "additive": true,
-   "frames": 4,
-   "fps": 11.0,
+   "frames": 7,
+   "fps": 14.0,
    "picture": "arc_1_0"
   },
   {
-   "name": "steam_1_0",
+   "name": "sparks_1_0_0",
    "layer": "mid",
    "variant": 1,
    "at": [
-    140,
-    360.0
+    644.0,
+    242
    ],
    "kind": "rise",
    "additive": true,
-   "amount": 6,
-   "lifetime": 2.8,
+   "texture": "spark_blue",
+   "amount": 12,
+   "lifetime": 0.8,
+   "explosiveness": 0.5,
    "speed": [
-    14,
-    30
+    80,
+    190
    ],
    "direction": [
     0,
     -1
    ],
-   "spread": 24,
+   "spread": 80,
    "scale": [
-    0.5,
-    1.0
+    0.3,
+    0.6
    ],
    "gravity": [
     0,
-    -6
+    420
    ],
-   "width": 24,
+   "width": 6,
+   "tint": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "sparks_1_0_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    700.0,
+    242
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark_blue",
+   "amount": 12,
+   "lifetime": 0.8,
+   "explosiveness": 0.5,
+   "speed": [
+    80,
+    190
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 80,
+   "scale": [
+    0.3,
+    0.6
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 6,
+   "tint": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phase": 0.23
+  },
+  {
+   "name": "sparks_1_0_2",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    756.0,
+    242
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark_blue",
+   "amount": 12,
+   "lifetime": 0.8,
+   "explosiveness": 0.5,
+   "speed": [
+    80,
+    190
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 80,
+   "scale": [
+    0.3,
+    0.6
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 6,
+   "tint": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phase": 0.46
+  },
+  {
+   "name": "leak_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    140,
+    390
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
    "tint": [
     0.78,
     1.0,
     0.86,
-    0.14
-   ]
+    0.22
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "leak_1_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    140,
+    412.0
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.78,
+    1.0,
+    0.86,
+    0.22
+   ],
+   "phase": 0.37
   },
   {
    "name": "sign_1",
@@ -573,10 +786,102 @@
     140.0,
     291
    ],
-   "kind": "spin",
+   "kind": "sweep",
    "additive": true,
-   "speed": 3.0,
+   "speed": 2.8,
    "picture": "beacon_0_0"
+  },
+  {
+   "name": "beacon_lamp_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    140.0,
+    291
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.7,
+   "high": 1.0,
+   "period": 1.2,
+   "grow": 0.1,
+   "picture": "beacon_lamp_0_0"
+  },
+  {
+   "name": "leak_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    544.0,
+    329.0
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.78,
+    1.0,
+    0.86,
+    0.22
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "leak_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    884.0,
+    329.0
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.78,
+    1.0,
+    0.86,
+    0.22
+   ],
+   "phase": 0.37
   },
   {
    "name": "steam_2_0",
@@ -584,7 +889,7 @@
    "variant": 2,
    "at": [
     460.0,
-    250
+    190.8
    ],
    "kind": "rise",
    "additive": true,
@@ -621,7 +926,7 @@
    "variant": 2,
    "at": [
     800.0,
-    250
+    190.8
    ],
    "kind": "rise",
    "additive": true,

@@ -50,6 +50,9 @@ const FAR_SCROLL := 0.12
 const MID_SCROLL := 0.40
 const CABLES_SCROLL := 0.70
 
+# PROP_TINTS: the tint of the props of each layer: that of the layer's own pictures (the layers dim and cool what they hold so that it recedes: a prop must not be brighter than what it stands on).
+const PROP_TINTS := {"far": FAR_TINT, "mid": MID_TINT, "cables": CABLES_TINT}
+
 # PROPS_FOLDER / PROPS_FILE: where a background keeps its moving things (see BackgroundProp): a folder inside the background's folder, with the pictures and a list of them.
 const PROPS_FOLDER := "props"
 const PROPS_FILE := "props.json"
@@ -65,6 +68,7 @@ const PROP_MARGIN := 160.0
 var dir := LevelData.art_dir(LevelData.DEFAULT_ID) + LevelData.BACKGROUND_FOLDER + "/"
 
 var _layers := {}                       # layer name ("far", "mid", "cables") -> its Parallax2D
+var _prop_layers := {}                  # the same names -> the Parallax2D (that does not repeat) the props of that layer are in
 var _props: Array[BackgroundProp] = []
 var _clock := 0.0
 
@@ -103,8 +107,21 @@ func check_props() -> void:
 		var centre := view.get_center() - global_position - (1.0 - scroll) * (view.position - global_position)
 		var reach := (view.size + prop.area.size) / 2.0 + Vector2.ONE * PROP_MARGIN
 		var offset := prop.area.get_center() - centre
-		offset = Vector2(wrapf(offset.x, -repeat.x / 2.0, repeat.x / 2.0), wrapf(offset.y, -repeat.y / 2.0, repeat.y / 2.0))
-		prop.set_awake(absf(offset.x) <= reach.x and absf(offset.y) <= reach.y)
+		var nearest := Vector2(wrapf(offset.x, -repeat.x / 2.0, repeat.x / 2.0), wrapf(offset.y, -repeat.y / 2.0, repeat.y / 2.0))
+		prop.shift_to(nearest - offset)                  # (the repeat of the layer that is nearest the camera: the only one the prop is drawn at)
+		prop.set_awake(absf(nearest.x) <= reach.x and absf(nearest.y) <= reach.y)
+
+
+## The layer the props of `layer` are in: a Parallax2D that moves like that layer but does not repeat (see BackgroundProp.shift_to()), drawn over its pictures.
+func _prop_layer(layer: String) -> Parallax2D:
+	if not _prop_layers.has(layer):
+		var source := _layers[layer] as Parallax2D
+		var p := Parallax2D.new()
+		p.scroll_scale = source.scroll_scale
+		p.z_index = source.z_index
+		add_child(p)
+		_prop_layers[layer] = p
+	return _prop_layers[layer]
 
 
 ## How many props this background has, and how many are awake now (for the tests).
@@ -135,7 +152,8 @@ func _make_props() -> void:
 			continue                    # (a folder with fewer pictures than the file was written for)
 		var prop := BackgroundProp.new()
 		if prop.setup(spec, dir + PROPS_FOLDER + "/"):
-			(_layers[prop.layer] as Parallax2D).add_child(prop)
+			prop.modulate = MID_LEDS_TINT if bool(spec.get("additive", false)) else PROP_TINTS[prop.layer]        # (as dim and cool as the pictures round it; a light as bright as the LEDs)
+			_prop_layer(prop.layer).add_child(prop)
 			_props.append(prop)
 		else:
 			prop.free()

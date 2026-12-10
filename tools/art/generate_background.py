@@ -436,13 +436,15 @@ def make_props(fans_by_variant):
     far cooling units."""
     sheet = hl.PropSheet(OUT)
     robot = robot_picture()
-    beam = hl.beacon_picture(150, (255, 176, 60))
+    beam = hl.beam_picture(170, 40, (255, 176, 60))
+    lamp = hl.glow_picture(46, (255, 190, 90))
     pulses = pulse_picture()
     hl.use_palette((10, 14, 22), (140, 164, 206), (70, 90, 124), (36, 46, 70), (14, 18, 29))
     for v in range(VARIANTS):
         lay = MID_LAYOUTS[v]
         top = MID_FLOOR - 300                                                             # the tops of the racks
-        sheet.add("beacon_%d" % v, "mid", v, (lay["beacon"], top - 62), "spin", beam, additive=True, speed=3.2, phase=v * 0.9)
+        sheet.add("beacon_%d" % v, "mid", v, (lay["beacon"], top - 64), "sweep", beam, additive=True, speed=2.6, phase=v * 0.9)
+        sheet.add("beacon_lamp_%d" % v, "mid", v, (lay["beacon"], top - 64), "pulse", lamp, additive=True, low=0.7, high=1.0, period=1.2, grow=0.1)
         x0, x1 = lay["patrol"]
         deck = MID_FLOOR - 400 if lay["gantry"] else MID_FLOOR
         sheet.add("robot_%d" % v, "mid", v, (x0 + 26, deck - 22), "slide", robot, by=[x1 - x0 - 52, 0], period=20.0 + 3 * v, bob=0.8, phase=v * 5.0)

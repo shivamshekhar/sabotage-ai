@@ -7,13 +7,29 @@
    "variant": 0,
    "at": [
     240,
-    238
+    236
    ],
-   "kind": "spin",
+   "kind": "sweep",
    "additive": true,
-   "speed": 3.2,
+   "speed": 2.6,
    "phase": 0.0,
    "picture": "beacon_0"
+  },
+  {
+   "name": "beacon_lamp_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    240,
+    236
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.7,
+   "high": 1.0,
+   "period": 1.2,
+   "grow": 0.1,
+   "picture": "beacon_lamp_0"
   },
   {
    "name": "robot_0",
@@ -53,13 +69,29 @@
    "variant": 1,
    "at": [
     280,
-    238
+    236
    ],
-   "kind": "spin",
+   "kind": "sweep",
    "additive": true,
-   "speed": 3.2,
+   "speed": 2.6,
    "phase": 0.9,
    "picture": "beacon_0"
+  },
+  {
+   "name": "beacon_lamp_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    280,
+    236
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.7,
+   "high": 1.0,
+   "period": 1.2,
+   "grow": 0.1,
+   "picture": "beacon_lamp_0"
   },
   {
    "name": "robot_1",
@@ -99,13 +131,29 @@
    "variant": 2,
    "at": [
     660,
-    238
+    236
    ],
-   "kind": "spin",
+   "kind": "sweep",
    "additive": true,
-   "speed": 3.2,
+   "speed": 2.6,
    "phase": 1.8,
    "picture": "beacon_0"
+  },
+  {
+   "name": "beacon_lamp_2",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    660,
+    236
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.7,
+   "high": 1.0,
+   "period": 1.2,
+   "grow": 0.1,
+   "picture": "beacon_lamp_0"
   },
   {
    "name": "robot_2",

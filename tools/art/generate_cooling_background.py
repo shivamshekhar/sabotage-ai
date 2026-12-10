@@ -49,6 +49,7 @@ MID_LAYOUTS = [
     [("exchanger", 30, dict(length=380)), ("pump", 470, {}), ("manifold", 640, dict(pipes=3)), ("tank", 900, dict(w=190, h=330, level=0.58)), ("tank", 1130, dict(w=100, h=260, level=0.8))],
 ]
 SIGHT_W = 24            # width of a tank's sight glass
+HEADER_Y = 380          # the y of the header pipe behind the machines that pump risers and exchanger nozzles join (the same in every picture)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- parts
@@ -118,14 +119,14 @@ def exchanger(c, x0, floor, length=380, d=112):
         c.box(bx, y0 - 1, bx + 2, y0 + d + 1, STEEL)
     nozzles = (x0 + 110, x0 + length - 120)
     for nx in nozzles:
-        vpipe(c, nx, y0 - 70, y0 + 4, 26, PIPE_BLUE)
-        flange(c, nx - 19, y0 - 76, 38, 10)
+        vpipe(c, nx, HEADER_Y, y0 + 4, 22, PIPE_BLUE)
         flange(c, nx - 19, y0 - 34, 38, 8)
+        flange(c, nx - 19, HEADER_Y + 22, 38, 8)
     c.box(x0 + length / 2 - 40, y0 + d / 2 - 12, x0 + length / 2 + 40, y0 + d / 2 + 12, EDGE, r=2)       # name plate
     c.box(x0 + length / 2 - 38, y0 + d / 2 - 10, x0 + length / 2 + 38, y0 + d / 2 + 10, (186, 210, 220), r=1)
     for k in range(4):
         c.box(x0 + length / 2 - 30, y0 + d / 2 - 6 + k * 4, x0 + length / 2 + 30 - (k % 2) * 16, y0 + d / 2 - 4 + k * 4, (60, 80, 96))
-    return nozzles, y0 - 76
+    return nozzles, HEADER_Y - 10
 
 
 def pump(c, x0, floor):
@@ -152,75 +153,91 @@ def pump(c, x0, floor):
     c.disc(cx, cy, 33, (6, 16, 24))                                                 # the window
     for a in range(0, 360, 45):
         c.disc(cx + 44 * math.cos(math.radians(a)), cy + 44 * math.sin(math.radians(a)), 2.2, EDGE)
-    vpipe(c, cx, cy - 104, cy - 48, 22, PIPE_BLUE)
-    flange(c, cx - 17, cy - 80, 34, 8)
-    hpipe(c, cx + 44, cx + 80, cy, 20, PIPE_BLUE)
+    vpipe(c, cx, HEADER_Y, cy - 48, 20, PIPE_BLUE)
+    flange(c, cx - 17, cy - 110, 34, 8)
+    flange(c, cx - 17, HEADER_Y + 22, 34, 8)
+    hpipe(c, cx + 44, cx + 72, cy, 20, PIPE_BLUE)                                        # the outlet turns down into the low pipe run
+    vpipe(c, cx + 64, cy - 10, MID_FLOOR - 40, 16, PIPE_BLUE)
+    flange(c, cx + 52, cy + 28, 24, 8)
     return (cx, cy)
 
 
+# PLENUM: the height of the box on top of a radiator that holds its fan. FAN_OPENING: the radius of the round opening the fan turns in (the fan prop is a little smaller than it).
+PLENUM = 98
+FAN_OPENING = 36
+
+
 def radiator(c, x0, floor, w=210, h=300):
-    """A radiator bank: a frame full of thin fins, header pipes down both sides, a top plenum with a round fan opening (a prop turns in it) and louvres. Returns the middle of the fan."""
+    """A radiator bank: a frame full of thin fins, header pipes down both sides joined to it, a top plenum with a bolted round shroud and the fan opening in it (a prop turns in it) and louvres.
+    Returns the middle of the fan."""
     y0 = floor - 24 - h
     solid_part(c, x0 - 8, floor - 24, x0 + w + 8, floor, STEEL, STEEL_LO)
     c.box(x0 - 1, y0 - 1, x0 + w + 1, floor - 24, EDGE)
     fins = c.mask()
-    ImageDraw.Draw(fins).rectangle([x0 * SS, (y0 + 64) * SS, (x0 + w) * SS - 1, (floor - 24) * SS - 1], fill=255)
-    c.hgrad(x0, y0 + 64, x0 + w, floor - 24, lerp(STEEL_LO, EDGE, 0.4), lerp(STEEL, EDGE, 0.2), fins)
+    ImageDraw.Draw(fins).rectangle([x0 * SS, (y0 + PLENUM) * SS, (x0 + w) * SS - 1, (floor - 24) * SS - 1], fill=255)
+    c.hgrad(x0, y0 + PLENUM, x0 + w, floor - 24, lerp(STEEL_LO, EDGE, 0.4), lerp(STEEL, EDGE, 0.2), fins)
     for fx in range(int(x0) + 8, int(x0 + w) - 6, 6):                                # the fins
-        c.box(fx, y0 + 66, fx + 3, floor - 26, lerp(STEEL_HI, STEEL, 0.4))
-        c.box(fx + 3, y0 + 66, fx + 4, floor - 26, EDGE)
-    for ty in range(int(y0) + 100, int(floor) - 40, 56):                              # tube plates across the fins
+        c.box(fx, y0 + PLENUM + 2, fx + 3, floor - 26, lerp(STEEL_HI, STEEL, 0.4))
+        c.box(fx + 3, y0 + PLENUM + 2, fx + 4, floor - 26, EDGE)
+    for ty in range(int(y0) + PLENUM + 36, int(floor) - 40, 56):                       # tube plates across the fins
         c.box(x0, ty, x0 + w, ty + 6, lerp(STEEL, EDGE, 0.3))
         c.box(x0, ty, x0 + w, ty + 1, STEEL_HI)
-    for hx in (x0 - 16, x0 + w + 4):                                                  # header pipes
-        vpipe(c, hx + 6, y0 + 80, floor - 40, 14, PIPE_BLUE)
-        flange(c, hx - 4, y0 + 110, 20, 8)
+    top_stub, bottom_stub = y0 + PLENUM + 22, floor - 52
+    for side, hx in ((-1, x0 - 16), (1, x0 + w + 4)):                                  # header pipes, each joined to the frame at the top and at the bottom
+        vpipe(c, hx + 6, top_stub - 6, floor - 40, 14, PIPE_BLUE)
+        for sy in (top_stub, bottom_stub):
+            hpipe(c, min(hx + 6, x0 if side < 0 else x0 + w), max(hx + 6, x0 if side < 0 else x0 + w), sy, 11, PIPE_BLUE)
+        flange(c, hx - 4, y0 + PLENUM + 50, 20, 8)
         flange(c, hx - 4, floor - 90, 20, 8)
-    solid_part(c, x0 - 4, y0, x0 + w + 4, y0 + 64, STEEL, STEEL_LO, r=4)               # the plenum
-    for ly in range(int(y0) + 46, int(y0) + 62, 5):
-        c.box(x0 + 6, ly, x0 + w - 6, ly + 2, lerp(STEEL_LO, EDGE, 0.5))
-    fcx = x0 + w / 2
-    c.disc(fcx, y0 + 28, 38, EDGE)
-    c.disc(fcx, y0 + 28, 35, STEEL_LO)
-    c.disc(fcx, y0 + 28, 31, (6, 16, 24))
-    for a in range(0, 360, 60):
-        c.disc(fcx + 36 * math.cos(math.radians(a)), y0 + 28 + 36 * math.sin(math.radians(a)), 1.8, STEEL_HI)
-    return (fcx, y0 + 28)
+    solid_part(c, x0 - 4, y0, x0 + w + 4, y0 + PLENUM, STEEL, STEEL_LO, r=4)             # the plenum
+    for lx0 in (x0 + 12, x0 + w - 12 - 44):                                              # louvres at the sides of the shroud
+        for ly in range(int(y0) + 22, int(y0) + PLENUM - 18, 8):
+            c.box(lx0, ly, lx0 + 44, ly + 3, lerp(STEEL_LO, EDGE, 0.55))
+            c.box(lx0, ly + 3, lx0 + 44, ly + 4, lerp(STEEL_HI, STEEL, 0.5))
+    fcx, fcy = x0 + w / 2, y0 + PLENUM / 2
+    c.disc(fcx, fcy, FAN_OPENING + 16, EDGE)                                           # the shroud: a bolted ring round the opening
+    c.disc(fcx, fcy, FAN_OPENING + 13, STEEL)
+    c.disc(fcx - 2, fcy - 2, FAN_OPENING + 9, lerp(STEEL, STEEL_HI, 0.4))
+    c.disc(fcx, fcy, FAN_OPENING + 4, STEEL_LO)
+    for a in range(0, 360, 30):
+        c.disc(fcx + (FAN_OPENING + 9) * math.cos(math.radians(a)), fcy + (FAN_OPENING + 9) * math.sin(math.radians(a)), 2.0, EDGE)
+    c.disc(fcx, fcy, FAN_OPENING + 1, EDGE)                                            # the recess the fan turns in
+    c.disc(fcx, fcy, FAN_OPENING - 1, (6, 16, 24))
+    return (fcx, fcy)
 
 
 def manifold(c, x0, floor, pipes=4):
-    """A manifold: vertical pipes of different colours rising to a header, each with a valve and a gauge. Returns the gauges' centres."""
-    gauges = []
+    """A manifold: pipes of different colours that hang from the header run behind the machines (HEADER_Y), each joined to it by a flanged tee, with a valve and a gauge, down to a base.
+    Returns the gauges' centres and the places its joints are (where it can leak steam)."""
+    gauges, joints = [], []
     width = pipes * 52 + 30
-    top = floor - 330
-    hpipe(c, x0, x0 + width, top, 26, STEEL)
-    for bx in range(int(x0) + 20, int(x0 + width) - 10, 52):
-        flange(c, bx - 4, top - 14, 8, 28)
-    c.box(x0 - 8, top - 18, x0, top + 18, EDGE, r=2)
-    c.box(x0 + width, top - 18, x0 + width + 8, top + 18, EDGE, r=2)
     colors = [PIPE_BLUE, PIPE_YELLOW, STEEL, (150, 70, 70)]
     for i in range(pipes):
         px = x0 + 40 + i * 52
         col = colors[i % len(colors)]
-        vpipe(c, px, top + 12, floor, 18, col)
-        flange(c, px - 14, top + 40, 28, 8)
+        vpipe(c, px, HEADER_Y, floor, 18, col)
+        flange(c, px - 14, HEADER_Y + 14, 28, 8)                                       # the joint with the header
         flange(c, px - 14, floor - 36, 28, 8)
-        valve(c, px, top + 110, RED if i % 2 == 0 else AMBER)
-        gauge(c, px, top + 190, 14)
-        gauges.append((px, top + 190))
+        valve(c, px, HEADER_Y + 62, RED if i % 2 == 0 else AMBER)
+        gauge(c, px, HEADER_Y + 124, 14)
+        gauges.append((px, HEADER_Y + 124))
+        joints.append((px, HEADER_Y + 18))
         c.box(px - 10, floor - 12, px + 10, floor, EDGE)
     solid_part(c, x0 - 4, floor - 12, x0 + width + 4, floor, STEEL, STEEL_LO)
-    return gauges
+    return gauges, joints
 
 
 # ---------------------------------------------------------------------------------------------------------------- the layers
 def draw_mid(variant):
     """The racks of machinery of one variant on the floor. Returns the places the moving parts and glows need."""
     c = Canvas()
-    marks = {"sight": [], "fans": [], "impellers": [], "gauges": [], "nozzles": [], "vents": []}
+    marks = {"sight": [], "fans": [], "impellers": [], "gauges": [], "nozzles": [], "vents": [], "joints": []}
     hpipe(c, 0, W, MID_FLOOR - 44, 12, lerp(PIPE_BLUE, STEEL, 0.4))                     # a low pipe run behind the machines: the same height in every picture, so it joins on
     for x in range(40, W, 160):
         flange(c, x, MID_FLOOR - 52, 10, 16)
+    hpipe(c, 0, W, HEADER_Y, 20, lerp(PIPE_BLUE, STEEL, 0.25))                           # and a header higher up that the pumps, the exchangers' nozzles and the manifolds join
+    for x in range(100, W, 160):
+        flange(c, x, HEADER_Y - 14, 10, 28)
     for what, x, kw in MID_LAYOUTS[variant]:
         if what == "tank":
             sight, water_y, vent = tank(c, x, MID_FLOOR, **kw)
@@ -229,12 +246,16 @@ def draw_mid(variant):
         elif what == "exchanger":
             nozzles, top = exchanger(c, x, MID_FLOOR, **kw)
             marks["nozzles"] += [(nx, top) for nx in nozzles]
+            marks["joints"] += [(nx, HEADER_Y + 26) for nx in nozzles[1:]]
         elif what == "pump":
             marks["impellers"].append(pump(c, x, MID_FLOOR))
+            marks["joints"].append((marks["impellers"][-1][0], HEADER_Y + 22))
         elif what == "radiator":
             marks["fans"].append(radiator(c, x, MID_FLOOR, **kw))
         elif what == "manifold":
-            marks["gauges"] += manifold(c, x, MID_FLOOR, **kw)
+            gauges, joints = manifold(c, x, MID_FLOOR, **kw)
+            marks["gauges"] += gauges
+            marks["joints"] += joints[::2]                                # (a leak at every other tee)
     # the floor: a wet slab with a gloss strip, drain grates and the lights along it
     hl.slab(c, MID_FLOOR, top=(60, 96, 116), bottom=(14, 26, 36), lip=(190, 232, 244), light=(150, 235, 255), rail=(26, 44, 58))
     c.box(0, MID_FLOOR + 5, W, MID_FLOOR + 9, (110, 190, 220, 90))                       # (the wet floor)
@@ -281,8 +302,12 @@ def make_cables(variant):
         hpipe(c, 0, W, y, d, col)
         for x in range(80, W, 160):
             flange(c, x, y - d / 2 - 3, 12, d + 6)
-        for x in range(0, W, 160):                                                    # hangers
-            c.box(x + 74, y + d / 2, x + 80, y + d / 2 + 22, EDGE)
+    for x in range(0, W, 160):                                                        # hangers: from the ceiling to the first run, and clamps that hold the runs together
+        c.box(x + 74, 56, x + 80, PIPE_RUNS[0][0] - PIPE_RUNS[0][1] / 2, EDGE)
+        c.box(x + 75, 56, x + 77, PIPE_RUNS[0][0] - PIPE_RUNS[0][1] / 2, STEEL_HI)
+        for (y0_, d0, _), (y1_, d1, _) in zip(PIPE_RUNS, PIPE_RUNS[1:]):
+            c.box(x + 72, y0_ + d0 / 2, x + 82, y1_ - d1 / 2, EDGE)
+            c.box(x + 74, y0_ + d0 / 2, x + 80, y1_ - d1 / 2, STEEL)
     for y, h in ((8, 24), (42, 14)):                                                  # two ceiling pipes
         solid_part(c, 0, y, W, y + h, lerp(STEEL, STEEL_HI, 0.2), STEEL_LO)
         for x in range(60, W, 160):
@@ -397,7 +422,7 @@ def bubble_strip(width=SIGHT_W, height=120):
 def make_props(variants_marks):
     """Everything that moves in this hall, from where the machines stand (`variants_marks`: the marks of draw_mid for each variant)."""
     sheet = hl.PropSheet(OUT)
-    fan = hl.fan_picture()
+    fan = hl.fan_picture(FAN_OPENING * 2 - 6)
     imp = impeller_picture()
     needle = needle_picture()
     for v, marks in enumerate(variants_marks):
@@ -415,6 +440,9 @@ def make_props(variants_marks):
         for i, (nx, ny) in enumerate(marks["nozzles"]):
             sheet.add("steam_nozzle_%d_%d" % (v, i), "mid", v, (nx, ny), "rise", None, additive=True, amount=6, lifetime=2.4, speed=[14, 30], direction=[0, -1], spread=22, scale=[0.5, 1.0],
                       gravity=[0, -8], width=26, tint=[0.8, 0.94, 1.0, 0.14])
+        for i, (jx, jy) in enumerate(marks["joints"]):                                          # steam leaking from flanged joints, in short hissing puffs
+            sheet.add("leak_%d_%d" % (v, i), "mid", v, (jx, jy), "rise", None, additive=True, amount=5, lifetime=1.3, speed=[22, 46], direction=[0.35 if i % 2 else -0.35, -1], spread=24,
+                      scale=[0.32, 0.7], gravity=[0, -14], width=18, tint=[0.86, 0.96, 1.0, 0.22], phase=i * 0.37)
         for i, (vx, vy) in enumerate(marks["vents"]):
             sheet.add("steam_vent_%d_%d" % (v, i), "mid", v, (vx, vy), "rise", None, additive=True, amount=5, lifetime=2.8, speed=[12, 26], direction=[0, -1], spread=26, scale=[0.4, 0.8],
                       gravity=[0, -6], width=14, tint=[0.84, 0.96, 1.0, 0.12])

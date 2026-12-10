@@ -98,15 +98,37 @@
    "picture": "lamp_0_0"
   },
   {
+   "name": "arm_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    655.0,
+    443.0
+   ],
+   "kind": "sweep",
+   "range": [
+    0,
+    160
+   ],
+   "period": 9.0,
+   "dim": 1.0,
+   "phase": 0.0,
+   "pivot": [
+    -55.0,
+    29.0
+   ],
+   "picture": "arm_0"
+  },
+  {
    "name": "belt_0_0",
    "layer": "mid",
    "variant": 0,
    "at": [
-    483.0,
+    435.0,
     497.0
    ],
    "kind": "scroll",
-   "width": 166,
+   "width": 70,
    "speed": 34.0,
    "offset": 30,
    "picture": "belt_0_0"
@@ -116,13 +138,13 @@
    "layer": "mid",
    "variant": 0,
    "at": [
-    748.0,
+    750.0,
     497.0
    ],
    "kind": "scroll",
-   "width": 44,
+   "width": 40,
    "speed": 34.0,
-   "offset": 356,
+   "offset": 360,
    "picture": "belt_0_0"
   },
   {
@@ -498,17 +520,39 @@
    "picture": "lamp_0_0"
   },
   {
+   "name": "arm_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    745.0,
+    443.0
+   ],
+   "kind": "sweep",
+   "range": [
+    0,
+    160
+   ],
+   "period": 9.0,
+   "dim": 1.0,
+   "phase": 2.0,
+   "pivot": [
+    -55.0,
+    29.0
+   ],
+   "picture": "arm_0"
+  },
+  {
    "name": "belt_1_0",
    "layer": "mid",
    "variant": 1,
    "at": [
-    868.0,
+    870.0,
     497.0
    ],
    "kind": "scroll",
-   "width": 104,
+   "width": 100,
    "speed": 34.0,
-   "offset": 196,
+   "offset": 200,
    "picture": "belt_0_0"
   },
   {

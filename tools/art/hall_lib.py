@@ -322,16 +322,15 @@ def glow_picture(size=150, color=(255, 255, 255)):
     return Image.fromarray(rgba, "RGBA")
 
 
-def beacon_picture(size=170, color=(255, 176, 60)):
-    """A warning beacon's beam: a soft wedge of light from the middle (the pivot) to the right, with a bright lamp in the middle. It is turned (spin) and drawn as light."""
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    dx, dy = xx - size / 2, yy - size / 2
-    r = np.hypot(dx, dy) / (size / 2)
-    ang = np.arctan2(dy, dx)
-    wedge = np.clip(1.0 - np.abs(ang) / 0.34, 0, 1) ** 1.4
-    a = wedge * np.clip(1.0 - r, 0, 1) ** 0.8 * 255
-    core = np.clip(1.0 - r * 6.0, 0, 1) * 255
-    a = np.maximum(a, core)
+def beam_picture(length=150, spread=26, color=(255, 176, 60)):
+    """The beam of a searchlight or beacon, going right from the middle of the picture's left edge (the lamp): a soft cone that widens and fades with distance, brightest in the middle of it. It is
+    swung round the lamp by a `sweep` prop and drawn as light (a lamp's own glow is a separate pulse prop)."""
+    height = spread * 2 + 2
+    yy, xx = np.mgrid[0:height, 0:length].astype(np.float32)
+    dist = xx / length
+    half = 3.0 + dist * spread                       # the cone's half width at this distance
+    across = np.clip(1.0 - np.abs(yy - height / 2.0) / half, 0, 1)
+    a = (across ** 0.7) * (np.clip(1.0 - dist, 0, 1) ** 0.8) * (0.45 + 0.55 * np.clip(1.0 - dist * 1.4, 0, 1)) * 215
     rgba = np.dstack([np.full_like(a, color[0]), np.full_like(a, color[1]), np.full_like(a, color[2]), a]).astype(np.uint8)
     return Image.fromarray(rgba, "RGBA")
 
@@ -359,7 +358,7 @@ def preview(layers, sheet, file_name):
             if e["kind"] == "scroll":
                 pic = pic.crop((0, 0, min(pic.width, int(e.get("width", pic.width))), pic.height))
             a = np.asarray(pic, np.float32)
-            a[..., :3] *= np.array(TINTS[{"far": "far", "cables": "cables"}.get(e["layer"], "mid_base")], np.float32)
+            a[..., :3] *= np.array(TINTS["mid_leds_a" if e.get("additive") else {"far": "far", "cables": "cables"}.get(e["layer"], "mid_base")], np.float32)
             pic = Image.fromarray(a.astype(np.uint8), "RGBA")
             stack.alpha_composite(pic, (int(e["at"][0] - pic.width / 2), int(e["at"][1] - pic.height / 2)))
         out.paste(stack.convert("RGB"), (W * v, 0))

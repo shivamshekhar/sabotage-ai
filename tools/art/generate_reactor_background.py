@@ -39,6 +39,9 @@ PIPE_GREEN = (62, 150, 98)
 PIPE_YELLOW = (206, 174, 62)
 hl.use_palette(EDGE, STEEL_HI, STEEL, STEEL_LO, DARK)
 
+# STEAM_Y: the y of the steam header, a pipe along the whole hall behind the machines (the same in every picture, so it joins on): the turbine's steam pipe rises to it.
+STEAM_Y = 366
+
 # MID_LAYOUTS: what stands where in each variant: (what, x of its left edge, keyword settings); see the drawing functions. Nothing crosses x = 0 or x = 1280.
 MID_LAYOUTS = [
     [("rack", 40, dict(w=150)), ("vessel", 280, dict(w=300, h=370)), ("rack", 690, dict(w=150)), ("door", 960, dict(w=250))],
@@ -128,7 +131,13 @@ def vessel(c, x0, floor, w=300, h=370):
         valve(c, px, top + h * 0.62 + 20)
     gauge(c, cx - w * 0.28, top + h * 0.28, 14, RED)
     ladder(c, x0 + w - 40, top + 80, pl_top - 4)
-    return {"window": (cx, wy), "tubes": tubes, "vent": (cx + w * 0.3, top + 20)}
+    rx = cx + w * 0.3                                                      # a relief pipe on the dome: the steam goes out of it
+    ry = top + 44 - 54 * math.sqrt(max(0.0, 1 - ((rx - cx) / (w / 2)) ** 2))
+    vpipe(c, rx, ry - 32, ry + 6, 12)
+    c.box(rx - 9, ry - 38, rx + 9, ry - 30, EDGE, r=2)
+    c.box(rx - 7, ry - 36, rx + 7, ry - 32, STEEL_HI)
+    elbows = [(x0 + w / 2 + side * (w / 2 + 44), top + h * 0.3) for side in (-1, 1)]
+    return {"window": (cx, wy), "tubes": tubes, "vent": (rx, ry - 40), "joints": elbows[1:]}
 
 
 def rack(c, x0, floor, w=150, h=300):
@@ -168,9 +177,9 @@ def turbine(c, x0, floor, length=500):
         c.box(bx, ty - d_t / 2 - 1, bx + 2, ty + d_t / 2 + 1, STEEL)
     c.box(x0 - 4, ty - 26, x0 + 14, ty + 26, EDGE, r=3)                    # bearing housing
     c.box(x0 - 2, ty - 24, x0 + 12, ty + 24, STEEL, r=2)
-    vpipe(c, x0 + 110, ty - d_t / 2 - 80, ty - d_t / 2 + 6, 34, PIPE_YELLOW)  # steam in
-    flange(c, x0 + 90, ty - d_t / 2 - 86, 40, 10)
-    flange(c, x0 + 90, ty - d_t / 2 - 40, 40, 9)
+    vpipe(c, x0 + 110, STEAM_Y, ty - d_t / 2 + 6, 24, PIPE_YELLOW)             # steam in, from the header
+    flange(c, x0 + 94, STEAM_Y + 18, 32, 9)
+    flange(c, x0 + 94, ty - d_t / 2 - 40, 32, 9)
     wx, wy = x0 + length * 0.28, ty                                           # the window onto the shaft
     c.disc(wx, wy, 30, EDGE)
     c.disc(wx, wy, 27, STEEL_LO)
@@ -186,7 +195,7 @@ def turbine(c, x0, floor, length=500):
     for k in range(4):
         c.box(split + length * 0.22 - 26, gy - 10 + k * 5, split + length * 0.22 + 26 - (k % 2) * 14, gy - 8 + k * 5, (54, 84, 70))
     hazard_band(c, split + 40, x0 + length - 30, gy + d_g / 2 - 22, 12)
-    return {"shaft": (wx, wy), "vent": (x0 + 110, ty - d_t / 2 - 86)}
+    return {"shaft": (wx, wy), "joints": [(x0 + 110, STEAM_Y + 24), (x0 + 110, ty - d_t / 2 - 34)]}
 
 
 def transformer(c, x0, floor, w=200, h=240):
@@ -271,22 +280,26 @@ def door(c, x0, floor, w=250):
 def draw_mid(variant):
     """What stands in the hall in one variant. Returns the canvas and the places the glows and the props need."""
     c = Canvas()
-    marks = {"windows": [], "tubes": [], "tips": [], "shafts": [], "arcs": [], "screens": [], "lamps": [], "vents": [], "gauges": []}
+    marks = {"windows": [], "tubes": [], "tips": [], "shafts": [], "arcs": [], "screens": [], "lamps": [], "vents": [], "gauges": [], "joints": []}
     hpipe(c, 0, W, MID_FLOOR - 46, 12, lerp(PIPE_GREEN, STEEL, 0.4))             # a low pipe run behind the machines: the same in every picture, so it joins on
     for x in range(40, W, 160):
         flange(c, x, MID_FLOOR - 54, 10, 16)
+    hpipe(c, 0, W, STEAM_Y, 18, lerp(PIPE_YELLOW, STEEL, 0.35))                       # the steam header
+    for x in range(100, W, 160):
+        flange(c, x, STEAM_Y - 12, 10, 24)
     for what, x, kw in MID_LAYOUTS[variant]:
         if what == "vessel":
             m = vessel(c, x, MID_FLOOR, **kw)
             marks["windows"].append(m["window"])
             marks["tubes"] += m["tubes"]
             marks["vents"].append(m["vent"])
+            marks["joints"] += m["joints"]
         elif what == "rack":
             marks["tips"] += rack(c, x, MID_FLOOR, **kw)
         elif what == "turbine":
             m = turbine(c, x, MID_FLOOR, **kw)
             marks["shafts"].append(m["shaft"])
-            marks["vents"].append(m["vent"])
+            marks["joints"] += m["joints"]
         elif what == "transformer":
             marks["arcs"].append(transformer(c, x, MID_FLOOR, **kw))
         elif what == "console":
@@ -434,20 +447,26 @@ def shaft_picture(diameter=44):
     return c
 
 
-def arc_frames(width, height=96, count=4):
-    """Bolts of electricity jumping between two insulator tops: count different zigzags, drawn as light."""
+def arc_frames(width, height=96, count=7):
+    """Bolts of electricity jumping between the insulator tops (the three tips are at x = 6, width / 2 and width - 6): count pictures, some dark (so it flashes and crackles instead of burning
+    steadily), the others a bolt between two neighbours or all the way across, each a different zigzag, drawn as light."""
     rng = random.Random(5)
+    xs = (6, width / 2, width - 6)
+    plans = [(0, 2), (0, 1), None, (1, 2), (0, 1), (0, 2), None][:count]
     frames = []
-    for _ in range(count):
+    for plan in plans:
         c = Canvas((0, 0, 0, 0), size=(width, height))
-        for bolt in range(2):
-            pts = [(6, height - 10)]
+        for _ in range(0 if plan is None else 2):
+            x0, x1 = xs[plan[0]], xs[plan[1]]
             n = 7
+            lift = 30 if plan == (0, 2) else 18
+            pts = [(x0, height - 10)]
             for i in range(1, n):
-                pts.append((6 + (width - 12) * i / n, height - 10 - 24 * math.sin(math.pi * i / n) + rng.uniform(-9, 9)))
-            pts.append((width - 6, height - 10))
-            c.line(pts, (90, 200, 255, 120), 6)
-            c.line(pts, (200, 240, 255, 230), 2.2)
+                pts.append((x0 + (x1 - x0) * i / n, height - 10 - lift * math.sin(math.pi * i / n) + rng.uniform(-9, 9)))
+            pts.append((x1, height - 10))
+            c.line(pts, (80, 190, 255, 150), 8)
+            c.line(pts, (170, 225, 255, 230), 3.4)
+            c.line(pts, (255, 255, 255, 255), 1.4)
         frames.append(c.done())
     return frames
 
@@ -470,7 +489,8 @@ def make_props(variants_marks):
     pulse = hl.glow_picture(150, GREEN)
     rod = rod_picture()
     shaft = shaft_picture()
-    beam = hl.beacon_picture(170, AMBER)
+    beam = hl.beam_picture(170, 40, AMBER)
+    lamp = hl.glow_picture(40, AMBER)
     sign = sign_picture()
     for v, marks in enumerate(variants_marks):
         for i, (wx, wy) in enumerate(marks["windows"]):
@@ -484,9 +504,16 @@ def make_props(variants_marks):
         for i, tips in enumerate(marks["arcs"]):
             width = int(tips[2][0] - tips[0][0])
             frames = arc_frames(width)
-            sheet.add("arc_%d_%d" % (v, i), "mid", v, ((tips[0][0] + tips[2][0]) / 2, tips[0][1] - 38), "frames", hl.frame_strip(frames), additive=True, frames=len(frames), fps=11.0, blur_radius=0.8)
+            sheet.add("arc_%d_%d" % (v, i), "mid", v, ((tips[0][0] + tips[2][0]) / 2, tips[0][1] - 38), "frames", hl.frame_strip(frames), additive=True, frames=len(frames), fps=14.0, blur_radius=0.5)
+            for k, (tx, ty) in enumerate(tips):                                          # sparks thrown off each terminal, and falling back
+                sheet.add("sparks_%d_%d_%d" % (v, i, k), "mid", v, (tx, ty - 4), "rise", None, additive=True, texture="spark_blue", amount=12, lifetime=0.8, explosiveness=0.5,
+                          speed=[80, 190], direction=[0, -1], spread=80, scale=[0.3, 0.6], gravity=[0, 420], width=6, tint=[1.0, 1.0, 1.0, 1.0], phase=k * 0.23 + i)
         for i, (lx, ly) in enumerate(marks["lamps"]):
-            sheet.add("beacon_%d_%d" % (v, i), "mid", v, (lx, ly), "spin", beam, additive=True, speed=3.0)
+            sheet.add("beacon_%d_%d" % (v, i), "mid", v, (lx, ly), "sweep", beam, additive=True, speed=2.8)
+            sheet.add("beacon_lamp_%d_%d" % (v, i), "mid", v, (lx, ly), "pulse", lamp, additive=True, low=0.7, high=1.0, period=1.2, grow=0.1)
+        for i, (jx, jy) in enumerate(marks["joints"]):                                          # steam leaking from flanged joints, in short hissing puffs
+            sheet.add("leak_%d_%d" % (v, i), "mid", v, (jx, jy), "rise", None, additive=True, amount=5, lifetime=1.3, speed=[22, 46], direction=[0.35 if i % 2 else -0.35, -1], spread=24,
+                      scale=[0.32, 0.7], gravity=[0, -14], width=18, tint=[0.78, 1.0, 0.86, 0.22], phase=i * 0.37)
         for i, (vx, vy) in enumerate(marks["vents"]):
             sheet.add("steam_%d_%d" % (v, i), "mid", v, (vx, vy), "rise", None, additive=True, amount=6, lifetime=2.8, speed=[14, 30], direction=[0, -1], spread=24, scale=[0.5, 1.0],
                       gravity=[0, -6], width=24, tint=[0.78, 1.0, 0.86, 0.14])

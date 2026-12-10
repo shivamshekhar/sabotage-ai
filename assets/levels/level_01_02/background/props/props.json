@@ -7,7 +7,7 @@
    "variant": 0,
    "at": [
     1095.0,
-    304
+    325.0
    ],
    "kind": "spin",
    "speed": 9.0,
@@ -20,7 +20,7 @@
    "variant": 0,
    "at": [
     1095.0,
-    274
+    295.0
    ],
    "kind": "rise",
    "additive": true,
@@ -102,7 +102,7 @@
    "variant": 0,
    "at": [
     630,
-    384
+    370
    ],
    "kind": "rise",
    "additive": true,
@@ -139,7 +139,7 @@
    "variant": 0,
    "at": [
     780,
-    384
+    370
    ],
    "kind": "rise",
    "additive": true,
@@ -169,6 +169,82 @@
     1.0,
     0.14
    ]
+  },
+  {
+   "name": "leak_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    482,
+    402
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "leak_0_1",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    780,
+    406
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.37
   },
   {
    "name": "steam_vent_0_0",
@@ -324,7 +400,7 @@
    "variant": 1,
    "at": [
     145.0,
-    304
+    325.0
    ],
    "kind": "spin",
    "speed": 9.0,
@@ -337,7 +413,7 @@
    "variant": 1,
    "at": [
     145.0,
-    274
+    295.0
    ],
    "kind": "rise",
    "additive": true,
@@ -386,7 +462,7 @@
    "variant": 1,
    "at": [
     370,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -404,7 +480,7 @@
    "variant": 1,
    "at": [
     422,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -422,7 +498,7 @@
    "variant": 1,
    "at": [
     474,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -440,7 +516,7 @@
    "variant": 1,
    "at": [
     526,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -517,6 +593,120 @@
     1.0,
     0.8
    ]
+  },
+  {
+   "name": "leak_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    370,
+    398
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "leak_1_1",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    474,
+    398
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.37
+  },
+  {
+   "name": "leak_1_2",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    1182,
+    402
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.74
   },
   {
    "name": "steam_vent_1_0",
@@ -721,7 +911,7 @@
    "variant": 2,
    "at": [
     680,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -739,7 +929,7 @@
    "variant": 2,
    "at": [
     732,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -757,7 +947,7 @@
    "variant": 2,
    "at": [
     784,
-    460
+    504
    ],
    "kind": "sway",
    "angle": 38.0,
@@ -841,7 +1031,7 @@
    "variant": 2,
    "at": [
     140,
-    384
+    370
    ],
    "kind": "rise",
    "additive": true,
@@ -878,7 +1068,7 @@
    "variant": 2,
    "at": [
     290,
-    384
+    370
    ],
    "kind": "rise",
    "additive": true,
@@ -908,6 +1098,158 @@
     1.0,
     0.14
    ]
+  },
+  {
+   "name": "leak_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    290,
+    406
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "leak_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    622,
+    402
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.37
+  },
+  {
+   "name": "leak_2_2",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    680,
+    398
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    -0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 0.74
+  },
+  {
+   "name": "leak_2_3",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    784,
+    398
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 5,
+   "lifetime": 1.3,
+   "speed": [
+    22,
+    46
+   ],
+   "direction": [
+    0.35,
+    -1
+   ],
+   "spread": 24,
+   "scale": [
+    0.32,
+    0.7
+   ],
+   "gravity": [
+    0,
+    -14
+   ],
+   "width": 18,
+   "tint": [
+    0.86,
+    0.96,
+    1.0,
+    0.22
+   ],
+   "phase": 1.1099999999999999
   },
   {
    "name": "steam_vent_2_0",

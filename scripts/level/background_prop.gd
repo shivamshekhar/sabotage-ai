@@ -2,7 +2,8 @@ class_name BackgroundProp
 extends Node2D
 ## One small moving thing in a level's background: a ladle sliding along a crane rail, a fan turning, steam puffing out of a vent, a beacon sweeping, items riding a conveyor belt.
 ## The still background is a few big pictures; a prop is a small picture (already blurred like its layer, see tools/art/hall_lib.py) that is moved, turned, faded or cycled on top of it, so only that
-## small part changes and the big pictures are never redrawn. LevelBackground puts a prop to sleep (no _process) while it is far from the screen, as the enemies and machines are.
+## small part changes and the big pictures are never redrawn. LevelBackground puts a prop to sleep (hidden, no _process) while it is far from the screen, as the enemies and machines are, and keeps it at the
+## repeat of its layer nearest the camera, so that it is drawn once.
 ##
 ## A prop is described by one entry of assets/levels/<id>/background/props/props.json (written by the generator of that background), see setup():
 ##   common   name, layer (far | mid | cables), variant (which of the layer's pictures it stands on, 0 ...), at [x, y] (the middle of its picture on that picture), picture (file in props/),
@@ -10,21 +11,29 @@ extends Node2D
 ##            far and back (easing at each end), rising and falling a little (bob) as it goes: a ladle on its crane, a trolley, the drips that fall from the ladle
 ##   frames   frames (pictures side by side in the file), fps
 ##   spin     speed (radians a second)
+##   sweep    something that turns round a vertical axis, seen from the side: its picture (pointing right) shortens to nothing as it points at or away from the viewer and swings out on the other side.
+##            speed (radians a second) turns it round and round (a searchlight beam: its picture is the beam, the lamp is the middle of its left edge; dim: its lowest opacity, brighter while it comes
+##            towards the viewer; a beam fades out while it is nearly end-on); or range [from, to] (degrees, 0 = pointing right, 180 = left) and period (s) swings it to and fro (a robot arm: with pivot [x, y] from the middle of its picture, to turn
+##            about its base, and dim 1 so that it does not fade)
 ##   sway     angle (degrees either side), period (s), pivot [x, y] (where it hangs from, from the middle of the picture)
 ##   slide    (a picture that travels: see `by`)
 ##   pulse    low, high (opacity), period (s), grow (share of size it swells by)
 ##   flicker  low, high (opacity), fps
 ##   scroll   width (px of belt it shows), speed (px a second), offset (px along the belt where this piece starts, so pieces of one belt carry on from each other): the picture repeats along it
-##   rise     amount, lifetime (s), speed [min, max], direction [x, y], spread (degrees), scale [min, max], gravity [x, y], width (px the particles start along), tint [r, g, b, a]
+##   rise     amount, lifetime (s), speed [min, max], direction [x, y], spread (degrees), scale [min, max], gravity [x, y], width (px the particles start along), tint [r, g, b, a];
+##            texture (the picture of assets/effects/ they are made of: puff, a soft puff, by default; spark_blue for sparks), explosiveness (0 steady, towards 1 in bursts)
 
-enum Kind { FRAMES, SPIN, SWAY, SLIDE, PULSE, FLICKER, SCROLL, RISE }
+enum Kind { FRAMES, SPIN, SWAY, SLIDE, PULSE, FLICKER, SCROLL, RISE, SWEEP }
 
 # KIND_NAMES: the names a props.json entry uses for each kind of motion.
-const KIND_NAMES := {"frames": Kind.FRAMES, "spin": Kind.SPIN, "sway": Kind.SWAY, "slide": Kind.SLIDE, "pulse": Kind.PULSE, "flicker": Kind.FLICKER, "scroll": Kind.SCROLL, "rise": Kind.RISE}
+const KIND_NAMES := {"frames": Kind.FRAMES, "spin": Kind.SPIN, "sweep": Kind.SWEEP, "sway": Kind.SWAY, "slide": Kind.SLIDE, "pulse": Kind.PULSE, "flicker": Kind.FLICKER, "scroll": Kind.SCROLL, "rise": Kind.RISE}
 
 # DEFAULT_FPS: pictures a second of a frames prop that does not say. FLICKER_SEED: makes the flicker the same every time (no randomness in what the player sees or the tests check).
 const DEFAULT_FPS := 12.0
 const FLICKER_SEED := 7919
+
+# END_ON_FADE: a light beam (a sweep that is drawn as light) fades out while its picture is narrower than this (a share of its full width), as it turns to point at or away from the viewer.
+const END_ON_FADE := 0.4
 
 # BOB_RATE: how many times a second a sliding prop with a `bob` rises and falls.
 const BOB_RATE := 1.3
@@ -44,7 +53,8 @@ var _time := 0.0
 var _scroll := 0.0
 var _flicker := RandomNumberGenerator.new()
 var _flicker_clock := 0.0
-var _home := Vector2.ZERO       # where it stands (it travels from there if it has a `by`)
+var _home := Vector2.ZERO       # where it stands on its layer's first picture (it travels from there if it has a `by`)
+var _shift := Vector2.ZERO      # how far it has been moved to the repeat of the layer nearest the camera (see shift_to())
 
 
 ## Build the prop from its description. `props_dir` is the folder holding its picture (assets/levels/<id>/background/props/). Returns false (and says why) if the description is wrong.
@@ -76,9 +86,17 @@ func setup(spec: Dictionary, props_dir: String) -> bool:
 	return true
 
 
-## Run (awake) or hold still (asleep). An asleep prop keeps the picture it had.
+## Stand at the repeat of the layer that is `shift` (a multiple of the layer's repeat size) from the first one: the layers repeat sideways and up and down, but a prop is drawn once, where the
+## camera is (a copy of every prop for every repeat of the layer would cost many times more).
+func shift_to(shift: Vector2) -> void:
+	_shift = shift
+	position = _home + _shift
+
+
+## Run (awake) or be hidden and still (asleep).
 func set_awake(awake: bool) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
+	visible = awake                    # (an asleep prop is also hidden: it is not on the screen, and a hidden thing costs the renderer nothing)
 
 
 func _process(delta: float) -> void:
@@ -100,6 +118,13 @@ func _build_sprite(texture: Texture2D) -> void:
 		_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		_sprite.region_enabled = true
 		_sprite.region_rect = Rect2(0.0, 0.0, width, texture.get_height())
+	if kind == Kind.SWEEP:
+		if _spec.has("pivot"):
+			var hinge := _vec(_spec["pivot"])
+			_sprite.offset = -hinge
+			position += hinge
+		else:
+			_sprite.offset = Vector2(texture.get_width() / 2.0, 0.0)      # (the lamp is the middle of the picture's left edge: the node is there, and the beam goes out from it)
 	if kind == Kind.SWAY:
 		var pivot := _vec(_spec.get("pivot", [0, 0]))
 		_sprite.offset = -pivot           # (the node is the hinge: the picture hangs from it)
@@ -109,11 +134,11 @@ func _build_sprite(texture: Texture2D) -> void:
 
 func _build_particles() -> void:
 	var preset := ParticlePreset.new()
-	preset.texture = AssetPaths.effect(PARTICLE_TEXTURE)
+	preset.texture = AssetPaths.effect(str(_spec.get("texture", PARTICLE_TEXTURE)))
 	preset.amount = int(_spec.get("amount", 8))
 	preset.lifetime = float(_spec.get("lifetime", 2.0))
 	preset.one_shot = false
-	preset.explosiveness = 0.0
+	preset.explosiveness = float(_spec.get("explosiveness", 0.0))
 	preset.direction = _vec(_spec.get("direction", [0, -1]))
 	preset.spread = float(_spec.get("spread", 20.0))
 	var speed := _vec(_spec.get("speed", [10, 30]))
@@ -143,6 +168,15 @@ func _apply(delta: float) -> void:
 			_sprite.frame = int(_time * float(_spec.get("fps", DEFAULT_FPS))) % maxi(1, _sprite.hframes)
 		Kind.SPIN:
 			_sprite.rotation = _time * float(_spec.get("speed", 1.0))
+		Kind.SWEEP:
+			var angle := _time * float(_spec.get("speed", 2.0))
+			if _spec.has("range"):
+				var turn := _vec(_spec["range"])
+				angle = deg_to_rad(lerpf(turn.x, turn.y, 0.5 - 0.5 * cos(_time * TAU / float(_spec.get("period", 6.0)))))       # (to and fro, slowing at each end)
+			_sprite.scale.x = cos(angle)                                   # (turning round a vertical axis, seen from the side: the beam's length shows as the cosine)
+			_sprite.modulate.a = lerpf(float(_spec.get("dim", 0.35)), 1.0, 0.5 + 0.5 * sin(angle))
+			if bool(_spec.get("additive", false)):
+				_sprite.modulate.a *= smoothstep(0.0, END_ON_FADE, absf(_sprite.scale.x))        # (a beam of light that points at or away from the viewer is not a bright thin line: it fades out)
 		Kind.SWAY:
 			var period := float(_spec.get("period", 4.0))
 			rotation = deg_to_rad(float(_spec.get("angle", 5.0))) * sin(_time * TAU / period)
@@ -167,12 +201,12 @@ func _apply(delta: float) -> void:
 	if _spec.has("by"):
 		var period := float(_spec.get("period", 10.0))
 		var along := 0.5 - 0.5 * cos(_time * TAU / period)        # 0 to 1 and back, easing at each end
-		position = _home + _vec(_spec["by"]) * along
+		position = _home + _shift + _vec(_spec["by"]) * along
 		if _sprite != null:
 			_sprite.position.y = -float(_spec.get("bob", 0.0)) * sin(_time * TAU * BOB_RATE)
 
 
-## Everything the prop can cover, on its layer: its picture, and as far as its motion takes it.
+## Everything the prop can cover, on the first picture of its layer: its picture, and as far as its motion takes it.
 func _reach() -> Rect2:
 	var size := Vector2(40.0, 40.0)
 	if _sprite != null:
@@ -183,6 +217,8 @@ func _reach() -> Rect2:
 			size = Vector2(float(_spec.get("width", size.x)), size.y)
 	var rect := Rect2(position - size / 2.0, size)
 	match kind:
+		Kind.SWEEP:
+			rect = Rect2(position - Vector2(size.x, size.y / 2.0), Vector2(size.x * 2.0, size.y))      # (it reaches out to both sides)
 		Kind.SWAY, Kind.SPIN:
 			rect = Rect2(position - Vector2.ONE * size.length() / 2.0, Vector2.ONE * size.length())
 		Kind.PULSE:
