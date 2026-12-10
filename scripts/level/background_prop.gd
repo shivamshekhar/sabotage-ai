@@ -20,13 +20,17 @@ extends Node2D
 ##   pulse    low, high (opacity), period (s), grow (share of size it swells by)
 ##   flicker  low, high (opacity), fps
 ##   scroll   width (px of belt it shows), speed (px a second), offset (px along the belt where this piece starts, so pieces of one belt carry on from each other): the picture repeats along it
+##   linkage  a jointed arm turning round a vertical axis (a robot arm), seen from the side, made of parts instead of one picture so that nothing gets paper thin when it is end-on: joints [[x, y], ...]
+##            (px right and up from the base joint, with the arm pointing right), parts: {"link": [a, b], "length", "picture"} (a picture of a rod `length` px long, as long as the link at full reach, stretched between the
+##            two joints: it gets shorter, not thinner), {"joint": i, "offset": [x, y] (px, down is +y), "picture"} (a picture that hangs on a joint: a disc, a gripper); the parts are drawn in order.
+##            Turned like a sweep: range [from, to] (degrees) and period (s); `at` is the base joint.
 ##   rise     amount, lifetime (s), speed [min, max], direction [x, y], spread (degrees), scale [min, max], gravity [x, y], width (px the particles start along), tint [r, g, b, a];
 ##            texture (the picture of assets/effects/ they are made of: puff, a soft puff, by default; spark_blue for sparks), explosiveness (0 steady, towards 1 in bursts)
 
-enum Kind { FRAMES, SPIN, SWAY, SLIDE, PULSE, FLICKER, SCROLL, RISE, SWEEP }
+enum Kind { FRAMES, SPIN, SWAY, SLIDE, PULSE, FLICKER, SCROLL, RISE, SWEEP, LINKAGE }
 
 # KIND_NAMES: the names a props.json entry uses for each kind of motion.
-const KIND_NAMES := {"frames": Kind.FRAMES, "spin": Kind.SPIN, "sweep": Kind.SWEEP, "sway": Kind.SWAY, "slide": Kind.SLIDE, "pulse": Kind.PULSE, "flicker": Kind.FLICKER, "scroll": Kind.SCROLL, "rise": Kind.RISE}
+const KIND_NAMES := {"frames": Kind.FRAMES, "spin": Kind.SPIN, "sweep": Kind.SWEEP, "linkage": Kind.LINKAGE, "sway": Kind.SWAY, "slide": Kind.SLIDE, "pulse": Kind.PULSE, "flicker": Kind.FLICKER, "scroll": Kind.SCROLL, "rise": Kind.RISE}
 
 # DEFAULT_FPS: pictures a second of a frames prop that does not say. FLICKER_SEED: makes the flicker the same every time (no randomness in what the player sees or the tests check).
 const DEFAULT_FPS := 12.0
@@ -48,6 +52,8 @@ var variant := 0                # which of the layer's pictures it stands on
 var area := Rect2()             # everything it can ever cover, on the layer (the middle of its picture is `at`): LevelBackground wakes it while this is near the screen
 var _spec: Dictionary = {}
 var _sprite: Sprite2D
+var _joints: Array[Vector2] = []       # a linkage: its joints as they are at full reach (right, up)
+var _parts: Array[Dictionary] = []     # a linkage: {"sprite": Sprite2D, "link": [a, b] or "joint": i, "offset": Vector2}
 var _particles: CPUParticles2D
 var _time := 0.0
 var _scroll := 0.0
@@ -72,6 +78,9 @@ func setup(spec: Dictionary, props_dir: String) -> bool:
 	_time = float(spec.get("phase", 0.0))
 	if kind == Kind.RISE:
 		_build_particles()
+	elif kind == Kind.LINKAGE:
+		if not _build_linkage(props_dir):
+			return false
 	else:
 		var path := props_dir + str(spec.get("picture", name_in_file)) + ".png"
 		var texture := load(path) as Texture2D if ResourceLoader.exists(path) else null
@@ -132,6 +141,31 @@ func _build_sprite(texture: Texture2D) -> void:
 	add_child(_sprite)
 
 
+## A linkage: a sprite for each part (see the header). Returns false (and says why) if a picture is missing.
+func _build_linkage(props_dir: String) -> bool:
+	for joint: Array in _spec.get("joints", []):
+		_joints.append(Vector2(float(joint[0]), -float(joint[1])))          # (screen coordinates: y down)
+	for part: Dictionary in _spec.get("parts", []):
+		var path := props_dir + str(part.get("picture", "")) + ".png"
+		var texture := load(path) as Texture2D if ResourceLoader.exists(path) else null
+		if texture == null:
+			push_error("BackgroundProp %s: no picture %s" % [name_in_file, path])
+			return false
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.texture_filter = Sprites.SMOOTH
+		add_child(sprite)
+		var entry := {"sprite": sprite}
+		if part.has("link"):
+			entry["link"] = part["link"]
+			entry["length"] = maxf(float(part.get("length", texture.get_width())), 1.0)
+		else:
+			entry["joint"] = int(part.get("joint", 0))
+			entry["offset"] = _vec(part.get("offset", [0, 0]))
+		_parts.append(entry)
+	return true
+
+
 func _build_particles() -> void:
 	var preset := ParticlePreset.new()
 	preset.texture = AssetPaths.effect(str(_spec.get("texture", PARTICLE_TEXTURE)))
@@ -177,6 +211,8 @@ func _apply(delta: float) -> void:
 			_sprite.modulate.a = lerpf(float(_spec.get("dim", 0.35)), 1.0, 0.5 + 0.5 * sin(angle))
 			if bool(_spec.get("additive", false)):
 				_sprite.modulate.a *= smoothstep(0.0, END_ON_FADE, absf(_sprite.scale.x))        # (a beam of light that points at or away from the viewer is not a bright thin line: it fades out)
+		Kind.LINKAGE:
+			_pose_linkage(deg_to_rad(lerpf(_vec(_spec["range"]).x, _vec(_spec["range"]).y, 0.5 - 0.5 * cos(_time * TAU / float(_spec.get("period", 6.0))))))
 		Kind.SWAY:
 			var period := float(_spec.get("period", 4.0))
 			rotation = deg_to_rad(float(_spec.get("angle", 5.0))) * sin(_time * TAU / period)
@@ -206,6 +242,24 @@ func _apply(delta: float) -> void:
 			_sprite.position.y = -float(_spec.get("bob", 0.0)) * sin(_time * TAU * BOB_RATE)
 
 
+## Put the parts of a linkage where the arm is when it has turned `angle` (0 = pointing right) round its vertical axis: the joints go where they are seen from the side (the cosine of the angle
+## shortens their distances from the base), a link is stretched and turned between its two joints, and what hangs on a joint hangs there at its full size.
+func _pose_linkage(angle: float) -> void:
+	var turned: Array[Vector2] = []
+	for joint in _joints:
+		turned.append(Vector2(joint.x * cos(angle), joint.y))
+	for part in _parts:
+		var sprite := part["sprite"] as Sprite2D
+		if part.has("link"):
+			var a := turned[int(part["link"][0])]
+			var b := turned[int(part["link"][1])]
+			sprite.position = (a + b) / 2.0
+			sprite.rotation = (b - a).angle()
+			sprite.scale = Vector2(maxf((b - a).length() / float(part["length"]), 0.001), 1.0)       # (shorter, never thinner)
+		else:
+			sprite.position = turned[int(part["joint"])] + (part["offset"] as Vector2)
+
+
 ## Everything the prop can cover, on the first picture of its layer: its picture, and as far as its motion takes it.
 func _reach() -> Rect2:
 	var size := Vector2(40.0, 40.0)
@@ -217,6 +271,12 @@ func _reach() -> Rect2:
 			size = Vector2(float(_spec.get("width", size.x)), size.y)
 	var rect := Rect2(position - size / 2.0, size)
 	match kind:
+		Kind.LINKAGE:
+			var reach := 0.0
+			for joint in _joints:
+				reach = maxf(reach, joint.length())
+			reach += 60.0                                      # (and what hangs on its joints)
+			rect = Rect2(position - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
 		Kind.SWEEP:
 			rect = Rect2(position - Vector2(size.x, size.y / 2.0), Vector2(size.x * 2.0, size.y))      # (it reaches out to both sides)
 		Kind.SWAY, Kind.SPIN:

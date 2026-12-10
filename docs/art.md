@@ -114,7 +114,7 @@ Godot creates the `.import` file next to each image the first time you import.
 ## Background props: the moving things
 
 A background is a few big still pictures; what moves in it is a set of small **props** (`assets/levels/<id>/background/props/`: their pictures and `props.json`, written by the generator of the hall).
-`BackgroundProp` (`scripts/level/background_prop.gd`) moves them: `spin` (a fan), `sweep` (a beacon or a robot arm turning round a vertical axis, seen from the side: it shortens to nothing and swings out the other way), `sway` (a lamp or a sign on its chain), `slide`/`by` (a ladle on its rail, a robot on the gantry), `frames`
+`BackgroundProp` (`scripts/level/background_prop.gd`) moves them: `spin` (a fan), `sweep` (a beacon beam turning round a vertical axis, seen from the side: it shortens to nothing and swings out the other way), `linkage` (a jointed robot arm made of parts that turns the same way: its links get shorter but never thinner), `sway` (a lamp or a sign on its chain), `slide`/`by` (a ladle on its rail, a robot on the gantry), `frames`
 (arcs), `pulse` (a core's glow), `scroll` (wafers on a belt, data in a cable tray) and `rise` (steam, bubbles, embers, drips: particles). The props are drawn with the same blur as their layer, so
 they are as soft as what is round them. They move like their layer (a `Parallax2D` of their own with the same scroll) but do not repeat with it: each prop is drawn once, at the repeat of the layer nearest the camera. `LevelBackground` wakes a prop only while it is near the screen (on any repeat of its
 layer) and puts the rest to sleep, as the machines and enemies are, so only a small part of the picture is ever redrawn. To give a new background props: have its generator make a `PropSheet`

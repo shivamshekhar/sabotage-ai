@@ -51,8 +51,15 @@ func _every_list() -> void:
 				problems.append("%s: kind %s" % [label, spec.get("kind", "")])
 			if not ["far", "mid", "cables"].has(str(spec.get("layer", ""))) or int(spec.get("variant", 0)) >= variants:
 				problems.append("%s: layer or variant" % label)
-			if str(spec.get("kind", "")) != "rise" and not ResourceLoader.exists(dir + LevelBackground.PROPS_FOLDER + "/" + str(spec.get("picture", "")) + ".png"):
-				problems.append("%s: no picture" % label)
+			var pictures: Array[String] = []
+			if str(spec.get("kind", "")) == "linkage":          # (made of parts, each with its picture)
+				for part: Dictionary in spec.get("parts", []):
+					pictures.append(str(part.get("picture", "")))
+			elif str(spec.get("kind", "")) != "rise":
+				pictures.append(str(spec.get("picture", "")))
+			for picture in pictures:
+				if not ResourceLoader.exists(dir + LevelBackground.PROPS_FOLDER + "/" + picture + ".png"):
+					problems.append("%s: no picture %s" % [label, picture])
 	_check("every level's props.json lists valid props (kinds, layers, pictures)", problems.is_empty() and with_props >= 4, "%d levels have props %s" % [with_props, problems.slice(0, 5)])
 	_check("the particle picture the rise props use exists", ResourceLoader.exists(AssetPaths.effect_path(BackgroundProp.PARTICLE_TEXTURE)))
 
@@ -83,6 +90,7 @@ func _building_and_moving() -> void:
 		{"name": "f", "kind": "rise", "amount": 5, "lifetime": 1.0},
 		{"name": "g", "kind": "sweep", "picture": "lamp_0_0", "speed": 4.0, "additive": true},
 		{"name": "h", "kind": "sweep", "picture": "lamp_0_0", "range": [0, 150], "period": 1.5, "pivot": [-10, 0], "dim": 1.0},
+		{"name": "i", "kind": "linkage", "joints": [[0, 0], [40, 60]], "parts": [{"link": [0, 1], "length": 72, "picture": "lamp_0_0"}, {"joint": 1, "picture": "lamp_0_0"}], "range": [0, 180], "period": 1.5},
 	]
 	var props: Array[BackgroundProp] = []
 	var holder := Node2D.new()
@@ -97,6 +105,8 @@ func _building_and_moving() -> void:
 	var before: Array = [props[0]._sprite.rotation, props[1].rotation, props[2].position.x, props[3]._sprite.region_rect.position.x, props[4]._sprite.modulate.a]
 	var changed := [false, false, false, false, false]
 	var swung := [false, false, true]                               # an arm swung to and fro: out to one side, out to the other, and never fading
+	var link_thick := true                                          # a linkage turned round: its links get shorter but never thinner (nothing goes paper thin end-on)
+	var link_lengths: Array[float] = []
 	var faded := true                                              # a beam of light that is nearly end-on has faded out
 	var flipped := [false, false]                                   # a sweeping beam is seen on both sides of its lamp, and shortens in between
 	for i in 90:
@@ -109,6 +119,9 @@ func _building_and_moving() -> void:
 		faded = faded and (absf(props[6]._sprite.scale.x) > 0.1 or props[6]._sprite.modulate.a < 0.5)
 		flipped[0] = flipped[0] or props[6]._sprite.scale.x > 0.9
 		flipped[1] = flipped[1] or props[6]._sprite.scale.x < -0.9
+		var link := props[8]._parts[0]["sprite"] as Sprite2D
+		link_thick = link_thick and is_equal_approx(link.scale.y, 1.0)
+		link_lengths.append(link.scale.x)
 		swung[0] = swung[0] or props[7]._sprite.scale.x > 0.95
 		swung[1] = swung[1] or props[7]._sprite.scale.x < -0.7
 		swung[2] = swung[2] and is_equal_approx(props[7]._sprite.modulate.a, 1.0)
@@ -116,6 +129,7 @@ func _building_and_moving() -> void:
 	_check("a sweep prop swings its beam out to both sides of the lamp", flipped.all(func(v: bool) -> bool: return v), str(flipped))
 	_check("and a beam of light fades out as it points at or away from the viewer (no bright thin line)", faded)
 	_check("a sweep with a range swings to and fro about its pivot without fading", swung.all(func(v: bool) -> bool: return v), str(swung))
+	_check("a linkage (a robot arm) turns with its links shorter but never thinner", link_thick and link_lengths.min() < 0.95 and link_lengths.min() > 0.5 and link_lengths.max() > 0.98, "%.2f to %.2f" % [link_lengths.min(), link_lengths.max()])
 	_check("a rise prop makes particles", props[5]._particles != null and props[5]._particles.emitting)
 	var home: float = props[2]._home.x
 	_check("a sliding prop travels within its `by` and no further", props[2].position.x >= home - 0.1 and props[2].position.x <= home + 200.1)

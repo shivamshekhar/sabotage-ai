@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4b4hp8bh5ukt"
-path="res://.godot/imported/induction_glow_0_0.png-8f1fe3624a4cec2fea58227066d92dfe.ctex"
+uid="uid://bc008cph74sme"
+path="res://.godot/imported/stream_glow_0_0.png-e72810a0fdc7fcf6bb129755db74e4f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/levels/level_01_03/background/props/induction_glow_0_0.png"
-dest_files=["res://.godot/imported/induction_glow_0_0.png-8f1fe3624a4cec2fea58227066d92dfe.ctex"]
+source_file="res://assets/levels/level_01_03/background/props/stream_glow_0_0.png"
+dest_files=["res://.godot/imported/stream_glow_0_0.png-e72810a0fdc7fcf6bb129755db74e4f6.ctex"]
 
 [params]
 

@@ -171,10 +171,13 @@ static func picture_paths(dir: String) -> Array[String]:
 		var seen := {}
 		if typeof(parsed) == TYPE_DICTIONARY:
 			for spec: Dictionary in (parsed as Dictionary).get("props", []):
-				var picture := str(spec.get("picture", ""))
-				if picture != "" and not seen.has(picture):
-					seen[picture] = true
-					paths.append(dir + PROPS_FOLDER + "/" + picture + ".png")
+				var pictures: Array[String] = [str(spec.get("picture", ""))]
+				for part: Dictionary in spec.get("parts", []):           # (the parts of a linkage)
+					pictures.append(str(part.get("picture", "")))
+				for picture in pictures:
+					if picture != "" and not seen.has(picture):
+						seen[picture] = true
+						paths.append(dir + PROPS_FOLDER + "/" + picture + ".png")
 	return paths
 
 

@@ -102,22 +102,76 @@
    "layer": "mid",
    "variant": 0,
    "at": [
-    655.0,
-    443.0
+    600,
+    472
    ],
-   "kind": "sweep",
+   "kind": "linkage",
+   "joints": [
+    [
+     0,
+     0
+    ],
+    [
+     46,
+     80
+    ],
+    [
+     112,
+     42
+    ]
+   ],
+   "parts": [
+    {
+     "link": [
+      0,
+      1
+     ],
+     "length": 92,
+     "picture": "arm_link_1"
+    },
+    {
+     "link": [
+      1,
+      2
+     ],
+     "length": 76,
+     "picture": "arm_link_2"
+    },
+    {
+     "joint": 0,
+     "picture": "arm_joint"
+    },
+    {
+     "joint": 1,
+     "picture": "arm_joint_lamp"
+    },
+    {
+     "joint": 2,
+     "picture": "arm_joint"
+    },
+    {
+     "joint": 2,
+     "offset": [
+      0,
+      35.0
+     ],
+     "picture": "arm_rod"
+    },
+    {
+     "joint": 2,
+     "offset": [
+      0,
+      70.5
+     ],
+     "picture": "arm_plate"
+    }
+   ],
    "range": [
     0,
     160
    ],
    "period": 9.0,
-   "dim": 1.0,
-   "phase": 0.0,
-   "pivot": [
-    -55.0,
-    29.0
-   ],
-   "picture": "arm_0"
+   "phase": 0.0
   },
   {
    "name": "belt_0_0",
@@ -222,21 +276,207 @@
    ]
   },
   {
-   "name": "induction_glow_0_0",
+   "name": "pool_0_0",
    "layer": "mid",
    "variant": 0,
    "at": [
     1030,
-    290
+    250
    ],
    "kind": "pulse",
    "additive": true,
-   "low": 0.3,
-   "high": 0.8,
-   "period": 3.2,
-   "grow": 0.06,
+   "low": 0.45,
+   "high": 1.0,
+   "period": 2.4,
+   "grow": 0.04,
    "phase": 0.0,
-   "picture": "induction_glow_0_0"
+   "picture": "pool_0_0"
+  },
+  {
+   "name": "pool_fumes_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1030,
+    240
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 7,
+   "lifetime": 2.6,
+   "speed": [
+    14,
+    32
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 18,
+   "scale": [
+    0.6,
+    1.2
+   ],
+   "gravity": [
+    0,
+    -6
+   ],
+   "width": 120,
+   "tint": [
+    1.0,
+    0.6,
+    0.3,
+    0.13
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "pool_sparks_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1030,
+    246
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 5,
+   "lifetime": 1.2,
+   "explosiveness": 0.4,
+   "speed": [
+    30,
+    80
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 40,
+   "scale": [
+    0.12,
+    0.26
+   ],
+   "gravity": [
+    0,
+    140
+   ],
+   "width": 110,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "stream_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1160,
+    521.0
+   ],
+   "kind": "frames",
+   "additive": true,
+   "frames": 8,
+   "fps": 16.0,
+   "phase": 0.0,
+   "picture": "stream_0_0"
+  },
+  {
+   "name": "stream_glow_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1168,
+    578
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.5,
+   "high": 1.0,
+   "period": 0.7,
+   "grow": 0.1,
+   "picture": "stream_glow_0_0"
+  },
+  {
+   "name": "stream_splash_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1160,
+    576
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 8,
+   "lifetime": 0.6,
+   "explosiveness": 0.3,
+   "speed": [
+    50,
+    130
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 70,
+   "scale": [
+    0.1,
+    0.22
+   ],
+   "gravity": [
+    0,
+    520
+   ],
+   "width": 10,
+   "tint": [
+    1.0,
+    0.75,
+    0.35,
+    1.0
+   ]
+  },
+  {
+   "name": "spout_drip_0_0",
+   "layer": "mid",
+   "variant": 0,
+   "at": [
+    1142,
+    458
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 2,
+   "lifetime": 0.7,
+   "speed": [
+    4,
+    14
+   ],
+   "direction": [
+    0,
+    1
+   ],
+   "spread": 10,
+   "scale": [
+    0.1,
+    0.16
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 14,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ]
   },
   {
    "name": "chimney_0_0",
@@ -524,22 +764,76 @@
    "layer": "mid",
    "variant": 1,
    "at": [
-    745.0,
-    443.0
+    690,
+    472
    ],
-   "kind": "sweep",
+   "kind": "linkage",
+   "joints": [
+    [
+     0,
+     0
+    ],
+    [
+     46,
+     80
+    ],
+    [
+     112,
+     42
+    ]
+   ],
+   "parts": [
+    {
+     "link": [
+      0,
+      1
+     ],
+     "length": 92,
+     "picture": "arm_link_1"
+    },
+    {
+     "link": [
+      1,
+      2
+     ],
+     "length": 76,
+     "picture": "arm_link_2"
+    },
+    {
+     "joint": 0,
+     "picture": "arm_joint"
+    },
+    {
+     "joint": 1,
+     "picture": "arm_joint_lamp"
+    },
+    {
+     "joint": 2,
+     "picture": "arm_joint"
+    },
+    {
+     "joint": 2,
+     "offset": [
+      0,
+      35.0
+     ],
+     "picture": "arm_rod"
+    },
+    {
+     "joint": 2,
+     "offset": [
+      0,
+      70.5
+     ],
+     "picture": "arm_plate"
+    }
+   ],
    "range": [
     0,
     160
    ],
    "period": 9.0,
-   "dim": 1.0,
-   "phase": 2.0,
-   "pivot": [
-    -55.0,
-    29.0
-   ],
-   "picture": "arm_0"
+   "phase": 2.0
   },
   {
    "name": "belt_1_0",
@@ -630,21 +924,207 @@
    ]
   },
   {
-   "name": "induction_glow_1_0",
+   "name": "pool_1_0",
    "layer": "mid",
    "variant": 1,
    "at": [
     170,
-    290
+    250
    ],
    "kind": "pulse",
    "additive": true,
-   "low": 0.3,
-   "high": 0.8,
-   "period": 3.2,
-   "grow": 0.06,
+   "low": 0.45,
+   "high": 1.0,
+   "period": 2.4,
+   "grow": 0.04,
    "phase": 0.0,
-   "picture": "induction_glow_0_0"
+   "picture": "pool_0_0"
+  },
+  {
+   "name": "pool_fumes_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    170,
+    240
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 7,
+   "lifetime": 2.6,
+   "speed": [
+    14,
+    32
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 18,
+   "scale": [
+    0.6,
+    1.2
+   ],
+   "gravity": [
+    0,
+    -6
+   ],
+   "width": 120,
+   "tint": [
+    1.0,
+    0.6,
+    0.3,
+    0.13
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "pool_sparks_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    170,
+    246
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 5,
+   "lifetime": 1.2,
+   "explosiveness": 0.4,
+   "speed": [
+    30,
+    80
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 40,
+   "scale": [
+    0.12,
+    0.26
+   ],
+   "gravity": [
+    0,
+    140
+   ],
+   "width": 110,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "stream_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    300,
+    521.0
+   ],
+   "kind": "frames",
+   "additive": true,
+   "frames": 8,
+   "fps": 16.0,
+   "phase": 0.0,
+   "picture": "stream_0_0"
+  },
+  {
+   "name": "stream_glow_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    308,
+    578
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.5,
+   "high": 1.0,
+   "period": 0.7,
+   "grow": 0.1,
+   "picture": "stream_glow_0_0"
+  },
+  {
+   "name": "stream_splash_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    300,
+    576
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 8,
+   "lifetime": 0.6,
+   "explosiveness": 0.3,
+   "speed": [
+    50,
+    130
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 70,
+   "scale": [
+    0.1,
+    0.22
+   ],
+   "gravity": [
+    0,
+    520
+   ],
+   "width": 10,
+   "tint": [
+    1.0,
+    0.75,
+    0.35,
+    1.0
+   ]
+  },
+  {
+   "name": "spout_drip_1_0",
+   "layer": "mid",
+   "variant": 1,
+   "at": [
+    282,
+    458
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 2,
+   "lifetime": 0.7,
+   "speed": [
+    4,
+    14
+   ],
+   "direction": [
+    0,
+    1
+   ],
+   "spread": 10,
+   "scale": [
+    0.1,
+    0.16
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 14,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ]
   },
   {
    "name": "chimney_1_0",
@@ -928,38 +1408,410 @@
    "picture": "lamp_0_0"
   },
   {
-   "name": "induction_glow_2_0",
+   "name": "pool_2_0",
    "layer": "mid",
    "variant": 2,
    "at": [
     150,
-    290
+    250
    ],
    "kind": "pulse",
    "additive": true,
-   "low": 0.3,
-   "high": 0.8,
-   "period": 3.2,
-   "grow": 0.06,
+   "low": 0.45,
+   "high": 1.0,
+   "period": 2.4,
+   "grow": 0.04,
    "phase": 0.0,
-   "picture": "induction_glow_0_0"
+   "picture": "pool_0_0"
   },
   {
-   "name": "induction_glow_2_1",
+   "name": "pool_fumes_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    150,
+    240
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 7,
+   "lifetime": 2.6,
+   "speed": [
+    14,
+    32
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 18,
+   "scale": [
+    0.6,
+    1.2
+   ],
+   "gravity": [
+    0,
+    -6
+   ],
+   "width": 120,
+   "tint": [
+    1.0,
+    0.6,
+    0.3,
+    0.13
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "pool_sparks_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    150,
+    246
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 5,
+   "lifetime": 1.2,
+   "explosiveness": 0.4,
+   "speed": [
+    30,
+    80
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 40,
+   "scale": [
+    0.12,
+    0.26
+   ],
+   "gravity": [
+    0,
+    140
+   ],
+   "width": 110,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ],
+   "phase": 0.0
+  },
+  {
+   "name": "stream_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    280,
+    521.0
+   ],
+   "kind": "frames",
+   "additive": true,
+   "frames": 8,
+   "fps": 16.0,
+   "phase": 0.0,
+   "picture": "stream_0_0"
+  },
+  {
+   "name": "stream_glow_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    288,
+    578
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.5,
+   "high": 1.0,
+   "period": 0.7,
+   "grow": 0.1,
+   "picture": "stream_glow_0_0"
+  },
+  {
+   "name": "stream_splash_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    280,
+    576
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 8,
+   "lifetime": 0.6,
+   "explosiveness": 0.3,
+   "speed": [
+    50,
+    130
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 70,
+   "scale": [
+    0.1,
+    0.22
+   ],
+   "gravity": [
+    0,
+    520
+   ],
+   "width": 10,
+   "tint": [
+    1.0,
+    0.75,
+    0.35,
+    1.0
+   ]
+  },
+  {
+   "name": "spout_drip_2_0",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    262,
+    458
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 2,
+   "lifetime": 0.7,
+   "speed": [
+    4,
+    14
+   ],
+   "direction": [
+    0,
+    1
+   ],
+   "spread": 10,
+   "scale": [
+    0.1,
+    0.16
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 14,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ]
+  },
+  {
+   "name": "pool_2_1",
    "layer": "mid",
    "variant": 2,
    "at": [
     620,
-    290
+    250
    ],
    "kind": "pulse",
    "additive": true,
-   "low": 0.3,
-   "high": 0.8,
-   "period": 4.2,
-   "grow": 0.06,
+   "low": 0.45,
+   "high": 1.0,
+   "period": 2.9,
+   "grow": 0.04,
    "phase": 1.1,
-   "picture": "induction_glow_0_0"
+   "picture": "pool_0_0"
+  },
+  {
+   "name": "pool_fumes_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    620,
+    240
+   ],
+   "kind": "rise",
+   "additive": true,
+   "amount": 7,
+   "lifetime": 2.6,
+   "speed": [
+    14,
+    32
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 18,
+   "scale": [
+    0.6,
+    1.2
+   ],
+   "gravity": [
+    0,
+    -6
+   ],
+   "width": 120,
+   "tint": [
+    1.0,
+    0.6,
+    0.3,
+    0.13
+   ],
+   "phase": 0.6
+  },
+  {
+   "name": "pool_sparks_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    620,
+    246
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 5,
+   "lifetime": 1.2,
+   "explosiveness": 0.4,
+   "speed": [
+    30,
+    80
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 40,
+   "scale": [
+    0.12,
+    0.26
+   ],
+   "gravity": [
+    0,
+    140
+   ],
+   "width": 110,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ],
+   "phase": 0.9
+  },
+  {
+   "name": "stream_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    750,
+    521.0
+   ],
+   "kind": "frames",
+   "additive": true,
+   "frames": 8,
+   "fps": 16.0,
+   "phase": 0.3,
+   "picture": "stream_0_0"
+  },
+  {
+   "name": "stream_glow_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    758,
+    578
+   ],
+   "kind": "pulse",
+   "additive": true,
+   "low": 0.5,
+   "high": 1.0,
+   "period": 0.7,
+   "grow": 0.1,
+   "picture": "stream_glow_0_0"
+  },
+  {
+   "name": "stream_splash_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    750,
+    576
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 8,
+   "lifetime": 0.6,
+   "explosiveness": 0.3,
+   "speed": [
+    50,
+    130
+   ],
+   "direction": [
+    0,
+    -1
+   ],
+   "spread": 70,
+   "scale": [
+    0.1,
+    0.22
+   ],
+   "gravity": [
+    0,
+    520
+   ],
+   "width": 10,
+   "tint": [
+    1.0,
+    0.75,
+    0.35,
+    1.0
+   ]
+  },
+  {
+   "name": "spout_drip_2_1",
+   "layer": "mid",
+   "variant": 2,
+   "at": [
+    732,
+    458
+   ],
+   "kind": "rise",
+   "additive": true,
+   "texture": "spark",
+   "amount": 2,
+   "lifetime": 0.7,
+   "speed": [
+    4,
+    14
+   ],
+   "direction": [
+    0,
+    1
+   ],
+   "spread": 10,
+   "scale": [
+    0.1,
+    0.16
+   ],
+   "gravity": [
+    0,
+    420
+   ],
+   "width": 14,
+   "tint": [
+    1.0,
+    0.7,
+    0.3,
+    1.0
+   ]
   },
   {
    "name": "chimney_2_0",

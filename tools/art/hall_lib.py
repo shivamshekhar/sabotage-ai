@@ -279,16 +279,21 @@ class PropSheet:
             entry["additive"] = True
         entry.update(values)
         if picture is not None:
-            im = picture.done() if isinstance(picture, Canvas) else picture
-            radius = PROP_BLUR[layer] if blur_radius is None else blur_radius
-            blurred = blur(im, radius * (0.6 if additive else 1.0))      # (a glow is already soft)
-            key = blurred.tobytes() + str(blurred.size).encode()
-            if key not in self._saved:
-                self._saved[key] = name
-                blurred.save(os.path.join(self.dir, name + ".png"))
-            entry["picture"] = self._saved[key]
+            entry["picture"] = self.save_picture(name, picture, layer, additive, blur_radius)
         self.entries.append(entry)
         return entry
+
+    def save_picture(self, name, picture, layer="mid", additive=False, blur_radius=None):
+        """Draw, blur and save a picture under `name` (once: an identical picture that is already saved is used instead) and return the name it is saved under. For the pictures that the parts of a
+        `linkage` prop are made of (they are not props themselves)."""
+        im = picture.done() if isinstance(picture, Canvas) else picture
+        radius = PROP_BLUR[layer] if blur_radius is None else blur_radius
+        blurred = blur(im, radius * (0.6 if additive else 1.0))      # (a glow is already soft)
+        key = blurred.tobytes() + str(blurred.size).encode()
+        if key not in self._saved:
+            self._saved[key] = name
+            blurred.save(os.path.join(self.dir, name + ".png"))
+        return self._saved[key]
 
     def save(self):
         with open(os.path.join(self.dir, "props.json"), "w", encoding="utf-8", newline=chr(10)) as f:
