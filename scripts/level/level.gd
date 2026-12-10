@@ -204,6 +204,16 @@ var _glow_tex: GradientTexture2D
 var _glow_mat: CanvasItemMaterial
 
 
+# TILE_ROWS_PER_STEP: how many rows of the map are built in one step of the loading (the tiles are the longest part of building a level: a few rows at a time, so that the loading bar keeps moving).
+const TILE_ROWS_PER_STEP := 2
+
+var _kept: Array[Resource] = []       # pictures read in advance (the loading reads them one at a time, and this keeps them until the level uses them)
+
+
+## Set before adding the level to the tree: `_ready()` then only reads the level's data, and the caller runs build_steps() to build it (see there).
+var defer_build := false
+
+
 func _ready() -> void:
 	child_entered_tree.connect(_watch_token)
 	LevelData.gravity_scale = 1.0
@@ -224,18 +234,35 @@ func _ready() -> void:
 	world_h = _map.size() * T
 
 	add_child(sleeper)
-	_build_backdrop()
-	_build_side_padding()
-	_build_tiles()
-	_build_solid_colliders()
-	_build_ledges()
-	_build_falling_ledges()
-	_build_barriers()
-	_build_ladders()
-	_build_lasers()
-	_build_terminals()
-	_build_pits()
-	_batch.flush(self)
+	if not defer_build:
+		for step in build_steps():
+			(step["call"] as Callable).call()
+
+
+## The work of building the level, in the pieces it is done in: run them one after the other (in this order) before using the level. `_ready()` does it all at once unless `defer_build` is set, which
+## is what Main does behind a loading screen, a piece at a time (see LoadSequence), so that building a level never makes a frame of the game long. Each piece has the name it is told by in the loading report.
+func build_steps() -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	for path in LevelBackground.picture_paths(LevelData.background_dir(level_id)):        # (the pictures of the background are read one at a time: they are what takes longest)
+		steps.append({"name": "background pictures", "call": func() -> void: _kept.append(load(path))})
+	steps.append_array([
+		{"name": "background", "call": _build_backdrop},
+		{"name": "edges", "call": _build_side_padding},
+	])
+	for first in range(0, _map.size(), TILE_ROWS_PER_STEP):
+		steps.append({"name": "tiles", "call": _build_tile_rows.bind(first, first + TILE_ROWS_PER_STEP)})
+	steps.append_array([
+		{"name": "colliders", "call": _build_solid_colliders},
+		{"name": "ledges", "call": _build_ledges},
+		{"name": "falling ledges", "call": _build_falling_ledges},
+		{"name": "barriers", "call": _build_barriers},
+		{"name": "ladders", "call": _build_ladders},
+		{"name": "laser gates", "call": _build_lasers},
+		{"name": "terminals", "call": _build_terminals},
+		{"name": "pits", "call": _build_pits},
+		{"name": "batched tiles", "call": func() -> void: _batch.flush(self)},
+	])
+	return steps
 
 
 # ---------- map helpers ----------
@@ -338,8 +365,9 @@ func _ground_name(c: int, r: int) -> String:
 
 # ---------- building ----------
 
-func _build_tiles() -> void:
-	for r in _map.size():
+## Build the tiles of the rows `first` up to (not including) `end` of the map.
+func _build_tile_rows(first: int, end: int) -> void:
+	for r in range(first, mini(end, _map.size())):
 		for c in _map[r].length():
 			match _map[r][c]:
 				"#":

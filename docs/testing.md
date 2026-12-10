@@ -25,6 +25,7 @@ godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/leve
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/fall_test.gd     # fall death, level selection
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/falling_ledge_test.gd      # the falling ledge: flicker, sparks, falls under the player, back on death
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/flame_jet_test.gd             # the flamethrower hose: off, warn, on in turns, three jets, burning, turned ones, start offset
+godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/loading_test.gd            # starting a level: the steps, the loading bar, the paused game behind it, being let go when ready
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/progress_test.gd           # cleared levels and the LEVELS window
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/minigame_test.gd  # all 10 unlock puzzles: solvable, fair, fit the popup, random
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/laser_test.gd    # laser walls, computers, the puzzle popup

@@ -1,3 +1,4 @@
+class_name Main
 extends Node2D
 ## Entry point: wires input, level, player, camera, touch controls and the win banner.
 ## Set env var PREVIEW=1 to render a zoomed-out view of the whole level.
@@ -28,20 +29,66 @@ var _level: Level
 var _player: Player
 
 
+# STEP_WEIGHTS: how much of the loading bar each kind of step is (the time it takes, in ms, on a PC: measured with LOAD_TIMING=1, see LoadSequence): all the steps of a name together; the pieces of
+# building a level by their names (Level.build_steps()), then putting the player and the interface together, making the hero's poses and getting the effects ready.
+const STEP_WEIGHTS := {
+	"background pictures": 85.0, "background": 20.0, "edges": 1.0, "tiles": 120.0, "colliders": 6.0, "ledges": 1.0, "falling ledges": 6.0, "barriers": 1.0, "ladders": 3.0,
+	"laser gates": 1.0, "terminals": 2.0, "pits": 18.0, "batched tiles": 2.0, "assemble": 7.0, "poses": 165.0, "effects": 35.0,
+}
+
+## Make the next Main take the whole time a real game takes (a loading screen, the work done a piece at a time) even in a headless run (the tests of the loading screen).
+static var load_in_frames := false
+
+var _loading: LoadSequence
+
+
 func _ready() -> void:
 	InputSetup.register()
 	_level_id = _chosen_level_id()
 	var boss_name := BossFight.boss_of(_level_id)
 	MusicPlayer.ensure_playing(get_tree(), MusicPlayer.BOSS_TRACK if boss_name != "" else MusicPlayer.TRACK)
 
+	# Everything the level needs is made in steps (see LoadSequence): behind a loading screen, a few at a time, so that no frame of the game is long and the first things the game draws are
+	# already prepared; or all at once in a headless run (the tests), where there is nothing to show.
+	var no_display := DisplayServer.get_name() == "headless"
+	var immediate := no_display and not load_in_frames
+	_loading = LoadSequence.new()
+	_loading.immediate = immediate
+	var screen: LoadingScreen = null
+	if not immediate:
+		screen = LoadingScreen.show_for(self, LevelData.stage_label(_level_id), LevelData.title(_level_id))
+		_loading.progressed.connect(screen.set_progress)
+		get_tree().paused = true                                  # (the game waits behind the loading screen: the player must not fall, the enemies must not walk)
+		ScreenFlash.reveal_if_arriving(get_tree(), ARRIVAL_FLASH_TIME)    # (coming from the title screen's flash: clear away from white, to the loading screen)
+	add_child(_loading)
 	var level := Level.new()
 	level.level_id = _level_id
+	level.defer_build = true
 	if TouchControls.should_show():
 		# Let the camera scroll a little past each end so the player isn't hidden behind the
 		# D-pad (left) or the buttons (right) near the level's edges.
 		level.side_padding = TOUCH_SIDE_PADDING
 	add_child(level)
 	_level = level
+	_loading.add_dictionaries(level.build_steps(), STEP_WEIGHTS)
+	_loading.add("assemble", _assemble.bind(level, boss_name), STEP_WEIGHTS["assemble"])
+	if not no_display:                                         # (nothing is drawn in a headless run: nothing to prepare, and the tests would wait for it)
+		var worn := Wardrobe.outfit()
+		_loading.add_jobs("poses", OutfitComposer.warm_up_jobs(worn), STEP_WEIGHTS["poses"])
+		_loading.add_jobs("effects", EffectWarmUp.jobs(self), STEP_WEIGHTS["effects"])
+	_loading.finished.connect(_on_loaded.bind(screen))
+	_loading.start()
+
+
+## The game is made: let it go (the loading screen clears away).
+func _on_loaded(screen: LoadingScreen) -> void:
+	if screen != null:
+		get_tree().paused = false
+		screen.fade_out()
+
+
+## What is put together once the level is built: the interface, the player, the camera, the boss fight, and what connects them.
+func _assemble(level: Level, boss_name: String) -> void:
 	Hud.add_to(self, LevelData.stage_label(_level_id))
 
 	var player := Player.new()
@@ -57,7 +104,6 @@ func _ready() -> void:
 		player.position = Vector2((float(start_at[0]) + 0.5) * Level.T, (float(start_at[1]) + 1.0) * Level.T)
 		player.spawn = player.position
 	add_child(player)
-	_warm_up()
 	PerfOverlay.add_to(self)
 	GameStats.apply_to(player)    # the health and the vehicle (in the state it was in) from the last level; nothing in a new game
 
@@ -75,7 +121,8 @@ func _ready() -> void:
 	level.goal_reached.connect(_on_goal_reached)
 
 	player.died.connect(_on_player_died)
-	ScreenFlash.reveal_if_arriving(get_tree(), ARRIVAL_FLASH_TIME)    # (coming from the title screen's flash: clear away from white)
+	if get_tree().paused == false:
+		ScreenFlash.reveal_if_arriving(get_tree(), ARRIVAL_FLASH_TIME)    # (headless: there is no loading screen to clear to)
 
 	# Using a computer opens its puzzle; solving it switches the laser off and makes the computer the checkpoint.
 	player.interacted.connect(func() -> void: level.try_interact(player.global_position))
@@ -141,15 +188,6 @@ func _setup_camera(level: Level, player: Player) -> void:
 		if TouchControls.should_show():  # phones only; hidden on PC
 			add_child(TouchControls.new())
 	cam.make_current()
-
-
-## Get what the first jump, throw or shot needs ready while the player is only starting: every pose of the hero in the outfit worn, the effects and the sounds, made a little at a time
-## (WarmUp), so that none of them makes the game stop when it is first needed. Not in a headless run (no graphics, nothing to prepare, and the tests would wait for it).
-func _warm_up() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	OutfitComposer.warm_up(self, Wardrobe.outfit())
-	WarmUp.run(self, EffectWarmUp.jobs(self))
 
 
 # GAME_OVER_TIME: seconds the "GAME OVER" banner stays up after the player dies, while they

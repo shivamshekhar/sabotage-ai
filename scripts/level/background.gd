@@ -159,6 +159,25 @@ func _make_props() -> void:
 			prop.free()
 
 
+## Every picture a background in the folder `dir` reads (its layers in all their variants, and the pictures of its props), as paths: a loading screen reads them one at a time in advance.
+static func picture_paths(dir: String) -> Array[String]:
+	var paths: Array[String] = []
+	for variant in variants_in(dir):
+		for layer in LAYERS:
+			paths.append(dir + image_name(layer, variant) + ".png")
+	var list := dir + PROPS_FOLDER + "/" + PROPS_FILE
+	if FileAccess.file_exists(list):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(list))
+		var seen := {}
+		if typeof(parsed) == TYPE_DICTIONARY:
+			for spec: Dictionary in (parsed as Dictionary).get("props", []):
+				var picture := str(spec.get("picture", ""))
+				if picture != "" and not seen.has(picture):
+					seen[picture] = true
+					paths.append(dir + PROPS_FOLDER + "/" + picture + ".png")
+	return paths
+
+
 ## The name of a layer's picture number `variant` (0 is the plain name).
 static func image_name(layer: String, variant: int) -> String:
 	return layer if variant == 0 else "%s_%d" % [layer, variant + 1]
