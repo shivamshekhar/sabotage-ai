@@ -78,6 +78,7 @@ tools/
   checks/                   What keeps the project tidy: audit_assets.py (+ audit_rules.json: files nothing uses), sync_editor.py (brings new tile pictures and kinds into the level editor)
   dev/                      Helpers for working on the game: boss_stage.sh, captcha_preview.*, solve_level.gd, fetch_profanity_words.py
   hooks/                    The git pre-commit hook and the Claude Code hook (keeps the level editor in step)
+  ci/                       Helpers of the GitHub workflows (the pull request comment of pr-builds.yml)
   level_editor/             The editor, the CLI code and catalog.json (docs: docs/level-editor.md, level-cli.md, level-format.md)
   art/                      Art generators (art.md); sources/ holds what they read (ignored by Godot)
   tests/                    Headless tests in a folder per area (bosses, editor, enemies, engine, hazards, levels, player, ui, vehicles); lib/ and fixtures/ have the test arenas, the level solver and checks
@@ -85,6 +86,7 @@ build/                      Export output (git-ignored): APK, AAB, export.log
 tmp/                        Scratch space for temporary scripts, screenshots, logs and art previews (git-ignored)
 _unused_assets/             Assets nothing uses right now, parked to use later (git-ignored; Godot ignores it)
 .claude/                    Rules for AI agents working on the project (CLAUDE.md and rules/)
+.github/                    workflows/ (checks, PR builds, releases, Pages; docs/ci.md) and actions/setup-godot (the shared step that installs Godot)
 ```
 
 ## Adding things
