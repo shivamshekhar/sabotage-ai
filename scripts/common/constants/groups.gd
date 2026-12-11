@@ -11,4 +11,5 @@ const LANDED_PROJECTILES := &"landed_projectiles"
 const BOSS_BULLETS := &"boss_bullets"
 const POWERUP_BOXES := &"powerup_boxes"
 const TOKENS := &"tokens"                  # Tokens lying in the level (see Token)
+const HEALTH_PICKUPS := &"health_pickups"  # the health pickups lying in the level (see HealthPickup)
 const SCORE_POPUPS := &"score_popups"    # the "+100" texts floating up

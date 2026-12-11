@@ -33,7 +33,7 @@ var _player: Player
 # building a level by their names (Level.build_steps()), then putting the player and the interface together, making the hero's poses and getting the effects ready.
 const STEP_WEIGHTS := {
 	"background pictures": 85.0, "background": 20.0, "edges": 1.0, "tiles": 120.0, "colliders": 6.0, "ledges": 1.0, "falling ledges": 6.0, "barriers": 1.0, "ladders": 3.0,
-	"laser gates": 1.0, "terminals": 2.0, "pits": 18.0, "batched tiles": 2.0, "assemble": 7.0, "poses": 165.0, "effects": 35.0,
+	"laser gates": 1.0, "terminals": 2.0, "pits": 18.0, "health pickups": 5.0, "batched tiles": 2.0, "assemble": 7.0, "poses": 165.0, "effects": 35.0,
 }
 
 ## Make the next Main take the whole time a real game takes (a loading screen, the work done a piece at a time) even in a headless run (the tests of the loading screen).
@@ -121,10 +121,11 @@ func _assemble(level: Level, boss_name: String) -> void:
 	level.goal_reached.connect(_on_goal_reached)
 
 	player.died.connect(_on_player_died)
+	player.respawn_ready.connect(_on_respawn_ready)
 	if get_tree().paused == false:
 		ScreenFlash.reveal_if_arriving(get_tree(), ARRIVAL_FLASH_TIME)    # (headless: there is no loading screen to clear to)
 
-	# Using a computer opens its puzzle; solving it switches the laser off and makes the computer the checkpoint.
+	# Using a computer opens its puzzle; solving it switches the laser off.
 	player.interacted.connect(func() -> void: level.try_interact(player.global_position))
 	level.hack_requested.connect(func(laser_id: String, game: String) -> void:
 		var popup := HackPopup.open(self, laser_id, game)
@@ -190,15 +191,48 @@ func _setup_camera(level: Level, player: Player) -> void:
 	cam.make_current()
 
 
-# GAME_OVER_TIME: seconds the "GAME OVER" banner stays up after the player dies, while they
-# respawn at the last checkpoint. Higher: a longer pause to take it in. Lower: back in the action sooner.
-const GAME_OVER_TIME := 1.6
+# RESPAWN_TIME: seconds the small loading screen of a respawn takes to fill (the game waits behind it, then the player stands up). GAME_OVER_TIME: seconds the "GAME OVER" banner stays when the last
+# life is lost, before the game goes back to the title screen.
+const RESPAWN_TIME := 0.9
+const GAME_OVER_TIME := 2.6
 
-func _on_player_died(cause: String) -> void:
+var _respawning := false
+
+
+## The player died (they are lying on the ground, or fell into a pit): a life less. The respawn comes when they have lain there a moment (_on_respawn_ready()).
+func _on_player_died(_cause: String) -> void:
+	GameStats.lose_life()
+
+
+## The player has lain there long enough: with a life left, a small loading screen and then they stand up again (where they died, or for a pit at the nearest safe spot to the left, see
+## Level.respawn_point(); a boss fight starts again); with none left, GAME OVER and the title screen.
+func _on_respawn_ready(cause: String, point: Vector2) -> void:
+	if _respawning:
+		return
+	_respawning = true
+	if GameStats.lives <= 0:
+		await _game_over()
+		return
+	var screen := LoadingScreen.show_for(self, "TRY AGAIN", "LIVES: %d" % GameStats.lives, true)
+	get_tree().paused = true                            # (the game waits behind the screen: nothing moves while the player is put back)
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_method(screen.set_progress, 0.0, 1.0, RESPAWN_TIME)
+	await tween.finished
+	_player.respawn_at(_level.respawn_point(cause, point))
+	if fight != null:
+		_restart_fight()
+	get_tree().paused = false
+	screen.fade_out()
+	_respawning = false
+
+
+## No life is left: GAME OVER on the screen for a moment, then a new game from the title screen (the score and the lives start again).
+func _game_over() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 19
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var label := Label.new()
-	label.text = "GAME OVER" + "\n" + {"pit": "fell into a deadly pit", "fall": "fell too far", "health": "out of health"}.get(cause, "")
+	label.text = "GAME OVER"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -208,14 +242,12 @@ func _on_player_died(cause: String) -> void:
 	label.add_theme_constant_override("outline_size", 12)
 	layer.add_child(label)
 	add_child(layer)
-	get_tree().create_timer(GAME_OVER_TIME).timeout.connect(layer.queue_free)
-	if fight != null:
-		# Losing to a boss starts the fight again from the beginning (the boss gets all its health back); the level is not built again.
-		await get_tree().create_timer(GAME_OVER_TIME).timeout
-		_restart_fight()
+	await get_tree().create_timer(GAME_OVER_TIME).timeout
+	GameStats.reset()
+	get_tree().change_scene_to_file(AssetPaths.TITLE_SCENE)
 
 
-## A new boss fight in the same level: the old one (the boss, its Bros and bullets, its camera) is taken down first. The player has already come back at the start with a full bar.
+## A new boss fight in the same level: the old one (the boss, its Bros and bullets, its camera) is taken down first. The player has already stood up again, with a full bar.
 func _restart_fight() -> void:
 	fight.clear()
 	fight = BossFight.new()

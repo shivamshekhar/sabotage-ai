@@ -13,7 +13,7 @@ const HOLD := 0.3
 const FADE := 0.25
 const LIFE := HOLD + FADE
 
-# FOLLOW_REACH: the furthest (px) the end follows what it struck from where it hit; beyond that (a respawn at a checkpoint) it stays where it was.
+# FOLLOW_REACH: the furthest (px) the end follows what it struck from where it hit; beyond that (a respawn far away) it stays where it was.
 const FOLLOW_REACH := 180.0
 
 # The layers of the bolt, widest first: [width in px, colour].

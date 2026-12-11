@@ -53,6 +53,10 @@ const SIGHT_HEIGHT := 150.0
 # SIGHT_RANGE so a chase doesn't flicker on and off at the edge of sight.
 const LOSE_RANGE := 420.0
 
+# BITE_LINGER: seconds a Bro goes on biting (the picture of it chomping, see CharacterPoses "bite") after the player was last within its reach, so that it does not flicker between biting and
+# standing while the player is only just in reach. A Bro on top of the player bites; the hit itself (CONTACT_DAMAGE) is made every hit_cooldown seconds as before.
+const BITE_LINGER := 0.35
+
 # HIT_RANGE: how close in pixels (horizontally, and within SIGHT_HEIGHT / 2 vertically) the player
 # must be for the Bro to strike.
 const HIT_RANGE := 75.0
@@ -146,6 +150,7 @@ var _home_x := 0.0
 var _dir := 1
 var _hit_timer := 0.0
 var _hurt_timer := 0.0
+var _bite_timer := 0.0          # seconds the Bro goes on biting after the player was last within its reach (see BITE_LINGER)
 var _jump_timer := 0.0
 var _think_timer := 0.0
 var _visuals: PlayerSprite
@@ -241,6 +246,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_hit_timer = maxf(0.0, _hit_timer - delta)
 	_hurt_timer = maxf(0.0, _hurt_timer - delta)
+	_bite_timer = maxf(0.0, _bite_timer - delta)
 	_jump_timer = maxf(0.0, _jump_timer - delta)
 	_think_timer -= delta
 	if _think_timer <= 0.0:
@@ -260,14 +266,18 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	_keep_gap()
-	if _player != null and _hit_timer <= 0.0 and _in_reach(_player):
-		_strike(_player)
+	if _player != null and _in_reach(_player):
+		_bite_timer = BITE_LINGER
+		if _hit_timer <= 0.0:
+			_strike(_player)
 	if global_position.y > 20000.0:
 		_die()
 
 	var pose := &"idle"
 	if _hurt_timer > 0.0:
 		pose = &"hurt"
+	elif _bite_timer > 0.0 and is_on_floor():
+		pose = &"bite"
 	elif not is_on_floor():
 		pose = &"fall"
 	elif absf(velocity.x) > 20.0:

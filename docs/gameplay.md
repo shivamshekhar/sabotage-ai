@@ -98,8 +98,7 @@ near their spot or ledge, chase you when you come near and they are facing you, 
 ceiling; [scripts/hazards/spike_trap.gd](../scripts/hazards/spike_trap.gd)) only hurt: they take 20 health points
 and Bros are immune to them. **Deadly pits** ([scripts/hazards/pit_hazard.gd](../scripts/hazards/pit_hazard.gd)) kill
 anyone (you or a Bro) who falls in: toxic waste (`A`), lava (`F`), nuclear waste (`N`) and a tank of robotic
-piranhas (`W`). For the player a pit is GAME OVER and a respawn at
-the last checkpoint. Bros never walk off a ledge: they turn round while pacing and stop at an edge while chasing; they climb steps and
+piranhas (`W`). For the player a pit costs a life: nothing is shown, and after a short loading screen they come back on the nearest safe ground to the left of the pit. Bros never walk off a ledge: they turn round while pacing and stop at an edge while chasing; they climb steps and
 hop narrow gaps by jumping, and only notice you within a short range while facing you. Their sensing runs ten
 times a second, Bros far from the player sleep (no physics at all), and a dead Bro is freed at once, so a level can
 hold many (`tools/tests/enemies/enemy_ai_test.gd` checks the movement, the sleeping, and that 200 killed Bros leave nothing
@@ -112,13 +111,13 @@ Bro that still ends up cramped is not spawned, and `levels_test.gd` checks every
 **Knockback.** Most hits throw the player back and up (`Player.KNOCKBACK_X` / `KNOCKBACK_UP`). A drone's laser, the creatures of the pits (piranha, puffer fish, eel and the lava ball) and a flame jet do it only softly: `Player.SOFT_KNOCKBACK` (half of the usual) both ways.
 **Falling ledges** (the `ledge_falling` tile, [scripts/level/falling_ledge.gd](../scripts/level/falling_ledge.gd)) are broken one-way ledges: their light strip flickers red and sparks
 spit from their cracks. Each tile falls on its own, even in a row of them. Standing on one sets it off: 0.5 s later (changeable tile by tile in the level editor) it falls (shaking and flickering fast in the last 0.25 s), even if you have
-stepped off. It comes back only when you die and return to your checkpoint, so put a deadly drop under it or leave another way round.
+stepped off. It comes back only when you die and come back, so put a deadly drop under it or leave another way round.
 
 **Searcher drones** ([scripts/enemies/drone/drone.gd](../scripts/enemies/drone/drone.gd)) are the enemy of the air, 76 x 54 px: as wide as an AI Bro and half as tall. Four skins behave alike (saucer `D`, quadcopter `Q`, orb sentry `U`,
 hunter wing `Y` in the map). A drone **searches**: it hovers back and forth about its spot, glances to both sides at each end before it turns back, keeps its orange lamps blinking slowly and shines a cone of light below that
 is **on for 2 s and off for 1 s** (walls and floors stop the light; slip past while it is off). Whoever comes into the light, or hits it, is **spotted**: the lamps turn red and blink fast, and it **charges its turret at once, on the move** (**0.5 s**),
 fires a **laser** (340 px, **10 health points**; the beam stays on screen for 0.55 s, and the drone holds still meanwhile) and waits 1.4 s before the next, while it comes level with your head about 150 px to one side. The turret follows you only for the first
-0.35 s of the charge, so you can dodge. **It dodges too:** it hops up or down out of the way of a throw it sees coming, at most once every 3 s (and only if the throw is still 0.27 s away: one from close up lands) (a drone that has not seen you does not). It has an AI Bro's **20 hit points** (two throws), every light attack reaches it where it attacks from, and it drops 3 Tokens and scores like a Bro. It gives up when you are far away
+0.35 s of the charge, so you can dodge. **It dodges too:** it hops up or down out of the way of a throw it sees coming, at most once every 3 s (and only if the throw is still 0.27 s away: one from close up lands) (a drone that has not seen you does not). It has half an AI Bro's health, **10 hit points** (one throw), every light attack reaches it where it attacks from, and it drops 3 Tokens and scores like a Bro. It gives up when you are far away
 (520 px), out of sight for 3 s or respawning, and flies home. It flies, so pits do not harm it, and like a Bro it sleeps when far away. All these numbers are constants in `drone.gd`; most can be set per drone in the level
 editor. A drone is put together from overlapping parts, with a soft light round each lamp and the lens (`DroneVisual`, `DroneSkin`); the light is a `LightCone` and the shot a `LaserShot`, which burns into the player it strikes (`LaserImpact`: a flickering splash and sparks that stay on them while the beam is seen) (`scripts/common/effects/`). `tools/tests/enemies/drone_test.gd` checks all of it.
 
@@ -210,3 +209,10 @@ is FARTHER from, so it never lands on them (at most one per side at a time; they
 visible side walls: the floor runs on in both directions, but the player is fenced in by two columns of **invisible wall** tiles (Bros
 walk through them), and the fight starts calmly with the player and the boss far apart (the boss hovers for 7 seconds before its first
 attack). The two small ledges are cover: stand under one while he sprays.
+
+## Lives, health pickups and dying
+
+- **Lives:** you start a run with **4 lives** (the one you play and 3 spare), shown in the top bar beside the score as a small pixel picture of your character and "x N". Every **1000 coins** collected (counted across levels) gives **+1 life** (at most 9), shown as a floating "+1" with the little character above your head. Losing the last life is GAME OVER and back to the title.
+- **Health pickup:** a red coin with a white cross, like a token. It restores **20 health points** (a fifth of the full 100) and is only drawn in when you are hurt. Every level gets **4 or 5** of them at random spread-out places on solid ground, away from hazards, enemies and the start (a level designer can also place one by hand).
+- **Dying:** you lie on the ground for a moment (a pit death shows nothing), a small loading screen follows, and you stand up again **where you died** with full health and a short spell of invulnerability. After a pit you come back on the nearest safe ground to its left, out of reach of hazards and enemies.
+- **AI Bros bite:** a Bro that has caught hold of you plays a biting animation.

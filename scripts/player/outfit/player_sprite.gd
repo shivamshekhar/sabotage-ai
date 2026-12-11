@@ -90,6 +90,7 @@ var _expression_left := 0.0         # seconds until it ends
 var _expression_gap := 0.0          # seconds until the next one starts
 var _rng := RandomNumberGenerator.new()
 var _flinch_tween: Tween
+var _lying := false        # shown lying on the ground (dead): see lie_down()
 var _blink_tween: Tween
 
 
@@ -210,6 +211,40 @@ func flinch(facing: int) -> void:
 	_flinch_tween.tween_property(self, "scale", Vector2(_base_scale, _base_scale), FLINCH_TIME) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_flinch_tween.tween_property(self, "self_modulate", Color.WHITE, FLINCH_TIME * 0.75)
+
+
+# LYING_LIFT: how high (px) the middle of the figure is above the ground when it lies down (about half the figure's thickness). LYING_SHIFT: how far (px) behind where it stood the middle of the
+# lying figure is (it falls backwards). DEAD_TINT: the colour it is shaded with, a little grey.
+const LYING_LIFT := 24.0
+const LYING_SHIFT := 36.0
+const DEAD_TINT := Color(0.8, 0.8, 0.86)
+
+
+## Lie on the ground, on the back, head away from the way it faced (`facing` 1 right, -1 left): the picture of a hit, turned onto its back and a little grey. See stand_up().
+func lie_down(facing: int) -> void:
+	if _flinch_tween != null:
+		_flinch_tween.kill()
+	if _blink_tween != null:
+		_blink_tween.kill()
+	_lying = true
+	flip_h = facing < 0
+	_set_pose("hurt")
+	scale = Vector2(_base_scale, _base_scale)
+	rotation = -float(facing) * PI / 2.0
+	position = Vector2(-float(facing) * LYING_SHIFT, -LYING_LIFT)
+	self_modulate = DEAD_TINT
+	modulate.a = 1.0
+
+
+## Stand up again (after lie_down()).
+func stand_up() -> void:
+	_lying = false
+	rotation = 0.0
+	position = Vector2(0.0, _rest_y)
+	scale = Vector2(_base_scale, _base_scale)
+	self_modulate = Color.WHITE
+	modulate.a = 1.0
+	_pose_name = ""
 
 
 func _set_pose(pose: String) -> void:

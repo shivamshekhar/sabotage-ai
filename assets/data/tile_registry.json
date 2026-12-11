@@ -65,7 +65,8 @@
     {
       "id": 4,
       "key": "crate_metal",
-      "char": "X", "rotatable": true,
+      "char": "X",
+      "rotatable": true,
       "name": "Metal crate",
       "group": "Terrain",
       "sprite": {
@@ -75,7 +76,8 @@
     {
       "id": 5,
       "key": "crate_orange",
-      "char": "O", "rotatable": true,
+      "char": "O",
+      "rotatable": true,
       "name": "Orange crate",
       "group": "Terrain",
       "sprite": {
@@ -85,7 +87,8 @@
     {
       "id": 6,
       "key": "spikes_floor",
-      "char": "^", "rotatable": true,
+      "char": "^",
+      "rotatable": true,
       "name": "Floor spikes (hurt)",
       "group": "Hazards",
       "sprite": {
@@ -95,7 +98,8 @@
     {
       "id": 7,
       "key": "spikes_ceiling",
-      "char": "v", "rotatable": true,
+      "char": "v",
+      "rotatable": true,
       "name": "Ceiling spikes (hurt)",
       "group": "Hazards",
       "sprite": {
@@ -105,7 +109,8 @@
     {
       "id": 44,
       "key": "buzzsaw",
-      "char": "Z", "rotatable": true,
+      "char": "Z",
+      "rotatable": true,
       "name": "Buzzsaw (hurt)",
       "group": "Hazards",
       "sprite": {
@@ -264,7 +269,8 @@
     {
       "id": 16,
       "key": "lamp",
-      "char": "l", "rotatable": true,
+      "char": "l",
+      "rotatable": true,
       "name": "Lamp",
       "group": "Decor",
       "sprite": {
@@ -274,7 +280,8 @@
     {
       "id": 17,
       "key": "siren",
-      "char": "i", "rotatable": true,
+      "char": "i",
+      "rotatable": true,
       "name": "Siren",
       "group": "Decor",
       "sprite": {
@@ -284,7 +291,8 @@
     {
       "id": 18,
       "key": "canister",
-      "char": "c", "rotatable": true,
+      "char": "c",
+      "rotatable": true,
       "name": "Canister",
       "group": "Decor",
       "sprite": {
@@ -294,7 +302,8 @@
     {
       "id": 19,
       "key": "panel_controls",
-      "char": "k", "rotatable": true,
+      "char": "k",
+      "rotatable": true,
       "name": "Controls panel",
       "group": "Decor",
       "sprite": {
@@ -304,7 +313,8 @@
     {
       "id": 20,
       "key": "panel_dark",
-      "char": "w", "rotatable": true,
+      "char": "w",
+      "rotatable": true,
       "name": "Dark panel",
       "group": "Decor",
       "sprite": {
@@ -314,7 +324,8 @@
     {
       "id": 21,
       "key": "rail",
-      "char": "r", "rotatable": true,
+      "char": "r",
+      "rotatable": true,
       "name": "Ceiling rail",
       "group": "Decor",
       "sprite": {
@@ -324,7 +335,8 @@
     {
       "id": 22,
       "key": "wall_monitor",
-      "char": "m", "rotatable": true,
+      "char": "m",
+      "rotatable": true,
       "name": "Wall monitor",
       "group": "Decor",
       "sprite": {
@@ -334,7 +346,8 @@
     {
       "id": 23,
       "key": "tv_monitor",
-      "char": "t", "rotatable": true,
+      "char": "t",
+      "rotatable": true,
       "name": "TV monitor",
       "group": "Decor",
       "sprite": {
@@ -344,7 +357,8 @@
     {
       "id": 24,
       "key": "gear",
-      "char": "g", "rotatable": true,
+      "char": "g",
+      "rotatable": true,
       "name": "Gear",
       "group": "Decor",
       "sprite": {
@@ -354,7 +368,8 @@
     {
       "id": 25,
       "key": "slime",
-      "char": "~", "rotatable": true,
+      "char": "~",
+      "rotatable": true,
       "name": "Slime",
       "group": "Decor",
       "sprite": {
@@ -649,7 +664,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 1,
           "max": 500
         },
@@ -732,7 +747,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 1,
           "max": 500
         },
@@ -815,7 +830,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 1,
           "max": 500
         },
@@ -898,7 +913,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 20,
+          "default": 10,
           "min": 1,
           "max": 500
         },
@@ -2030,6 +2045,16 @@
       "behavior": "token",
       "sprite": {
         "tile": "token"
+      }
+    },
+    {
+      "id": 47,
+      "key": "health_pickup",
+      "name": "Health pickup",
+      "group": "Pickups",
+      "behavior": "health_pickup",
+      "sprite": {
+        "tile": "health_pickup"
       }
     }
   ]

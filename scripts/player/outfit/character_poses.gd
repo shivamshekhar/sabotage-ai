@@ -13,6 +13,9 @@ const WALK_TIME := 0.12
 # CLIMB_TIME: seconds each of the two climbing pictures is shown. Match it to Player.CLIMB_SPEED.
 const CLIMB_TIME := 0.15
 
+# BITE_TIME: seconds each of the two pictures of an AI Bro biting is shown (the mouth wide open, then the jaws shut): one chomp takes twice this.
+const BITE_TIME := 0.18
+
 # The pictures of every state: "frames" are the pose names (the file is <character>_<pose>.png), "time" the seconds each is shown. The hero's &"blink" pictures
 # match its &"idle" ones one to one (the same breath with the eyes shut), and &"look" is a glance; PlayerSprite shows them now and then while the hero stands.
 # A walking sprite also bounces a little on every step (PlayerSprite.WALK_BOB).
@@ -39,6 +42,7 @@ const PLAIN := {
 	&"jump": {"frames": ["jump"], "time": 1.0},
 	&"fall": {"frames": ["fall"], "time": 1.0},
 	&"hurt": {"frames": ["hurt"], "time": 1.0},
+	&"bite": {"frames": ["bite1", "bite2"], "time": BITE_TIME},
 	&"throw_windup": {"frames": ["action1"], "time": 1.0},
 	&"throw_release": {"frames": ["action2"], "time": 1.0},
 	&"shoot": {"frames": ["action2"], "time": 1.0},

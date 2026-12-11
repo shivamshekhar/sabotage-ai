@@ -1,7 +1,7 @@
 extends SceneTree
 ## The searcher drone: four skins built from a level's letters and put together from parts, a patrol that glances both ways before turning, a searchlight that goes off and
 ## on (and walls stop it), orange lamps until it sees someone and red after, the laser charged at once and on the move (which can be dodged), the chase to head height at a
-## distance, the hop out of a throw's way, that every light attack and every heavy attack can reach it there, an AI Bro's health, and that it gives up and flies home. Exits non-zero on failure.
+## distance, the hop out of a throw's way, that every light attack and every heavy attack can reach it there, half an AI Bro's health, and that it gives up and flies home. Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/enemies/drone_test.gd
 
 # WAIT_CAP: the most frames to wait for something to happen before the check fails.
@@ -117,7 +117,7 @@ func _skins() -> void:
 			bad.append("%s: registry or editor picture" % ch)
 	_check("four skins, each with all its pictures, a letter in the tile registry and a picture in the editor", DroneSkin.CHARS.size() == 4 and bad.is_empty(), str(bad))
 	_check("a drone is as wide as an AI Bro and half as tall as one is drawn", is_equal_approx(Drone.BODY_SIZE.x, 76.0) and is_equal_approx(Drone.BODY_SIZE.y, 54.0))
-	_check("and has an AI Bro's health", Drone.starting_health() == AIBro.starting_health(), str(Drone.starting_health()))
+	_check("and half an AI Bro's health (10 hit points to the Bro's 20)", Drone.starting_health() == 10 and Drone.starting_health() * 2 == AIBro.starting_health(), str(Drone.starting_health()))
 
 
 ## The letters of a level's map become drones, with the values the level gives them.
@@ -320,7 +320,7 @@ func _attacking() -> void:
 func _dodging() -> void:
 	_make_world(0.0)
 	var head := -Player.BODY_SIZE.y * Drone.HEAD_HEIGHT
-	var drone := _drone(Vector2(Drone.STANDOFF, head), "saucer", {"patrol_radius": 0.0, "damage": 0})
+	var drone := _drone(Vector2(Drone.STANDOFF, head), "saucer", {"patrol_radius": 0.0, "damage": 0, "health": 500})
 	await _wait(3)
 	drone._spot()
 	var health := drone.health
@@ -338,7 +338,7 @@ func _dodging() -> void:
 	await _wait(3)
 
 	_make_world(0.0)
-	drone = _drone(Vector2(0, HOVER), "quad", {"patrol_radius": 0.0, "light_on_time": 0.1, "light_off_time": 100.0})
+	drone = _drone(Vector2(0, HOVER), "quad", {"patrol_radius": 0.0, "light_on_time": 0.1, "light_off_time": 100.0, "health": 500})
 	drone._light_clock = 50.0
 	await _wait(3)
 	var calm := drone.global_position.y
@@ -389,18 +389,20 @@ func _heavy_attacks() -> void:
 
 func _dying_and_losing() -> void:
 	_make_world(0.0)
-	var drone := _drone(Vector2(200, -100), "orb")
+	var drone := _drone(Vector2(200, -100), "orb", {"health": 500})
 	await _wait(3)
 	drone.take_hit(Projectile.DAMAGE, 0.0)
 	_check("a hit alarms it", drone.is_alarmed() and drone.health == drone.max_health - Projectile.DAMAGE)
 	var score := GameStats.score
 	var tokens := get_nodes_in_group(Groups.TOKENS).size()
-	drone.take_hit(Projectile.DAMAGE, 0.0)
+	var weak := _drone(Vector2(200, -300), "wing")           # (its own health: half a Bro's)
 	await _wait(3)
-	_check("two thrown objects destroy it", not is_instance_valid(drone))
+	weak.take_hit(Projectile.DAMAGE, 0.0)
+	await _wait(3)
+	_check("one thrown object destroys a drone (10 hit points; a Bro's 20 take two)", not is_instance_valid(weak) and Projectile.DAMAGE >= Drone.starting_health())
 	_check("it scores and drops Tokens, like a Bro", GameStats.score == score + GameStats.KILL_SCORE and get_nodes_in_group(Groups.TOKENS).size() == tokens + Drone.TOKENS)
 
-	var other := _drone(Vector2(200, -300), "wing", {"patrol_radius": 0.0})
+	var other := _drone(Vector2(200, -300), "wing", {"patrol_radius": 0.0, "health": 500})
 	await _wait(3)
 	var home := other.global_position
 	other._spot()

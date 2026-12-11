@@ -2,7 +2,7 @@ class_name FallingLedge
 extends Node2D
 ## One tile of broken one-way ledge (the "ledge_falling" tile): each falls on its own, even in a row of them. It looks like a ledge, but its light strip now and then flickers
 ## red and sparks spit from its crack. When the player stands on it, it holds for fall_delay seconds, shaking and flickering faster towards the end, then falls away. It stays
-## gone until the player dies and is sent back to their checkpoint, when it is there again.
+## gone until the player dies and comes back, when it is there again.
 
 signal fell
 
@@ -158,7 +158,7 @@ func has_fallen() -> bool:
 	return _falling_clock >= 0.0
 
 
-## Put it back in its place, whole (the player died and is back at their checkpoint).
+## Put it back in its place, whole (the player died and is back again).
 func restore() -> void:
 	_standing_clock = -1.0
 	_falling_clock = -1.0

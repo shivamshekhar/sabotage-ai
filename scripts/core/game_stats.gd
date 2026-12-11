@@ -12,7 +12,16 @@ const BOSS_HIT_SCORE := 100
 const BOSS_SCORE := 2500
 const REPAIR_SCORE := 500
 
+# START_LIVES: how many lives a game starts with: the one being played and the rest to come (4 in all). The player loses one each time they die and the game is over when none is left.
+# COINS_PER_LIFE: how many coins (Tokens) picked up in the levels give one more life, each time the total picked up passes a multiple of this (see coin_collected()). MAX_LIVES: the most lives at once.
+const START_LIVES := 4
+const COINS_PER_LIFE := 1000
+const MAX_LIVES := 9
+
 static var score := 0
+
+## The lives the player has now, the one being played included (see START_LIVES). It carries over from level to level like the score.
+static var lives := START_LIVES
 
 # carried: what the player takes into the next level: {"health": int, "energy": float, "mech": bool, "mech_hits": int, "mech_energy": float}, empty = nothing yet
 # (a new game). Saved when a level is finished (save_player()), applied when the next one starts (apply_to()).
@@ -28,6 +37,30 @@ static func add_score(points: int, at: Vector2 = Vector2.INF) -> void:
 	score += points
 	if at != Vector2.INF:
 		ScorePopups.add(points, at)
+
+
+## One more life (up to MAX_LIVES), with the small "+1" and the hero's icon floating up from `at` (above the player's head) if a position is given. Returns true if it was given.
+static func add_life(at: Vector2 = Vector2.INF) -> bool:
+	if lives >= MAX_LIVES:
+		return false
+	lives += 1
+	if at != Vector2.INF:
+		ScorePopups.add_life(at)
+	return true
+
+
+## The player died: one life less. Returns true if there is still a life to play, false if that was the last one (the game is over).
+static func lose_life() -> bool:
+	lives = maxi(0, lives - 1)
+	return lives > 0
+
+
+## `count` coins (Tokens) were picked up in a level at `at`: they go in the Wallet, and each COINS_PER_LIFE of them in all gives a life (the "+1" floats up from `at`).
+static func coin_collected(count: int, at: Vector2 = Vector2.INF) -> void:
+	var before := Wallet.collected / COINS_PER_LIFE
+	Wallet.collect(count)
+	for i in Wallet.collected / COINS_PER_LIFE - before:
+		add_life(at)
 
 
 ## The mech is gone (destroyed, or lost with the player's life): a level that is started again (the boss fight after a defeat) must not give it back.
@@ -47,6 +80,7 @@ static func terminal_game(level_id: String, laser: String, choose: Callable) -> 
 ## A new game: no score, nothing carried (the game ends after the boss level, and when it starts again from the first level).
 static func reset() -> void:
 	score = 0
+	lives = START_LIVES
 	carried = {}
 	terminal_games = {}
 

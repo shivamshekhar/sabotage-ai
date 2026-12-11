@@ -88,6 +88,14 @@ func _main() -> void:
 	player.health_changed.connect(func(current: int, _m: int) -> void: damage_log.append(current))
 	await _wait(150)
 	_check("it reached the player and hit them for 10 points", damage_log.size() > 0 and damage_log[0] == Player.MAX_HEALTH - AIBro.contact_damage(), str(damage_log))
+	var bite_pictures := [SpriteLibrary.character_pose("zombie", "bite1"), SpriteLibrary.character_pose("zombie", "bite2")]
+	_check("on top of the player it bites: the pictures of it chomping (jaws open, then shut)", bite_pictures[0] != null and bite_pictures[1] != null and bite_pictures[0] != bite_pictures[1]
+			and bro._bite_timer > 0.0 and ["bite1", "bite2"].has(bro._visuals._pose_name), "%s %.2f" % [bro._visuals._pose_name, bro._bite_timer])
+	var seen_poses := {}
+	for i in 40:                                                       # (it goes on biting, the two pictures taking turns)
+		await physics_frame
+		seen_poses[bro._visuals._pose_name] = true
+	_check("and the two pictures take turns while it stays on top of them", seen_poses.has("bite1") and seen_poses.has("bite2"), str(seen_poses.keys()))
 
 	# ---- a player who jumps over it is out of its reach (it strikes at the level of its legs and body)
 	var beside := bro.global_position + Vector2(AIBro.HIT_RANGE * 0.5, 0.0)
@@ -270,7 +278,10 @@ func _main() -> void:
 	_check("and cannot jump out", player.global_position.y > bottom - 20.0)
 	await _wait(int(Player.PIT_DEATH_DELAY * 60.0) + 10)
 	_check("the player that falls into a deadly pit dies", causes == ["pit"], str(causes))
-	_check("and is back at the respawn point with full health", player.global_position.distance_to(player.spawn) < 5.0 and player.health == Player.MAX_HEALTH)
+	_check("and nothing of them is shown while they are down there (not even a body)", player.is_dead() and not player._visuals.visible)
+	await _wait(int((Player.DEATH_DELAY + Main.RESPAWN_TIME) * 60.0) + 40)
+	_check("then they stand up again with full health, at a safe spot to the left of the pit, on the floor", not player.is_dead() and player._visuals.visible and player.health == Player.MAX_HEALTH
+			and player.global_position.x < pit_c * 70.0 and player.global_position.y <= surface + 1.0, str(player.global_position))
 
 	main.queue_free()
 	await _wait(3)

@@ -32,6 +32,12 @@ const BAR_FILL := Color(0.23, 0.82, 1.0)
 const BAR_EMPTY := Color(0.07, 0.1, 0.17)
 const BAR_EDGE := Color(0.16, 0.42, 0.56)
 
+# COMPACT_ALPHA / COMPACT_CAPTION_SIZE / COMPACT_TITLE_SIZE / COMPACT_BAR_SIZE: the small screen of a respawn: how much of the game is hidden behind it, and the smaller letters and bar.
+const COMPACT_ALPHA := 0.78
+const COMPACT_CAPTION_SIZE := 14
+const COMPACT_TITLE_SIZE := 22
+const COMPACT_BAR_SIZE := Vector2(260.0, 22.0)
+
 # SPACING: the space (px) between the lines of text and the bar. FILL_SPEED: how fast the bar's blocks follow the real progress (a share of the bar a second), so that it moves smoothly instead
 # of jumping from step to step. FADE_TIME: seconds the screen takes to clear away at the end.
 const SPACING := 22
@@ -39,6 +45,7 @@ const FILL_SPEED := 2.5
 const FADE_TIME := 0.35
 
 var _bar: Control
+var _bar_size := BAR_SIZE
 var _status: Label
 var _target := 0.0          # the real progress, 0 to 1
 var _shown := 0.0           # what the bar shows: it follows _target
@@ -46,10 +53,10 @@ var _fading := false
 var _root: Control
 
 
-## Put a loading screen for the level numbered `stage` and named `title` on `parent`.
-static func show_for(parent: Node, stage: String, title: String) -> LoadingScreen:
+## Put a loading screen for the level numbered `stage` and named `title` on `parent`. A `compact` one is the small screen of a respawn: the game shows dimmed behind a small panel instead of being covered.
+static func show_for(parent: Node, stage: String, title: String, compact := false) -> LoadingScreen:
 	var screen := LoadingScreen.new()
-	screen._build(stage, title)
+	screen._build(stage, title, compact)
 	parent.add_child(screen)
 	return screen
 
@@ -81,7 +88,7 @@ func _process(delta: float) -> void:
 	_status.text = "LOADING %d%%" % roundi(_shown * 100.0)
 
 
-func _build(stage: String, title: String) -> void:
+func _build(stage: String, title: String, compact := false) -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS            # (the game is paused while it loads)
 	_root = Control.new()
@@ -89,7 +96,7 @@ func _build(stage: String, title: String) -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP     # (nothing behind it can be clicked)
 	add_child(_root)
 	var background := ColorRect.new()
-	background.color = BACKGROUND
+	background.color = Color(BACKGROUND, COMPACT_ALPHA) if compact else BACKGROUND
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(background)
 	_root.add_child(Scanlines.make())
@@ -100,13 +107,15 @@ func _build(stage: String, title: String) -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", SPACING)
 	_root.add_child(column)
-	column.add_child(_label("WORLD %s" % stage, CAPTION_SIZE, CAPTION_COLOR))
-	column.add_child(_label(title, TITLE_SIZE, TITLE_COLOR))
+	column.add_child(_label(stage, COMPACT_CAPTION_SIZE if compact else CAPTION_SIZE, CAPTION_COLOR))
+	column.add_child(_label(title, COMPACT_TITLE_SIZE if compact else TITLE_SIZE, TITLE_COLOR))
+	_bar_size = COMPACT_BAR_SIZE if compact else BAR_SIZE
 	_bar = Control.new()
-	_bar.custom_minimum_size = BAR_SIZE
+	_bar.custom_minimum_size = _bar_size
 	_bar.draw.connect(_draw_bar)
 	column.add_child(_bar)
 	_status = _label("LOADING 0%", STATUS_SIZE, CAPTION_COLOR)
+	_status.visible = not compact
 	column.add_child(_status)
 
 
@@ -123,8 +132,8 @@ func _label(text: String, size: int, color: Color) -> Label:
 
 ## The blocks of the bar: rectangles only (no polygons, see docs/performance.md).
 func _draw_bar() -> void:
-	var width := (BAR_SIZE.x - GAP * (SEGMENTS - 1)) / SEGMENTS
-	_bar.draw_rect(Rect2(Vector2.ZERO, BAR_SIZE), BAR_EDGE, false, 2.0)
+	var width := (_bar_size.x - GAP * (SEGMENTS - 1)) / SEGMENTS
+	_bar.draw_rect(Rect2(Vector2.ZERO, _bar_size), BAR_EDGE, false, 2.0)
 	for i in SEGMENTS:
 		var lit := _shown * SEGMENTS > float(i) + 0.001
-		_bar.draw_rect(Rect2(Vector2(i * (width + GAP), 3.0), Vector2(width, BAR_SIZE.y - 6.0)), BAR_FILL if lit else BAR_EMPTY)
+		_bar.draw_rect(Rect2(Vector2(i * (width + GAP), 3.0), Vector2(width, _bar_size.y - 6.0)), BAR_FILL if lit else BAR_EMPTY)

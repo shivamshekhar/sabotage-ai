@@ -30,7 +30,7 @@ const TILE_CATEGORIES := {
 	"block": "structure", "ladder": "structure", "scaffold": "structure",
 	"pipe": "structure", "rail": "structure", "glass": "structure", "door": "structure",
 	"monitor": "equipment", "panel": "equipment", "gear": "equipment", "canister": "equipment",
-	"spikes": "hazards", "buzzsaw": "hazards", "flame": "hazards", "hazard": "hazards", "barrier": "hazards", "powerup": "powerups", "token": "pickups",
+	"spikes": "hazards", "buzzsaw": "hazards", "flame": "hazards", "hazard": "hazards", "barrier": "hazards", "powerup": "powerups", "token": "pickups", "health": "pickups",
 	"siren": "lights", "lamp": "lights",
 	"arrow": "signage", "sign": "signage",
 }

@@ -1,6 +1,6 @@
 extends SceneTree
 ## The falling ledge (FallingLedge): what it looks like, that it holds and then falls under a player who stands on it, that it is back only when the player dies, that it is
-## built and understood by the level, the solver and the editor, and that nothing but a gate computer makes a checkpoint.
+## built and understood by the level, the solver and the editor, and that there are no checkpoints.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/falling_ledge_test.gd
 
 # COLUMN / ROW_ABOVE: where in the arena the ledge is put: its first column (flat floor under it) and how many tiles above the floor row. WIDTH: its tiles.

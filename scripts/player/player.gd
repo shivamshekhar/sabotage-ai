@@ -110,6 +110,11 @@ const MAX_NAME_LENGTH := 10
 # DEFAULT_NAME: the name shown until the player has named their hero (see PlayerProfile).
 const DEFAULT_NAME := "SABOTEUR"
 
+# DEATH_DELAY: seconds the player lies on the ground (nothing is shown for one who fell into a pit) before the respawn begins. RESPAWN_INVULN: seconds they cannot be hurt after standing up again,
+# so that they get away from what was near. Higher: a longer look at what happened / a longer breather.
+const DEATH_DELAY := 1.4
+const RESPAWN_INVULN := 2.0
+
 # PIT_DEATH_DELAY: seconds the player blinks at the bottom of a deadly pit (see PitHazard), after landing, before the
 # game over is declared and they respawn (see fall_in_pit()). Higher: a longer look at what happened.
 # Lower: back in the action sooner.
@@ -196,6 +201,9 @@ const FALL_DEATH_HEIGHT := 700.0
 
 ## Emitted when the player dies. cause is "health" (ran out of health), "fall" or "pit".
 signal died(cause: String)
+## The player has been down for DEATH_DELAY seconds and waits to be stood up again (respawn_at()). `point` is where they died. Nothing listens to it in a test, and then the player stands up at once
+## where they died (or, for a pit, at `spawn`); Main listens: it shows the loading screen, takes a life, and says where (see Level.respawn_point()).
+signal respawn_ready(cause: String, point: Vector2)
 
 ## Emitted when the player presses the interact button.
 signal interacted
@@ -241,6 +249,11 @@ var climbing := false
 ## Ladder columns in world space (top-left of the top tile, down to the floor). Set by main from the Level.
 var ladders: Array[Rect2] = []
 
+var _dead := false           # lying dead until respawn_at(): see die()
+var _death_cause := ""
+var _death_point := Vector2.ZERO
+var _death_timer := 0.0
+var _death_waiting := false     # the DEATH_DELAY is over and respawn_ready has been sent
 var _pit_dying := false      # fell into a deadly pit: falling, then waiting out PIT_DEATH_DELAY
 var _pit_timer := -1.0     # counts down once the player has landed at the bottom (negative = not landed yet)
 var _throw_timer := 0.0   # while above zero, another throw is not allowed
@@ -323,7 +336,7 @@ func _ready() -> void:
 ## Returns true if the hit landed (not blocked by invulnerability). `from_enemy` is false for spikes and the like: only an enemy's hit is made worse by radiation sickness.
 ## `source_x` is the x of whatever hit us, if it has a position: the knockback pushes away from it. `knock_scale` makes the knockback of this hit a share of the usual (SOFT_KNOCKBACK: a softer one).
 func take_damage(amount: int, source_x: float = NAN, from_enemy := true, knock_scale := 1.0) -> bool:
-	if _invuln_timer > 0.0 or _pit_dying or _pickup_frozen or is_walking_to():     # (nothing stops a player on their way into a door)
+	if _invuln_timer > 0.0 or _dead or _pit_dying or _pickup_frozen or is_walking_to():     # (nothing stops a player on their way into a door)
 		return false
 	if DebugOptions.infinite_health():
 		return false
@@ -545,7 +558,7 @@ func throw_range_scale() -> float:
 
 ## The mech's hull keeps poison and fire out, and a player who is dying cannot be set on fire.
 func _immune_to_status() -> bool:
-	return mech != null or _pit_dying or health <= 0
+	return mech != null or _dead or _pit_dying or health <= 0
 
 
 ## One physics step of the poison and the burning: what they take off now (never below 1 health point).
@@ -640,6 +653,17 @@ static func hazard_damage() -> int:
 	return HAZARD_DAMAGE
 
 
+## Give back up to `points` health points (never past the full bar; nothing for someone who is dead). Returns how many were given.
+func heal(points: int) -> int:
+	if _dead or _pit_dying or health <= 0:
+		return 0
+	var healed := clampi(points, 0, max_health - health)
+	if healed > 0:
+		health += healed
+		health_changed.emit(health, max_health)
+	return healed
+
+
 ## Fell into a deadly pit (see PitHazard): all health is lost and the player dies.
 ## The player keeps falling to the bottom, can no longer be controlled, blinks for PIT_DEATH_DELAY seconds
 ## down there, then the death is declared and they respawn (see _pit_step()).
@@ -674,27 +698,82 @@ func _pit_step(delta: float) -> void:
 	_visuals.update_pose(&"hurt", _facing, delta)
 
 
-## Out of health or a deadly fall: back to the last checkpoint with a full bar.
+## Out of health or a deadly fall: the player falls and lies there (a picture of them lying on the ground; nothing at all for one who fell into a pit), `died` is sent, and after DEATH_DELAY seconds
+## respawn_ready: whoever listens (Main) takes a life and stands them up with respawn_at(), where they died or, for a pit, at the nearest safe spot to the left.
 func die(cause: String = "health") -> void:
+	if _dead:
+		return
 	_leave_mech(false)
 	_pit_dying = false
 	_walk_to = NAN
 	_clear_status()
+	_dead = true
+	_death_cause = cause
+	_death_point = global_position
+	_death_timer = DEATH_DELAY
+	_death_waiting = false
+	health = 0
+	health_changed.emit(health, max_health)
+	_stop_climb()
+	_windup = -1.0
+	_throw_pose_timer = 0.0
+	_emp_pose_timer = 0.0
+	velocity.x = 0.0
+	_health_bar.visible = false
+	_energy_bar.visible = false
+	if cause == "pit":
+		_visuals.visible = false          # (nothing to see: they are in the liquid)
+	else:
+		_visuals.lie_down(_facing)
 	died.emit(cause)
-	_peak_y = spawn.y
+
+
+## Whether the player is dead and waiting to be stood up again (see die()).
+func is_dead() -> bool:
+	return _dead
+
+
+## Stand up at `point` (the feet) with a full bar of health and energy, and be safe for RESPAWN_INVULN seconds.
+func respawn_at(point: Vector2) -> void:
+	_dead = false
+	_death_waiting = false
+	_visuals.visible = true
+	_visuals.stand_up()
+	_health_bar.visible = true
+	_energy_bar.visible = true
 	energy.fill()
 	health = max_health
 	health_changed.emit(health, max_health)
-	global_position = spawn
+	global_position = point
 	reset_physics_interpolation()   # a teleport: don't smear the sprite across the level
+	_peak_y = point.y
 	velocity = Vector2.ZERO
 	_stop_climb()
-	_hurt_timer = HURT_TIME
-	_invuln_timer = 0.5
-	_visuals.blink(0.5)
+	_hurt_timer = 0.0
+	_stun_timer = 0.0
+	_invuln_timer = RESPAWN_INVULN
+	_visuals.blink(RESPAWN_INVULN)
+
+
+## One physics step of being dead: the body falls and slides to a stop, and when DEATH_DELAY is over the respawn is asked for.
+func _dead_step(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, run_accel * delta)
+	if not is_on_floor():
+		velocity.y += gravity_px * LevelData.gravity_scale * delta
+	move_and_slide()
+	_death_timer -= delta
+	if _death_timer <= 0.0 and not _death_waiting:
+		_death_waiting = true
+		if respawn_ready.get_connections().is_empty():
+			respawn_at(_death_point if _death_cause != "pit" else spawn)         # (nobody to ask: where they died, or for a pit the start)
+		else:
+			respawn_ready.emit(_death_cause, _death_point)
 
 
 func _physics_process(delta: float) -> void:
+	if _dead:
+		_dead_step(delta)
+		return
 	if _pit_dying:
 		_pit_step(delta)
 		return
