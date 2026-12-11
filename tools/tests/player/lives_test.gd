@@ -66,14 +66,19 @@ func _coins() -> void:
 
 func _icon_and_hud() -> void:
 	var icon := LifeIcon.texture()
-	_check("the life icon is the hero's head as a small square picture", icon != null and icon.get_width() == LifeIcon.SIZE and icon.get_height() == LifeIcon.SIZE, "%dx%d" % [icon.get_width(), icon.get_height()])
+	_check("the life icon is the whole hero as a tiny picture: LifeIcon.HEIGHT tall and narrower than tall", icon != null and icon.get_height() == LifeIcon.HEIGHT and icon.get_width() < icon.get_height(), "%dx%d" % [icon.get_width(), icon.get_height()])
 	var pixels := icon.get_image()
 	var opaque := 0
+	var top_rows := 0
+	var bottom_rows := 0
 	for y in pixels.get_height():
 		for x in pixels.get_width():
 			if pixels.get_pixel(x, y).a > 0.5:
 				opaque += 1
-	_check("and it shows something (the head fills most of it)", opaque > LifeIcon.SIZE * LifeIcon.SIZE / 4, "%d of %d pixels" % [opaque, LifeIcon.SIZE * LifeIcon.SIZE])
+				top_rows += 1 if y < pixels.get_height() / 4 else 0
+				bottom_rows += 1 if y >= pixels.get_height() * 3 / 4 else 0
+	_check("and it shows a figure from head to feet (pixels in the top and bottom quarters)", opaque > icon.get_width() * icon.get_height() / 3 and top_rows > 0 and bottom_rows > 0, "%d pixels" % opaque)
+	_check("it is made once, from the default outfit (not what is worn), so it is the same picture every time", LifeIcon.texture() == icon)
 	var hud := Hud.add_to(root, "1-1")
 	await process_frame
 	var label: Label

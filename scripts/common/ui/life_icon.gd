@@ -1,38 +1,33 @@
 class_name LifeIcon
 extends RefCounted
-## The picture that stands for a life: the hero's head, in the outfit they are wearing, as a small pixelated icon (the HUD's lives counter, the "+1" that floats up when a life is won). It is made
-## from the hero's standing picture (OutfitComposer): the head and hair are cut out and shrunk to SIZE px, and drawn with the nearest-pixel filter so that the blocks show. A new outfit makes a new icon.
+## The picture that stands for a life: the hero's whole body, in the original (default) outfit whatever they wear now, shrunk to a tiny pixelated figure (the HUD's lives counter, the "+1"
+## that floats up when a life is won). It is made from the hero's standing picture (OutfitComposer), cut to the figure and shrunk to HEIGHT px tall, and shown with the nearest-pixel filter
+## so that the blocks show. It is made once.
 ##
 ##   $LivesIcon.texture = LifeIcon.texture()
 ##   $LivesIcon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-# SIZE: the icon's size (px): it is a square. HEAD_SHARE: how much of the figure's height (from the top) is kept: the head and a little of the shoulders.
-const SIZE := 16
-const HEAD_SHARE := 0.46
+# HEIGHT: the icon's height (px); its width follows from the figure's shape. Larger: a finer figure (and a bigger counter). Smaller: blockier.
+const HEIGHT := 16
 
-# POSE: the pose the head is taken from.
+# POSE: the pose the figure is taken from.
 const POSE := "idle1"
 
-static var _cache := {}      # outfit signature -> the icon
+static var _icon: ImageTexture      # the icon, made the first time it is asked for
 
 
-## The icon for the outfit being worn now.
+## The icon: the whole hero in the default outfit, HEIGHT px tall.
 static func texture() -> Texture2D:
-	var outfit := Wardrobe.outfit()
-	var key := outfit.signature()
-	if not _cache.has(key):
-		_cache[key] = _make(OutfitComposer.compose(outfit, POSE))
-	return _cache[key]
+	if _icon == null:
+		_icon = _make(OutfitComposer.compose(Outfit.new(), POSE))
+	return _icon
 
 
-## The head cut out of the standing picture `figure` (an Image) and shrunk to SIZE x SIZE.
+## The figure in the standing picture `figure` (an Image), cut out and shrunk to HEIGHT px tall.
 static func _make(figure: Image) -> ImageTexture:
 	var used := figure.get_used_rect()
 	if used.size.x <= 0 or used.size.y <= 0:
-		return ImageTexture.create_from_image(Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8))
-	var side := int(float(used.size.y) * HEAD_SHARE)
-	var head := Rect2i(used.position.x + (used.size.x - side) / 2, used.position.y, side, side)
-	var icon := Image.create(side, side, false, Image.FORMAT_RGBA8)
-	icon.blit_rect(figure, head.intersection(Rect2i(Vector2i.ZERO, figure.get_size())), Vector2i.ZERO)
-	icon.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+		return ImageTexture.create_from_image(Image.create(1, HEIGHT, false, Image.FORMAT_RGBA8))
+	var icon := figure.get_region(used)
+	icon.resize(maxi(1, roundi(float(used.size.x) * HEIGHT / used.size.y)), HEIGHT, Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(icon)

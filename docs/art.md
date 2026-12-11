@@ -85,7 +85,7 @@ assets/                            by KIND of thing, the same kinds as scripts/ 
   doors/exit/                      the exit door
   effects/                         generic effects any feature can use, a folder for each: explosion/ smoke/ sparks/ glows/ laser_impact/ (`AssetPaths.EFFECT_FOLDERS` says which)
   characters/
-    saboteur/player/               the hero: our own art made from Kenney's (generate_player.py), 17 poses, each in parts: <part>/<style>/<character>_<pose>_<part>.png
+    saboteur/player/               the hero: our own art made from Kenney's (generate_player.py), 19 poses (the last one is `dead`: the hurt pose with crossed-out eyes, a tongue out and no stray glove beside the face), each in parts: <part>/<style>/<character>_<pose>_<part>.png
     kenney_platformer/zombie/      Kenney's zombie (the AI Bro), ten poses (see tools/checks/audit_rules.json)
   projectiles/thrown/              the throwable objects (cats/ everyday/ paintings/ ninja/ guitars/ art/ bubbles/); energy_blast/
   ui/                              icons/ (the puzzle window), captcha/ (the captcha minigame's pictures, riddles and credits), title/ (the logo)

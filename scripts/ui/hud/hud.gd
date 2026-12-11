@@ -31,8 +31,8 @@ const TOKEN_ICON := 40.0
 const TOKEN_GAP := 40.0
 const TOKEN_COLOR := Color(0.5, 1.0, 0.65)
 
-# LIVES_ICON: the size (px) of the hero's icon in the lives counter. LIVES_COLOR: the colour of the number.
-const LIVES_ICON := 32.0
+# LIVES_ICON_SCALE: how many times bigger than its own pixels the hero's icon is shown in the lives counter (a whole number keeps the blocks even). LIVES_COLOR: the colour of the number.
+const LIVES_ICON_SCALE := 2.0
 const LIVES_COLOR := Color(1.0, 0.86, 0.45)
 
 # BUTTON_GAP: the space (px) between the level number and the menu button.
@@ -44,7 +44,6 @@ var _shown_tokens := -1
 var _lives_label: Label
 var _shown_lives := -1
 var _lives_icon: TextureRect
-var _lives_outfit := -1
 var _stage_label: Label
 var _shown_score := -1
 var _pending_stage := ""
@@ -120,7 +119,7 @@ func _token_counter(row: HBoxContainer) -> Label:
 	return count
 
 
-## The lives counter: the hero's head (pixelated) and "x" and how many lives the player has (GameStats.lives, the one being played included). Returns the number's label.
+## The lives counter: the hero (a tiny pixelated figure) and "x" and how many lives the player has (GameStats.lives, the one being played included). Returns the number's label.
 func _lives_counter(row: HBoxContainer) -> Label:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
@@ -130,7 +129,7 @@ func _lives_counter(row: HBoxContainer) -> Label:
 	_lives_icon.name = "LivesIcon"
 	_lives_icon.texture = LifeIcon.texture()
 	_lives_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST       # (the blocks of the icon show: it is a pixel picture)
-	_lives_icon.custom_minimum_size = Vector2(LIVES_ICON, LIVES_ICON)
+	_lives_icon.custom_minimum_size = LifeIcon.texture().get_size() * LIVES_ICON_SCALE
 	_lives_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_lives_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_lives_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -185,9 +184,6 @@ func refresh() -> void:
 	_tokens_label.text = str(_shown_tokens)
 	_shown_lives = GameStats.lives
 	_lives_label.text = "x %d" % _shown_lives
-	if _lives_outfit != Wardrobe.version:
-		_lives_outfit = Wardrobe.version
-		_lives_icon.texture = LifeIcon.texture()                 # (the hero's head as dressed now)
 
 
 func _process(_delta: float) -> void:

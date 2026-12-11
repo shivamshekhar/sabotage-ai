@@ -38,6 +38,15 @@ func _loading_screens() -> int:
 	return count
 
 
+## The stars that go round the lying hero's head (children of the hero's picture; those that are being freed do not count).
+func _stars() -> Array:
+	var found := []
+	for child in player.visuals().get_children():
+		if child is DizzyStars and not child.is_queued_for_deletion():
+			found.append(child)
+	return found
+
+
 func _run() -> void:
 	GameStats.reset()
 	TestHall.use()
@@ -49,6 +58,7 @@ func _run() -> void:
 	level = main._level
 	_check("there is no checkpoint any more (a gate leaves the way back as it was)", not level.has_signal("checkpoint_reached"))
 	await _lying_where_it_fell()
+	await _killed_by_spikes()
 	await _pit()
 	_spots()
 	print("ALL PASS" if ok else "SOME FAILED")
@@ -68,12 +78,32 @@ func _lying_where_it_fell() -> void:
 	player.take_damage(player.max_health + 50)
 	_check("a hit that takes the last health kills: lying there, a life less", player.is_dead() and GameStats.lives == GameStats.START_LIVES - 1 and player.health == 0, "lives %d" % GameStats.lives)
 	_check("the lying hero is seen (not a pit death)", player.visuals().visible)
+	_check("it wears its own dead face (not the hurt picture)", player.visuals().texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.DEAD_POSE) and player.visuals().texture != SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.HURT_POSE))
+	_check("and stars go round above its head", _stars().size() == 1, str(_stars().size()))
 	await _until(func() -> bool: return _loading_screens() > 0)
 	_check("after a moment a small loading screen covers it and the game waits", _loading_screens() == 1 and paused)
 	await _until(func() -> bool: return not player.is_dead())
 	_check("then they stand up where they fell, with a full bar", player.global_position.distance_to(spot) < Level.T and player.health == player.max_health, "%s from %s" % [player.global_position, spot])
 	await _until(func() -> bool: return _loading_screens() == 0 and not paused)
 	_check("and the loading screen is gone and the game runs again", _loading_screens() == 0 and not paused)
+	await process_frame
+	_check("and the stars are gone with it", _stars().is_empty())
+
+
+## Spikes hurt in the hero's own physics step, so the death happens in the middle of it: the rest of that step must not stand the hero up again in the picture.
+func _killed_by_spikes() -> void:
+	await _until(func() -> bool: return not player.is_dead() and player.is_on_floor())
+	player.health = 5
+	player.hazard_count = 1                       # (standing in spikes)
+	await _until(func() -> bool: return player.is_dead())
+	for i in 5:
+		await physics_frame
+	player.hazard_count = 0
+	var lying := absf(absf(player.visuals().rotation) - PI / 2.0) < 0.05
+	_check("killed by spikes the hero lies there too (turned onto the back, the dead face)", lying and player.visuals().texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.DEAD_POSE), "rotation %.2f" % player.visuals().rotation)
+	_check("with the stars going round the head", _stars().size() == 1)
+	await _until(func() -> bool: return not player.is_dead())
+	await _until(func() -> bool: return _loading_screens() == 0 and not paused)
 
 
 func _pit() -> void:

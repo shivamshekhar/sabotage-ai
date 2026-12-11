@@ -29,6 +29,7 @@ const HERO := {
 	&"jump": {"frames": ["jump"], "time": 1.0},
 	&"fall": {"frames": ["fall"], "time": 1.0},
 	&"hurt": {"frames": ["hurt"], "time": 1.0},
+	&"dead": {"frames": ["dead"], "time": 1.0},
 	&"throw_windup": {"frames": ["action1"], "time": 1.0},
 	&"throw_release": {"frames": ["action2"], "time": 1.0},
 	&"shoot": {"frames": ["shoot"], "time": 1.0},
@@ -58,8 +59,10 @@ const HERO_FRAME := Vector2i(128, 110)
 # SHARED_PARTS: poses that have only a head of their own (the eyes shut, a glance) and wear the other parts of this pose.
 const SHARED_PARTS := {"blink1": "idle1", "blink2": "idle2", "blink3": "idle3", "look": "idle2"}
 
-# HURT_POSE: the pose of a hit character (every character has it).
+# HURT_POSE: the pose of a hit character (every character has it). DEAD_POSE: the pose of a dead one lying down: the hero has a face of its own for it (crossed-out eyes, a tongue out), the other
+# characters lie in their hurt pose.
 const HURT_POSE := "hurt"
+const DEAD_POSE := "dead"
 
 # CHARACTER_HERO: the character that has the HERO set. Every other one has the PLAIN set.
 const CHARACTER_HERO := "player"
