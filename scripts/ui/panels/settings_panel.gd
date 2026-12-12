@@ -28,6 +28,13 @@ const LABEL_WIDTH := 190.0
 const METER_SIZE := Vector2(420.0, 38.0)
 const PERCENT_WIDTH := 80.0
 
+# QUALITY_BUTTON_SIZE: the size of the button that changes the graphics quality. HINT_QUALITY: what it does. QUALITY_TEXT / QUALITY_AUTO_TEXT: what it says (%s is the tier's name; on AUTO it
+# is the tier the game uses now).
+const QUALITY_BUTTON_SIZE := Vector2(300.0, 40.0)
+const HINT_QUALITY := "AUTO PICKS FOR YOUR DEVICE AND LOWERS ITSELF IF THE GAME RUNS SLOWLY."
+const QUALITY_TEXT := "%s"
+const QUALITY_AUTO_TEXT := "AUTO  (%s)"
+
 # KEY_BUTTON_SIZE: the size of a key button; BOTTOM_BUTTON_SIZE: of the buttons along the bottom. KEY_COLOR / LISTENING_COLOR: a key button at rest / waiting for a key.
 const KEY_BUTTON_SIZE := Vector2(150.0, 40.0)
 const BOTTOM_BUTTON_SIZE := Vector2(220.0, 54.0)
@@ -103,6 +110,9 @@ func _ready() -> void:
 	column.add_child(_volume_row("SOUND FX", Settings.sfx_volume, _sfx_percent, func(v: float) -> void:
 		Settings.set_sfx_volume(v)
 		Sfx.play(get_tree(), Sfx.CLICK)))
+	column.add_child(_section("GRAPHICS"))
+	column.add_child(_quality_row())
+	column.add_child(_hint(HINT_QUALITY))
 	column.add_child(_section("TOUCH BUTTONS" if _touch else "CONTROLS"))
 	column.add_child(_touch_list() if _touch else _key_grid())
 	column.add_child(_hint(HINT_ROLES))
@@ -207,6 +217,43 @@ func _volume_row(title: String, value: float, percent: Label, on_change: Callabl
 	row.add_child(meter)
 	row.add_child(percent)
 	return row
+
+
+## The graphics quality: a button that goes through AUTO and the tiers from the highest to the lowest (QualityTiers) each time it is pressed.
+func _quality_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var name_label := _label("QUALITY", ROW_SIZE)
+	name_label.custom_minimum_size = Vector2(LABEL_WIDTH, 0.0)
+	row.add_child(name_label)
+	var button := Button.new()
+	button.name = "QualityButton"
+	button.custom_minimum_size = QUALITY_BUTTON_SIZE
+	button.add_theme_font_size_override("font_size", ROW_SIZE + 2)
+	HackStyle.style_button(button, KEY_COLOR)
+	button.text = _quality_text()
+	button.pressed.connect(func() -> void:
+		Sfx.play(get_tree(), Sfx.CLICK)
+		Settings.set_graphics(_next_quality(Settings.graphics))
+		button.text = _quality_text())
+	row.add_child(button)
+	return row
+
+
+## The choice after `setting`: AUTO, then ULTRA down to LOW, then AUTO again.
+func _next_quality(setting: StringName) -> StringName:
+	var order: Array[StringName] = [QualityTiers.AUTO]
+	var tiers := QualityTiers.tiers()
+	tiers.reverse()
+	order.append_array(tiers)
+	return order[(order.find(setting) + 1) % order.size()]
+
+
+## What the quality button says now.
+func _quality_text() -> String:
+	if Settings.graphics == QualityTiers.AUTO:
+		return QUALITY_AUTO_TEXT % QualityTiers.label(QualityTiers.current)
+	return QUALITY_TEXT % QualityTiers.label(Settings.graphics)
 
 
 ## The keys: every action with its two key buttons, in two columns.

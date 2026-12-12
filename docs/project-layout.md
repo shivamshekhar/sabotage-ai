@@ -19,6 +19,7 @@ scripts/                    CODE
     constants/              Groups, InputActions, PhysicsLayers, AssetPaths: the names, layers and paths (no other script writes them as strings)
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
     effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, Spinner, GlowLine, LaserShot, LaserImpact, EffectWarmUp: anything that makes a visual effect
+    quality/                QualityTiers (the graphics quality tiers, from assets/data/quality_tiers.json), DeviceProfile (a device's specs as a tier), FrameJudge + FrameWatchdog (lower the tier when the game is slow)
     combat/                 Projectile (a thrown object's arc: the player, enemies, the boss and the mech all use it), DamageOverTime (poison, burning)
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
     util/                   SpriteLibrary (how a tile / machine / pose / projectile name becomes a file), Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator: small helpers

@@ -32,7 +32,7 @@ var emission_points := PackedVector2Array()   # start from these points (in the 
 func build() -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.texture = texture
-	p.amount = maxi(1, amount)
+	p.amount = maxi(1, roundi(float(amount) * float(QualityTiers.value("particle_scale"))))        # (fewer particles on a lower graphics quality tier)
 	p.lifetime = lifetime
 	p.one_shot = one_shot
 	p.emitting = true

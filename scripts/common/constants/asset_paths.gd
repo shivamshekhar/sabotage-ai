@@ -39,6 +39,7 @@ const DOOR := ASSETS + "doors/exit/"                         # the exit door's f
 const LEVELS := "res://levels/"
 
 # ---- files
+const QUALITY_TIERS := ASSETS + "data/quality_tiers.json"      # the graphics quality tiers and what each one changes (see QualityTiers)
 const TILE_REGISTRY := ASSETS + "data/tile_registry.json"      # every kind of tile the level editor offers and the game builds (see TileRegistry)
 const CAPTCHA_MANIFEST := CAPTCHA + "manifest.json"
 const MUSIC_LEVEL := MUSIC + "the_mountain_retro_game.mp3"
