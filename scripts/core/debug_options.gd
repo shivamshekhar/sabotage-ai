@@ -20,7 +20,7 @@ const PARAMS := [
 	{"id": &"one_hit_kills", "label": "ONE-HIT KILLS", "kind": Kind.TOGGLE, "default": false},
 	{"id": &"damage_taken", "label": "DAMAGE TAKEN", "kind": Kind.SLIDER, "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.25},
 	{"id": &"player_speed", "label": "PLAYER SPEED", "kind": Kind.SLIDER, "default": 1.0, "min": 0.5, "max": 3.0, "step": 0.25},
-	{"id": &"game_speed", "label": "GAME SPEED", "kind": Kind.SLIDER, "default": 1.0, "min": 0.25, "max": 3.0, "step": 0.25},
+	{"id": &"game_speed", "label": "GAME SPEED", "kind": Kind.SLIDER, "default": 1.0, "min": 0.1, "max": 3.0, "step": 0.1},
 	{"id": &"add_tokens_100", "label": "ADD 100 TOKENS", "kind": Kind.ACTION, "amount": 100},
 	{"id": &"add_tokens_1000", "label": "ADD 1000 TOKENS", "kind": Kind.ACTION, "amount": 1000},
 	{"id": &"reset_wallet", "label": "EMPTY THE WALLET (TOKENS AND PURCHASES)", "kind": Kind.ACTION},

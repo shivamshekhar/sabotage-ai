@@ -24,6 +24,7 @@ func _check(name: String, cond: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
+	GameStats.reset()
 	_check("the default level is the first one", LevelData.DEFAULT_ID == "level_01_01")
 	_check("both levels are known", LevelData.has_level("level_01_01") and LevelData.has_level("test"))
 	_check("unknown ids are rejected", not LevelData.has_level("nope"))
@@ -70,8 +71,11 @@ func _process(_d: float) -> bool:
 			step = 2
 		2:
 			_check("a tall drop kills (cause: fall)", deaths == ["fall"], str(deaths))
-			_check("and respawns at the spawn point", player.global_position.distance_to(player.spawn) < 5.0, str(player.global_position))
-			_check("with full health", player.health == Player.MAX_HEALTH)
+			_check("the player lies there dead for a moment first (a life is lost)", player.is_dead() and GameStats.lives == GameStats.START_LIVES - 1, "lives %d" % GameStats.lives)
+			t = 0
+			step = 3
+		3:
+			_check("and then stands up again where they fell, with full health", not player.is_dead() and absf(player.global_position.x - DROP_X) < Level.T and player.health == Player.MAX_HEALTH, str(player.global_position))
 			print("ALL PASS" if ok else "SOME FAILED")
 			quit(0 if ok else 1)
 	return false

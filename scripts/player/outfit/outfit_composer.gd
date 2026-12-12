@@ -29,13 +29,18 @@ static func texture(outfit: Outfit, pose: String) -> Texture2D:
 static func warm_up(parent: Node, outfit: Outfit) -> void:
 	if is_instance_valid(_warmer):
 		_warmer.queue_free()
+	_warmer = WarmUp.run(parent, warm_up_jobs(outfit))
+
+
+## The jobs that make every pose of `outfit` (what warm_up() does a little at a time while the game is played; a loading screen does them before the game starts).
+static func warm_up_jobs(outfit: Outfit) -> Array[Callable]:
 	var worn := outfit.copy()
 	var jobs: Array[Callable] = []
 	for pose in CharacterPoses.all_poses(CharacterPoses.CHARACTER_HERO):
 		for part in CharacterPoses.PARTS:                              # (a job for each part, so none takes longer than a fraction of a frame: its picture is read and recoloured)
 			jobs.append(func() -> void: part_image(worn, pose, part))
 		jobs.append(func() -> void: texture(worn, pose))             # (and then the parts are put together)
-	_warmer = WarmUp.run(parent, jobs)
+	return jobs
 
 
 ## The picture of `pose` for `outfit`, newly drawn.

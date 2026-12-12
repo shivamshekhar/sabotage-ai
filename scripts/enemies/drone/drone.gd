@@ -12,8 +12,8 @@ extends CharacterBody2D
 signal defeated
 signal fired
 
-# HEALTH: the drone's health in hit points: the same as an AI Bro's, so two thrown objects destroy it.
-const HEALTH := AIBro.HEALTH
+# HEALTH: the drone's health in hit points: 15, three quarters of an AI Bro's (20): a thrown object (10) leaves it hanging on, a second destroys it (an absolute number, not a share: change it here and in the registry).
+const HEALTH := 15
 
 # LASER_DAMAGE: the hit points one laser hit takes. Higher: it hurts more.
 const LASER_DAMAGE := 10
@@ -491,7 +491,7 @@ func _fire() -> void:
 			to = _pivot().lerp(to, entry)
 			to += (to - _pivot()).normalized() * BURN_DEPTH
 			struck = true
-	# (the shot is made before the damage is done: a hit that kills sends the player back to a checkpoint at once)
+	# (the shot is made before the damage is done: a hit that kills respawns the player at once)
 	LaserShot.fire(visual, visual.muzzle(), visual.to_local(to), _player if struck else null)
 	if struck:
 		_player.take_damage(damage, global_position.x, true, Player.SOFT_KNOCKBACK)

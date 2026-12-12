@@ -11,7 +11,7 @@ extends Node
 # CHECK_INTERVAL: seconds between two looks at the screen. Larger: less work, but a thing wakes up later than it comes into view (the margin covers it). Smaller: more checks.
 const CHECK_INTERVAL := 0.25
 
-# JUMP: how far (px) the view may move before it is looked at again at once, whatever the clock says (the camera gliding back to a checkpoint is far faster than play).
+# JUMP: how far (px) the view may move before it is looked at again at once, whatever the clock says (the camera gliding back after a respawn is far faster than play).
 # Keep it well under MARGIN.
 const JUMP := 160.0
 

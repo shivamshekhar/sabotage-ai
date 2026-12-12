@@ -50,8 +50,14 @@ const MAGNET_ACCELERATION := 900.0
 # every step made phones stutter.
 const SEEN_MARGIN := 120.0
 
-# POPUP_COLOR: the colour of the "+1" that floats up when a token is picked up.
+# POPUP_COLOR: the colour of the "+1" that floats up when a token is picked up. LIFE_POPUP_OFFSET: where (from the player's feet) the "+1 life" floats up from: above their head.
 const POPUP_COLOR := Color(0.5, 1.0, 0.65)
+const LIFE_POPUP_OFFSET := Vector2(0.0, -Player.BODY_SIZE.y - 14.0)
+
+# The look of this kind of token: the picture (a tile picture), and the colours of its rim and its milled edge. A HealthPickup is a token of another colour.
+var texture_name := "token"
+var rim_color := RIM_COLOR
+var ridge_color := RIDGE_COLOR
 
 var _velocity := Vector2.ZERO
 var _falling := false
@@ -86,7 +92,7 @@ func _ready() -> void:
 	add_to_group(Groups.TOKENS)
 	_home = position
 	_t = _home.x * 0.01                       # each token spins and bobs at its own phase
-	_texture = SpriteLibrary.tile("token")
+	_texture = SpriteLibrary.tile(texture_name)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
@@ -100,7 +106,7 @@ func _physics_process(delta: float) -> void:
 	var player := _player_near()
 	if player != null:
 		if _touches(player):
-			_collect()
+			_collect(player)
 			return
 		_fly_to(player, delta)
 		return
@@ -120,7 +126,7 @@ func is_seen() -> bool:
 func _player_near() -> Player:
 	for p in get_tree().get_nodes_in_group(Groups.PLAYER):
 		var player := p as Player
-		if player != null and global_position.distance_to(_body_middle(player)) <= MAGNET_RANGE:
+		if player != null and _wants(player) and global_position.distance_to(_body_middle(player)) <= MAGNET_RANGE:
 			return player
 	return null
 
@@ -177,10 +183,10 @@ func _draw() -> void:
 	var front := Vector2(depth, 0.0)
 	var back := Vector2(-depth, 0.0)
 	var half_band := absf(depth)
-	draw_rect(Rect2(-half_band, -radius, half_band * 2.0, radius * 2.0), RIM_COLOR)         # the band between the two faces
+	draw_rect(Rect2(-half_band, -radius, half_band * 2.0, radius * 2.0), rim_color)         # the band between the two faces
 	for side in [front, back]:                              # and the rim of each face: an ellipse as wide as the face
 		draw_set_transform(side, 0.0, Vector2(squeeze, 1.0))
-		FlatShapes.disc(self, Vector2.ZERO, radius, RIM_COLOR)
+		FlatShapes.disc(self, Vector2.ZERO, radius, rim_color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var visible_face := front if face >= 0.0 else back
 	var far_face := back if face >= 0.0 else front
@@ -189,16 +195,27 @@ func _draw() -> void:
 		for k in RIDGES:
 			var y := sin((float(k) + 0.5) / RIDGES * PI - PI / 2.0) * radius * RIDGE_REACH
 			var reach := squeeze * sqrt(maxf(radius * radius - y * y, 0.0))
-			draw_line(Vector2(visible_face.x + wall_side * reach, y), Vector2(far_face.x + wall_side * reach, y), RIDGE_COLOR, RIDGE_WIDTH)
+			draw_line(Vector2(visible_face.x + wall_side * reach, y), Vector2(far_face.x + wall_side * reach, y), ridge_color, RIDGE_WIDTH)
 	draw_set_transform(visible_face, 0.0, Vector2(face * SCALE, SCALE))
 	draw_texture(_texture, -_texture.get_size() / 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _collect() -> void:
+func _collect(player: Player) -> void:
 	_collected = true
 	remove_from_group(Groups.TOKENS)
-	Wallet.add(VALUE)
-	ScorePopups.add_text("+%d" % VALUE, global_position, POPUP_COLOR)
+	_award(player)
 	Sfx.play(get_tree(), Sfx.CLICK)
 	queue_free()
+
+
+## What picking it up gives. A token is a coin: it goes in the wallet, and every thousand picked up give a life (the "+1" of that floats up above the player's head). A kind of token that is
+## something else (HealthPickup) does its own.
+func _award(player: Player) -> void:
+	GameStats.coin_collected(VALUE, player.global_position + LIFE_POPUP_OFFSET)
+	ScorePopups.add_text("+%d" % VALUE, global_position, POPUP_COLOR)
+
+
+## True if this player may pick it up (a pickup that is only wanted when it can be used says no otherwise).
+func _wants(_player: Player) -> bool:
+	return true

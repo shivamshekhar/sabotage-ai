@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of the health system: spikes damage, death at 0, respawn with full health. Exits non-zero on failure.
+## Headless test of the health system: spikes damage, death at 0, and standing up again with full health (not in the spikes that killed them: Level.respawn_point()). Exits non-zero on failure.
 ## Run: godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/health_test.gd
 
 var main: Node
@@ -30,7 +30,7 @@ func _process(_d: float) -> bool:
 		min_health = mini(min_health, player.health)
 		if frames % 20 == 0:
 			print("f=", frames, " health=", player.health, " pos=(", int(player.global_position.x), ",", int(player.global_position.y), ") hazards=", player.hazard_count)
-		if player.global_position.distance_to(player.spawn) < 5.0 and not respawned and frames > 10:
+		if min_health == 0 and not player.is_dead() and player.health == player.max_health and not respawned and frames > 10:
 			respawned = true
 			print("RESPAWNED at frame ", frames, " health=", player.health, " (lowest seen: ", min_health, ")")
 		if frames == 600:

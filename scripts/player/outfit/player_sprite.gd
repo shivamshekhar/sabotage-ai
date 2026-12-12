@@ -90,6 +90,8 @@ var _expression_left := 0.0         # seconds until it ends
 var _expression_gap := 0.0          # seconds until the next one starts
 var _rng := RandomNumberGenerator.new()
 var _flinch_tween: Tween
+var _lying := false        # shown lying on the ground (dead): see lie_down()
+var _stars: DizzyStars     # the stars going round the head while lying (see lie_down())
 var _blink_tween: Tween
 
 
@@ -110,6 +112,8 @@ static func base_scale(tex: Texture2D) -> float:
 ## state: idle | walk | jump | fall | climb | climb_idle | hurt | throw_windup | throw_release | shoot (the pictures of each: CharacterPoses). A standing hero
 ## breathes, blinks now and then and sometimes glances aside; a firing one vibrates a little with the recoil.
 func update_pose(state: StringName, facing: int, delta: float) -> void:
+	if _lying:
+		return                      # (dead: the rest of the step in which the hero died, spikes hurt in it, must not stand them up in the picture)
 	_clock += delta
 	flip_h = facing < 0
 	if character == CharacterPoses.CHARACTER_HERO and _outfit_version != Wardrobe.version:      # (the player has put on something else)
@@ -187,6 +191,8 @@ func ball_centre(facing: int) -> Vector2:
 
 ## Blink animation: pulse the sprite's alpha for `duration` seconds, then restore it.
 func blink(duration: float) -> void:
+	if _lying:
+		return
 	if _blink_tween:
 		_blink_tween.kill()
 	modulate.a = 1.0
@@ -199,6 +205,8 @@ func blink(duration: float) -> void:
 ## Recoil on a hit: snap back (lean away from facing, squash) with a red flash,
 ## then spring back to normal. Pair with the "hurt" pose.
 func flinch(facing: int) -> void:
+	if _lying:
+		return
 	if _flinch_tween:
 		_flinch_tween.kill()
 	rotation = -facing * FLINCH_LEAN
@@ -210,6 +218,60 @@ func flinch(facing: int) -> void:
 	_flinch_tween.tween_property(self, "scale", Vector2(_base_scale, _base_scale), FLINCH_TIME) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_flinch_tween.tween_property(self, "self_modulate", Color.WHITE, FLINCH_TIME * 0.75)
+
+
+# LYING_LIFT: how high (px) the middle of the figure is above the ground when it lies down (about half the figure's thickness). LYING_SHIFT: how far (px) behind where it stood the middle of the
+# lying figure is (it falls backwards). DEAD_TINT: the colour it is shaded with, a little grey.
+const LYING_LIFT := 24.0
+const LYING_SHIFT := 36.0
+const DEAD_TINT := Color(0.8, 0.8, 0.86)
+
+# DEAD_HEAD: where the face is in the dead picture, from the middle of the picture (picture px): the stars go round above it. STARS_LIFT: how far (px of the world) above that they go round.
+const DEAD_HEAD := Vector2(4.7, -9.8)
+const STARS_LIFT := 70.0
+
+
+## Lie on the ground, on the back, head away from the way it faced (`facing` 1 right, -1 left): the picture of a hit, turned onto its back and a little grey. See stand_up().
+func lie_down(facing: int) -> void:
+	if _flinch_tween != null:
+		_flinch_tween.kill()
+	if _blink_tween != null:
+		_blink_tween.kill()
+	_lying = true
+	flip_h = facing < 0
+	_set_pose(CharacterPoses.DEAD_POSE if CharacterPoses.table(character).has(&"dead") else CharacterPoses.HURT_POSE)
+	scale = Vector2(_base_scale, _base_scale)
+	rotation = -float(facing) * PI / 2.0
+	position = Vector2(-float(facing) * LYING_SHIFT, -LYING_LIFT)
+	self_modulate = DEAD_TINT
+	modulate.a = 1.0
+	_circle_stars_over_head()
+
+
+## Stars go round above the head of the one lying there: a child that is turned back (and not scaled) against this picture's turn, so the circle stays flat on screen.
+func _circle_stars_over_head() -> void:
+	if _stars != null:
+		_stars.queue_free()
+	_stars = DizzyStars.new()
+	var head := Vector2(-DEAD_HEAD.x if flip_h else DEAD_HEAD.x, DEAD_HEAD.y)
+	_stars.position = head + Vector2(0.0, -STARS_LIFT).rotated(-rotation) / scale.x
+	_stars.rotation = -rotation
+	_stars.scale = Vector2.ONE / scale
+	add_child(_stars)
+
+
+## Stand up again (after lie_down()).
+func stand_up() -> void:
+	_lying = false
+	if _stars != null:
+		_stars.queue_free()
+		_stars = null
+	rotation = 0.0
+	position = Vector2(0.0, _rest_y)
+	scale = Vector2(_base_scale, _base_scale)
+	self_modulate = Color.WHITE
+	modulate.a = 1.0
+	_pose_name = ""
 
 
 func _set_pose(pose: String) -> void:

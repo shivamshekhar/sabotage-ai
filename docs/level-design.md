@@ -44,7 +44,7 @@ the last one it starts again.
 | `level_01_05` | BOSS: RAM SALTMAN | the boss fight (RAM Saltman), 1-5                                                                                                                |
 | `test`        | TEST LEVEL        | a sandbox built in code (`LevelData.test_level()`) that the automated tests rely on; do not change it                                            |
 
-Levels 1-1 to 1-4 each have **three laser gates a quarter of the way apart**, from start to exit, and unlocking a gate's computer is the only checkpoint there is. Keep them even when you change a level.
+Levels 1-1 to 1-4 each have **three laser gates a quarter of the way apart**, from start to exit, and unlocking a gate's computer opens the way (there are no checkpoints: a death respawns you where you fell). Keep them even when you change a level.
 
 Pick one with `LEVEL=<id>` (for example `LEVEL=level_01_03 godot --path .`). `tools/level_cli.sh list` shows them all.
 
@@ -85,7 +85,7 @@ Keep steps and gaps comfortably inside them. `tools/tests/lib/level_solver.gd` s
 level tests and `tools/level_cli.sh solve` use it to prove a level can be finished and has no dead ends. To print and solve one
 level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools/dev/solve_level.gd`.
 
-## Hazards, enemies, checkpoints
+## Hazards, enemies, respawning
 
 - **Flame jets** (`flame_jet`) burn the player in turns (set how long they burn, how long they are off and a start offset in the editor; turn one to put it on a ceiling or a wall). Touching a jet costs 10 health at once and sets the player alight. In a low tunnel there is no jumping over them: make the gaps long enough to run through.
 - **Spikes** (`^` floor, `v` ceiling) and **buzzsaws** (`Z`, in the floor) hurt for 20 health points. **Deadly pits** (`A` toxic waste, `F` lava, `N` nuclear waste,
@@ -94,7 +94,7 @@ level: `LEVEL=level_01_02 godot_console --headless --path . --script res://tools
   fall-death height also kills.
 - **AI Bros** (`B`) need flat ground to pace on, at least 2 tiles high (in a corridor that low neither they nor the player have room to jump); the builder and the validator report a Bro without room.
 - **Searcher drones** (`D` saucer, `Q` quadcopter, `U` orb sentry, `Y` hunter wing) hover in the middle of their tile: put them in open air, about three or four tiles above where the player walks, so that their light reaches the floor (it reaches 300 px) and there is room for their beat (160 px either side).
-- **Checkpoints** are the gate computers: unlocking one makes it the place you respawn. Before the first, you respawn at the level's start.
+- **There are no checkpoints.** You respawn where you died; after a pit, on the nearest safe ground to its left (clear of hazards and enemies).
 - **Falling ledges** (`ledge_falling`) give way 0.5 s after being stood on (select a tile in the editor to change its delay) and come back only when the player dies: never leave one as the only way back from a place a player
   survives falling to.
 
@@ -123,6 +123,6 @@ The hero is the `player` character (our own art in `assets/characters/saboteur/`
 
 ## Laser gates and power-up boxes
 
-A laser gate is a checkpoint the player chooses to clear: unlocking its computer sets the respawn point. A level may offer a harder route past a gate that rewards the player (with tokens, say); where there should be none, fill the corridor from the floor to the slab above it and run a pillar of ground up to the ceiling.
+A laser gate is an obstacle the player chooses to clear by unlocking its computer. A level may offer a harder route past a gate that rewards the player (with tokens, say); where there should be none, fill the corridor from the floor to the slab above it and run a pillar of ground up to the ceiling.
 
 A level may have power-up boxes (none, one or several; tile `powerup_box`, group "Pickups"): none is required. Where a box goes is up to the designer (a good one is a challenge: over a pit or gap, a tile or two past a ledge's end and two rows above it, so the player jumps from the ledge to come down on it). `powerup_levels_test` checks, for every box in a level that is not a boss arena, that a player on foot can reach it.

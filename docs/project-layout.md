@@ -22,7 +22,7 @@ scripts/                    CODE
     combat/                 Projectile (a thrown object's arc: the player, enemies, the boss and the mech all use it), DamageOverTime (poison, burning)
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
     util/                   SpriteLibrary (how a tile / machine / pose / projectile name becomes a file), Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator: small helpers
-  core/                     The program itself: main.gd (wires level, player, camera, touch UI), input_setup.gd, game_stats.gd (score, what is carried on), music_player.gd, game_exit.gd, profanity_filter.gd, debug_mode.gd + debug_options.gd (the debug build)
+  core/                     The program itself: main.gd (starts a level: builds it in steps behind the loading screen, then wires level, player, camera, touch UI), load_sequence.gd (those steps and the loading bar's progress), input_setup.gd, game_stats.gd (score, what is carried on), music_player.gd, game_exit.gd, profanity_filter.gd, debug_mode.gd + debug_options.gd (the debug build)
   save/                     Everything remembered between runs (files in user://): Wallet (tokens, purchases), Progress (cleared levels), PlayerProfile (the hero's name), Settings + KeyBindings, Wardrobe (the outfit worn), Loadout (the equipped light attack)
   player/                   The hero
     player.gd               Movement, ladders, health/damage, respawn, vehicle hooks; player_status.gd, player_shadow.gd
@@ -40,13 +40,15 @@ scripts/                    CODE
     level_file.gd           Reads, writes and checks level files (*.sablevel.json, tiles as CSV numbers)
     level_grid.gd           The map as a grid, for building and checking
     tile_registry.gd        The registry of every tile kind (assets/data/tile_registry.json)
-    background.gd           Parallax background (5 layers, each in up to 3 variants that take turns; blinking LEDs)
+    background.gd           Parallax background (5 layers, each in up to 3 variants that take turns; blinking LEDs) and the props on it
+    background_prop.gd      One moving thing of a background (spin, sway, slide, frames, pulse, scroll, particles); asleep while far from the screen
     exit_door.gd            The exit door: slides open, takes the player in, finishes the level (also on the title screen)
     falling_ledge.gd        A ledge that falls away when stood on
     machine_fans.gd, machine_screens.gd   GENERATED (by generate_machines.py): where each machine's fans and monitor screens sit
     monitor_screen.gd       The live monitor displays (graph, "AI job" terminal, oscilloscope)
   ui/                       Interface
     hud/                    Hud (score, level number), PauseButton + PauseMenu, TouchControls (on-screen buttons for phones)
+    loading_screen.gd       The screen with the level's name and a progress bar that covers the game while a level is built
     panels/                 The windows: SettingsPanel, LevelsPanel, WardrobePanel (CUSTOMIZE), ShopPanel, ProfilePanel, DebugPanel, ConfirmDialog, NameDialog
     minigames/              The unlock puzzle window (HackPopup, HackStyle) and the puzzles
     title/                  The title screen: TitleScreen (the scene), TitleBackdrop (the distant out-of-focus view), TitleMenu, TitleBro

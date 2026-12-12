@@ -5,10 +5,6 @@ extends Node2D
 
 signal goal_reached
 
-## Emitted when the player unlocks a computer's gate, the only thing that makes a checkpoint; `position` is where they
-## will respawn from now on (the feet position on the floor in front of the computer).
-signal checkpoint_reached(position: Vector2)
-
 # MAP BASICS.
 
 # T: size of one map tile in pixels (tiles are square). The art, the colliders, the player's
@@ -16,6 +12,9 @@ signal checkpoint_reached(position: Vector2)
 # (column c, row r) is (c * T, r * T). Changing it only makes sense together with all the
 # art (the Kenney tiles are drawn at a fixed size) and the jump limits in README.md.
 const T := 70
+
+# START_MARK: the character in a level map that marks where the hero starts (the tile is empty air).
+const START_MARK := "P"
 
 # SOLID: the map characters that are solid, i.e. get a collider and block the player: ground
 # '#', metal crate 'X', orange crate 'O', and '@' for a solid block of a kind that has an entry in
@@ -204,6 +203,16 @@ var _glow_tex: GradientTexture2D
 var _glow_mat: CanvasItemMaterial
 
 
+# TILE_ROWS_PER_STEP: how many rows of the map are built in one step of the loading (the tiles are the longest part of building a level: a few rows at a time, so that the loading bar keeps moving).
+const TILE_ROWS_PER_STEP := 2
+
+var _kept: Array[Resource] = []       # pictures read in advance (the loading reads them one at a time, and this keeps them until the level uses them)
+
+
+## Set before adding the level to the tree: `_ready()` then only reads the level's data, and the caller runs build_steps() to build it (see there).
+var defer_build := false
+
+
 func _ready() -> void:
 	child_entered_tree.connect(_watch_token)
 	LevelData.gravity_scale = 1.0
@@ -224,18 +233,168 @@ func _ready() -> void:
 	world_h = _map.size() * T
 
 	add_child(sleeper)
-	_build_backdrop()
-	_build_side_padding()
-	_build_tiles()
-	_build_solid_colliders()
-	_build_ledges()
-	_build_falling_ledges()
-	_build_barriers()
-	_build_ladders()
-	_build_lasers()
-	_build_terminals()
-	_build_pits()
-	_batch.flush(self)
+	if not defer_build:
+		for step in build_steps():
+			(step["call"] as Callable).call()
+
+
+# HEALTH_PICKUPS: the least and the most health pickups put in a level at random places (see place_health_pickups()). HAZARD_CLEARANCE / ENEMY_CLEARANCE / START_CLEARANCE: how many tiles away from a
+# hazard (a deadly pit, spikes, a buzzsaw, a flame jet, a laser gate), from an enemy and from where the player starts and the exit door a pickup must be.
+const HEALTH_PICKUPS := Vector2i(4, 5)
+const HAZARD_CLEARANCE := 3
+const ENEMY_CLEARANCE := 3
+const START_CLEARANCE := 4
+
+## Set to a number (0 or more) to make the random places of the health pickups the same every time (the tests); -1 makes them different each time a level is played.
+static var pickup_seed := -1
+
+
+## Put HEALTH_PICKUPS.x to HEALTH_PICKUPS.y health pickups (see HealthPickup) in the level, each at a random spot on a floor: the level is cut into as many equal parts along its length as there
+## are pickups and one is put in each (so they are spread out, not bunched), at a spot with a floor under it and room above it, a flat stretch of at least two tiles, and clear of hazards,
+## enemies, the start and the exit (HAZARD_CLEARANCE, ENEMY_CLEARANCE, START_CLEARANCE). Returns where they were put (the middle of each coin).
+func place_health_pickups() -> Array[Vector2]:
+	var placed: Array[Vector2] = []
+	if DisplayServer.get_name() == "headless" and pickup_seed < 0:
+		return placed              # (a headless run is the tests: a pickup at a random place would heal a hurt player in a test that is about something else; they set pickup_seed)
+	var rng := RandomNumberGenerator.new()
+	if pickup_seed >= 0:
+		rng.seed = pickup_seed
+	else:
+		rng.randomize()
+	var count := rng.randi_range(HEALTH_PICKUPS.x, HEALTH_PICKUPS.y)
+	var blocked := _tiles_to_keep_clear_of()
+	var spots: Array[Vector2i] = []
+	for r in range(1, _map.size() - 1):
+		for c in range(1, _map[r].length() - 1):
+			if _is_pickup_spot(c, r) and not blocked.has(Vector2i(c, r)):
+				spots.append(Vector2i(c, r))
+	var cols := _map[0].length()
+	for part in count:
+		var from := cols * part / count
+		var to := cols * (part + 1) / count
+		var here := spots.filter(func(cell: Vector2i) -> bool: return cell.x >= from and cell.x < to)
+		if here.is_empty():
+			continue
+		var cell: Vector2i = here[rng.randi_range(0, here.size() - 1)]
+		var at := Vector2((cell.x + 0.5) * T, (cell.y + 0.5) * T)
+		HealthPickup.lie_at(self, at)
+		placed.append(at)
+	return placed
+
+
+## A spot a health pickup may lie at: an empty tile with a floor under it (a block or a ledge) and an empty tile over it, and the floor goes on at the side (not a lone pillar).
+func _is_pickup_spot(c: int, r: int) -> bool:
+	if _cell(c, r) != "." or _cell(c, r - 1) != ".":
+		return false
+	var floor_here := _is_solid(c, r + 1) or _cell(c, r + 1) == "="
+	var floor_beside := _is_solid(c + 1, r + 1) or _cell(c + 1, r + 1) == "=" or _is_solid(c - 1, r + 1) or _cell(c - 1, r + 1) == "="
+	return floor_here and floor_beside
+
+
+## Every tile a health pickup must not be on: those within HAZARD_CLEARANCE tiles of a hazard (a deadly pit, spikes, a buzzsaw, a flame jet, a laser gate), within ENEMY_CLEARANCE of an enemy or
+## the exit, and within START_CLEARANCE of where the player starts (the last two only if `with_enemies_and_start`: a respawn is not kept from the start). A set of tiles (a Dictionary with a true for each).
+func _tiles_to_keep_clear_of(with_enemies_and_start := true) -> Dictionary:
+	var pits := {}
+	for kind in SpriteLibrary.PIT_KINDS:
+		pits[SpriteLibrary.PIT_KINDS[kind]] = true
+	var blocked := {}
+	for r in _map.size():
+		for c in _map[r].length():
+			var ch := _map[r][c]
+			var kind := TileRegistry.kind_for_char(_kinds[r][c]) if _kinds[r][c] != ch else {}
+			if "^vZ".contains(ch) or pits.has(ch) or (ch >= "1" and ch <= "9") or str(kind.get("behavior", "")) == "flame_jet":
+				_block_around(blocked, c, r, HAZARD_CLEARANCE)
+			elif with_enemies_and_start and (ch == "B" or ch == "E" or DroneSkin.CHARS.has(ch)):
+				_block_around(blocked, c, r, ENEMY_CLEARANCE)
+	if with_enemies_and_start:
+		_block_around(blocked, floori(spawn.x / T), floori(spawn.y / T) - 1, START_CLEARANCE)
+	return blocked
+
+
+## Mark the tiles less than `clearance` tiles from (c, r) (a square round it) in `blocked`.
+func _block_around(blocked: Dictionary, c: int, r: int, clearance: int) -> void:
+	for dr in range(1 - clearance, clearance):
+		for dc in range(1 - clearance, clearance):
+			blocked[Vector2i(c + dc, r + dr)] = true
+
+
+# RESPAWN_FLOOR_REACH: how many rows below where the player died a floor is looked for (they died on the ground or a little above it; further down they were in the air over a drop).
+const RESPAWN_FLOOR_REACH := 3
+
+## Where the player stands up again after dying at `point` (the feet) from `cause` ("pit" for a deadly pit, else "health" or "fall"): where they died, if that is a safe spot (on a floor, clear of
+## hazards and enemies, see HAZARD_CLEARANCE and ENEMY_CLEARANCE); if not (they fell into a pit, died in the air over a drop, or next to what killed them) the nearest safe spot to the left of it
+## (safe_spot_left_of()). The level's start if there is none.
+func respawn_point(cause: String, point: Vector2) -> Vector2:
+	var hazards := _tiles_to_keep_clear_of(false)
+	if cause != "pit":
+		var column := floori(point.x / T)
+		var death_row := floori((point.y - 1.0) / T)
+		for row in range(death_row, death_row + RESPAWN_FLOOR_REACH + 1):
+			if _is_safe_spot(column, row, hazards):
+				return Vector2(point.x, point.y if row == death_row else float((row + 1) * T))
+	return safe_spot_left_of(point, hazards)
+
+
+## The nearest safe spot to the left of `point` (looking at each column in turn, the row nearest to point's), then (if there is none) to the right, or the start if there is none at all: a spot with
+## a floor under it and room above it, clear of hazards (`hazards`, from _tiles_to_keep_clear_of(false), made if it is not given) and of the enemies there are now.
+func safe_spot_left_of(point: Vector2, hazards: Dictionary = {}) -> Vector2:
+	if hazards.is_empty():
+		hazards = _tiles_to_keep_clear_of(false)
+	var column := floori(point.x / T)
+	var row := floori((point.y - 1.0) / T)
+	var cols := _map[0].length()
+	for c in range(mini(column, cols - 1), -1, -1):
+		var best := -1
+		for r in range(1, _map.size() - 1):
+			if _is_safe_spot(c, r, hazards) and (best < 0 or absi(r - row) < absi(best - row)):
+				best = r
+		if best >= 0:
+			return Vector2((c + 0.5) * T, (best + 1) * T)
+	for c in range(column + 1, cols):                         # (nothing to the left: the nearest one to the right)
+		for r in range(1, _map.size() - 1):
+			if _is_safe_spot(c, r, hazards):
+				return Vector2((c + 0.5) * T, (r + 1) * T)
+	return spawn
+
+
+## True if a player may stand up at the tile (c, r): empty with room above, a floor under it (a block or a ledge), clear of `hazards` and of every enemy now alive (ENEMY_CLEARANCE tiles).
+func _is_safe_spot(c: int, r: int, hazards: Dictionary) -> bool:
+	if not _is_open(c, r) or not _is_open(c, r - 1) or hazards.has(Vector2i(c, r)):
+		return false
+	if not (_is_solid(c, r + 1) or _cell(c, r + 1) == "="):
+		return false
+	var middle := Vector2((c + 0.5) * T, (r + 0.5) * T)
+	for enemy in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		if enemy is Node2D and absf((enemy as Node2D).global_position.x - middle.x) < ENEMY_CLEARANCE * T and absf((enemy as Node2D).global_position.y - middle.y) < ENEMY_CLEARANCE * T:
+			return false
+	return true
+
+
+## The work of building the level, in the pieces it is done in: run them one after the other (in this order) before using the level. `_ready()` does it all at once unless `defer_build` is set, which
+## is what Main does behind a loading screen, a piece at a time (see LoadSequence), so that building a level never makes a frame of the game long. Each piece has the name it is told by in the loading report.
+func build_steps() -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	for path in LevelBackground.picture_paths(LevelData.background_dir(level_id)):        # (the pictures of the background are read one at a time: they are what takes longest)
+		steps.append({"name": "background pictures", "call": func() -> void: _kept.append(load(path))})
+	steps.append_array([
+		{"name": "background", "call": _build_backdrop},
+		{"name": "edges", "call": _build_side_padding},
+	])
+	for first in range(0, _map.size(), TILE_ROWS_PER_STEP):
+		steps.append({"name": "tiles", "call": _build_tile_rows.bind(first, first + TILE_ROWS_PER_STEP)})
+	steps.append_array([
+		{"name": "colliders", "call": _build_solid_colliders},
+		{"name": "ledges", "call": _build_ledges},
+		{"name": "falling ledges", "call": _build_falling_ledges},
+		{"name": "barriers", "call": _build_barriers},
+		{"name": "ladders", "call": _build_ladders},
+		{"name": "laser gates", "call": _build_lasers},
+		{"name": "terminals", "call": _build_terminals},
+		{"name": "pits", "call": _build_pits},
+		{"name": "health pickups", "call": place_health_pickups},
+		{"name": "batched tiles", "call": func() -> void: _batch.flush(self)},
+	])
+	return steps
 
 
 # ---------- map helpers ----------
@@ -250,6 +409,12 @@ func _cell(c: int, r: int) -> String:
 	if r < 0 or r >= _map.size() or c < 0 or c >= _map[r].length():
 		return "#"  # out of bounds counts as solid wall
 	return _map[r][c]
+
+
+## True if the tile (c, r) is empty air: nothing in it but, at most, the mark of where the hero starts.
+func _is_open(c: int, r: int) -> bool:
+	var cell := _cell(c, r)
+	return cell == "." or cell == START_MARK
 
 
 func _is_solid(c: int, r: int) -> bool:
@@ -338,8 +503,9 @@ func _ground_name(c: int, r: int) -> String:
 
 # ---------- building ----------
 
-func _build_tiles() -> void:
-	for r in _map.size():
+## Build the tiles of the rows `first` up to (not including) `end` of the map.
+func _build_tile_rows(first: int, end: int) -> void:
+	for r in range(first, mini(end, _map.size())):
 		for c in _map[r].length():
 			match _map[r][c]:
 				"#":
@@ -375,7 +541,7 @@ func _build_tiles() -> void:
 					_add_light(lamp, c, LAMP_LENS, LIGHT_GREEN, 70.0)
 				"c": _decor("canister_blue_vertical" if c % 2 == 0 else "canister_yellow_vertical", c, r, -3)
 				"~": _place(_run_name("slime_floor", "~", c, r, true), c, r, -1)
-				"P": spawn = Vector2((c + 0.5) * T, (r + 1) * T)
+				START_MARK: spawn = Vector2((c + 0.5) * T, (r + 1) * T)
 				"E": _build_exit(c, r)
 				"B": _spawn_bro(c, r)
 				_:
@@ -420,6 +586,8 @@ func _build_generic(kind: Dictionary, c: int, r: int) -> void:
 			pass
 		"barrier":   # an invisible wall: the collider comes from the '|' in the physics map; nothing is drawn
 			pass
+		"health_pickup":   # a health pickup put here by hand (the random ones are place_health_pickups())
+			HealthPickup.lie_at(self, Vector2((c + 0.5) * T, (r + 0.5) * T))
 		"token":     # a Token lying in the level (the player picks it up; see Token)
 			Token.place(self, Vector2((c + 0.5) * T, (r + 0.5) * T))      # (watched by _watch_token())
 		"powerup":   # a floating box: jump on it for a vehicle (not solid, so nothing in the physics map)
@@ -713,7 +881,6 @@ func _build_terminals() -> void:
 		_terminals.append({
 			"rect": body.grow_individual(TERMINAL_REACH, 0, TERMINAL_REACH, 0),
 			"laser": t["laser"], "game": t["game"], "hint": hint, "hint_home": hint.position,
-			"stand": Vector2(body.get_center().x, body.end.y),       # where a player who unlocked this computer comes back to: the floor in front of it
 		})
 
 
@@ -782,16 +949,9 @@ func set_laser(id: String, on: bool) -> void:
 		screen.set_locked(on)
 
 
-## The player beat the puzzle of the computer that runs the laser `id`: the field goes off, and the computer is the
-## player's checkpoint from now on (they respawn in front of it).
+## The player beat the puzzle of the computer that runs the laser `id`: the field goes off.
 func unlock_gate(id: String) -> void:
 	set_laser(id, false)
-	var player := _player_ref() as Player
-	for t in _terminals:
-		if t["laser"] == id and player != null:
-			player.spawn = t["stand"]
-			checkpoint_reached.emit(t["stand"])
-			return
 
 
 ## The player pressed "use" while standing at feet position `feet`. If that is in reach of a computer

@@ -16,6 +16,7 @@ Or one at a time (they exit non-zero on failure):
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/controls_test.gd # key bindings, Space vs Up, no-op actions
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/ladder_test.gd   # ladder rules
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/health_test.gd   # damage, death, respawn
+# also player/death_test.gd (lying, loading screen, respawn spot), player/lives_test.gd (lives and +1 life per 1000 coins), hazards/health_pickup_test.gd (the +20 HP coin and its 4-5 places per level)
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/touch_test.gd    # D-pad + 4 buttons
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/fans_test.gd     # machine fans spin, on their housings
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/screens_test.gd  # live monitors: layout, text fit, the AI job
@@ -25,6 +26,7 @@ godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/leve
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/player/fall_test.gd     # fall death, level selection
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/falling_ledge_test.gd      # the falling ledge: flicker, sparks, falls under the player, back on death
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/flame_jet_test.gd             # the flamethrower hose: off, warn, on in turns, three jets, burning, turned ones, start offset
+godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/loading_test.gd            # starting a level: the steps, the loading bar, the paused game behind it, being let go when ready
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/progress_test.gd           # cleared levels and the LEVELS window
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/ui/minigame_test.gd  # all 10 unlock puzzles: solvable, fair, fit the popup, random
 godot_console --headless --fixed-fps 60 --path . --script res://tools/tests/hazards/laser_test.gd    # laser walls, computers, the puzzle popup

@@ -25,6 +25,7 @@ static func play(parent: Node, frames: Array[Texture2D], at: Vector2, fps: float
 	a.z_index = DEPTH
 	parent.add_child(a)
 	a.global_position = at
+	a.reset_physics_interpolation()           # (made in a physics step, then moved: without this it is drawn for one frame sliding in from the world corner, a white flash in the background)
 	return a
 
 

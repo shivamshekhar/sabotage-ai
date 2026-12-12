@@ -11,11 +11,15 @@ const DEFAULT_FILE := "user://wallet.cfg"
 const SECTION := "wallet"
 const KEY_TOKENS := "tokens"
 const KEY_OWNED := "owned"
+const KEY_COLLECTED := "collected"
 
 static var file := DEFAULT_FILE
 
 ## How many Tokens the player has.
 static var tokens := 0
+
+## How many Tokens have been picked up in the levels in all, for ever (spending them in the shop does not lower it): every GameStats.COINS_PER_LIFE of them gives a life.
+static var collected := 0
 
 ## The ids of what has been bought (an outfit's id: see WardrobeCatalog.OUTFITS).
 static var owned: Array[StringName] = []
@@ -33,6 +37,15 @@ static func add(count: int) -> void:
 		return
 	tokens += count
 	_changed()
+
+
+## Tokens picked up in a level: they go in the wallet and are counted in `collected` (see GameStats.coin_collected(), which gives the lives they earn).
+static func collect(count: int) -> void:
+	_ensure_loaded()
+	if count <= 0:
+		return
+	collected += count
+	add(count)
 
 
 ## True if the wallet holds at least `price` Tokens.
@@ -70,6 +83,7 @@ static func grant(id: StringName) -> void:
 static func forget() -> void:
 	_loaded = true
 	tokens = 0
+	collected = 0
 	owned = []
 	version += 1
 
@@ -85,6 +99,7 @@ static func save() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, KEY_TOKENS, tokens)
+	cfg.set_value(SECTION, KEY_COLLECTED, collected)
 	cfg.set_value(SECTION, KEY_OWNED, owned)
 	cfg.save(file)
 
@@ -99,5 +114,6 @@ static func _ensure_loaded() -> void:
 	if cfg.load(file) != OK:
 		return
 	tokens = maxi(0, int(cfg.get_value(SECTION, KEY_TOKENS, 0)))
+	collected = maxi(tokens, int(cfg.get_value(SECTION, KEY_COLLECTED, tokens)))       # (a wallet from before lives were counted: what it holds counts)
 	for id in cfg.get_value(SECTION, KEY_OWNED, []):
 		owned.append(StringName(str(id)))

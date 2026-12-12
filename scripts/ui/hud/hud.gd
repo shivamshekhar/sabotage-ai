@@ -31,12 +31,19 @@ const TOKEN_ICON := 40.0
 const TOKEN_GAP := 40.0
 const TOKEN_COLOR := Color(0.5, 1.0, 0.65)
 
+# LIVES_ICON_SCALE: how many times bigger than its own pixels the hero's icon is shown in the lives counter (a whole number keeps the blocks even). LIVES_COLOR: the colour of the number.
+const LIVES_ICON_SCALE := 2.0
+const LIVES_COLOR := Color(1.0, 0.86, 0.45)
+
 # BUTTON_GAP: the space (px) between the level number and the menu button.
 const BUTTON_GAP := 22
 
 var _score_label: Label
 var _tokens_label: Label
 var _shown_tokens := -1
+var _lives_label: Label
+var _shown_lives := -1
+var _lives_icon: TextureRect
 var _stage_label: Label
 var _shown_score := -1
 var _pending_stage := ""
@@ -72,6 +79,11 @@ func _ready() -> void:
 	token_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(token_gap)
 	_tokens_label = _token_counter(row)
+	var lives_gap := Control.new()
+	lives_gap.custom_minimum_size = Vector2(TOKEN_GAP, 0.0)
+	lives_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lives_gap)
+	_lives_label = _lives_counter(row)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,6 +115,26 @@ func _token_counter(row: HBoxContainer) -> Label:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(icon)
 	var count := _label("0", VALUE_SIZE, TOKEN_COLOR, HORIZONTAL_ALIGNMENT_LEFT)
+	line.add_child(count)
+	return count
+
+
+## The lives counter: the hero (a tiny pixelated figure) and "x" and how many lives the player has (GameStats.lives, the one being played included). Returns the number's label.
+func _lives_counter(row: HBoxContainer) -> Label:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	_lives_icon = TextureRect.new()
+	_lives_icon.name = "LivesIcon"
+	_lives_icon.texture = LifeIcon.texture()
+	_lives_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST       # (the blocks of the icon show: it is a pixel picture)
+	_lives_icon.custom_minimum_size = LifeIcon.texture().get_size() * LIVES_ICON_SCALE
+	_lives_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lives_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_lives_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(_lives_icon)
+	var count := _label("x 4", VALUE_SIZE, LIVES_COLOR, HORIZONTAL_ALIGNMENT_LEFT)
 	line.add_child(count)
 	return count
 
@@ -150,10 +182,12 @@ func refresh() -> void:
 	_score_label.text = "%06d" % _shown_score
 	_shown_tokens = Wallet.tokens
 	_tokens_label.text = str(_shown_tokens)
+	_shown_lives = GameStats.lives
+	_lives_label.text = "x %d" % _shown_lives
 
 
 func _process(_delta: float) -> void:
-	if _shown_score != GameStats.score or _shown_tokens != Wallet.tokens:
+	if _shown_score != GameStats.score or _shown_tokens != Wallet.tokens or _shown_lives != GameStats.lives:
 		refresh()
 
 

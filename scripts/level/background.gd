@@ -45,21 +45,140 @@ const MID_LEDS_TINT := Color(0.52, 0.58, 0.78)
 # CABLES_TINT: the ceiling cables and support columns layer.
 const CABLES_TINT := Color(0.46, 0.50, 0.64)
 
+# FAR_SCROLL / MID_SCROLL / CABLES_SCROLL: how much of the camera's movement each layer follows (1 = as fast as the level, 0 = not at all): the further away, the slower.
+const FAR_SCROLL := 0.12
+const MID_SCROLL := 0.40
+const CABLES_SCROLL := 0.70
+
+# PROP_TINTS: the tint of the props of each layer: that of the layer's own pictures (the layers dim and cool what they hold so that it recedes: a prop must not be brighter than what it stands on).
+const PROP_TINTS := {"far": FAR_TINT, "mid": MID_TINT, "cables": CABLES_TINT}
+
+# PROPS_FOLDER / PROPS_FILE: where a background keeps its moving things (see BackgroundProp): a folder inside the background's folder, with the pictures and a list of them.
+const PROPS_FOLDER := "props"
+const PROPS_FILE := "props.json"
+
+# PROP_CHECK_INTERVAL: seconds between two looks at which props are near the screen. PROP_MARGIN: how far (px, on the layer) outside the screen a prop is still awake, so that it is
+# already moving when it comes into view.
+const PROP_CHECK_INTERVAL := 0.25
+const PROP_MARGIN := 160.0
+
 
 ## The folder (ending in "/") the layer images come from. Set before adding the node to the tree; Level sets it from
 ## LevelData.background_dir().
 var dir := LevelData.art_dir(LevelData.DEFAULT_ID) + LevelData.BACKGROUND_FOLDER + "/"
 
+var _layers := {}                       # layer name ("far", "mid", "cables") -> its Parallax2D
+var _prop_layers := {}                  # the same names -> the Parallax2D (that does not repeat) the props of that layer are in
+var _props: Array[BackgroundProp] = []
+var _clock := 0.0
+
 
 func _ready() -> void:
-	_layer("far", 0.12, -30, FAR_TINT)
-	_layer("mid_base", 0.40, -28, MID_TINT)
+	_layer("far", FAR_SCROLL, -30, FAR_TINT)
+	_layer("mid_base", MID_SCROLL, -28, MID_TINT)
 	# Two LED layers pulse in opposite phase so the racks look alive.
-	for s in _layer("mid_leds_a", 0.40, -27, MID_LEDS_TINT):
+	for s in _layer("mid_leds_a", MID_SCROLL, -27, MID_LEDS_TINT):
 		_pulse(s, 0.0)
-	for s in _layer("mid_leds_b", 0.40, -27, MID_LEDS_TINT):
+	for s in _layer("mid_leds_b", MID_SCROLL, -27, MID_LEDS_TINT):
 		_pulse(s, 0.9)
-	_layer("cables", 0.70, -26, CABLES_TINT)
+	_layer("cables", CABLES_SCROLL, -26, CABLES_TINT)
+	_layers = {"far": _layers.get("far"), "mid": _layers.get("mid_base"), "cables": _layers.get("cables")}
+	_make_props()
+	set_process(not _props.is_empty())
+
+
+## Wake the props near the screen and put the others to sleep, every PROP_CHECK_INTERVAL seconds (and at once at the start).
+func _process(delta: float) -> void:
+	_clock -= delta
+	if _clock <= 0.0:
+		_clock = PROP_CHECK_INTERVAL
+		check_props()
+
+
+## Look at the screen now: a prop is awake while any of its repeats on its layer is within PROP_MARGIN of what the camera shows.
+func check_props() -> void:
+	if get_viewport() == null:
+		return
+	var view := get_viewport().get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var repeat := Vector2(TILE_W * variants_in(dir), TILE_H)
+	for prop in _props:
+		# (a Parallax2D moves its content by (1 - scroll_scale) times the top-left corner of the view, so that is where the middle of the view is on the layer)
+		var scroll: float = (_layers[prop.layer] as Parallax2D).scroll_scale.x
+		var centre := view.get_center() - global_position - (1.0 - scroll) * (view.position - global_position)
+		var reach := (view.size + prop.area.size) / 2.0 + Vector2.ONE * PROP_MARGIN
+		var offset := prop.area.get_center() - centre
+		var nearest := Vector2(wrapf(offset.x, -repeat.x / 2.0, repeat.x / 2.0), wrapf(offset.y, -repeat.y / 2.0, repeat.y / 2.0))
+		prop.shift_to(nearest - offset)                  # (the repeat of the layer that is nearest the camera: the only one the prop is drawn at)
+		prop.set_awake(absf(nearest.x) <= reach.x and absf(nearest.y) <= reach.y)
+
+
+## The layer the props of `layer` are in: a Parallax2D that moves like that layer but does not repeat (see BackgroundProp.shift_to()), drawn over its pictures.
+func _prop_layer(layer: String) -> Parallax2D:
+	if not _prop_layers.has(layer):
+		var source := _layers[layer] as Parallax2D
+		var p := Parallax2D.new()
+		p.scroll_scale = source.scroll_scale
+		p.z_index = source.z_index
+		add_child(p)
+		_prop_layers[layer] = p
+	return _prop_layers[layer]
+
+
+## How many props this background has, and how many are awake now (for the tests).
+func prop_count() -> int:
+	return _props.size()
+
+
+func awake_prop_count() -> int:
+	var count := 0
+	for prop in _props:
+		if prop.process_mode != Node.PROCESS_MODE_DISABLED:
+			count += 1
+	return count
+
+
+## The moving things of this background: the entries of props/props.json in its folder (none if it has no such file).
+func _make_props() -> void:
+	var path := dir + PROPS_FOLDER + "/" + PROPS_FILE
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("LevelBackground: %s is not a JSON object" % path)
+		return
+	var count := variants_in(dir)
+	for spec: Dictionary in (parsed as Dictionary).get("props", []):
+		if int(spec.get("variant", 0)) >= count or not _layers.has(str(spec.get("layer", "mid"))):
+			continue                    # (a folder with fewer pictures than the file was written for)
+		var prop := BackgroundProp.new()
+		if prop.setup(spec, dir + PROPS_FOLDER + "/"):
+			prop.modulate = MID_LEDS_TINT if bool(spec.get("additive", false)) else PROP_TINTS[prop.layer]        # (as dim and cool as the pictures round it; a light as bright as the LEDs)
+			_prop_layer(prop.layer).add_child(prop)
+			_props.append(prop)
+		else:
+			prop.free()
+
+
+## Every picture a background in the folder `dir` reads (its layers in all their variants, and the pictures of its props), as paths: a loading screen reads them one at a time in advance.
+static func picture_paths(dir: String) -> Array[String]:
+	var paths: Array[String] = []
+	for variant in variants_in(dir):
+		for layer in LAYERS:
+			paths.append(dir + image_name(layer, variant) + ".png")
+	var list := dir + PROPS_FOLDER + "/" + PROPS_FILE
+	if FileAccess.file_exists(list):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(list))
+		var seen := {}
+		if typeof(parsed) == TYPE_DICTIONARY:
+			for spec: Dictionary in (parsed as Dictionary).get("props", []):
+				var pictures: Array[String] = [str(spec.get("picture", ""))]
+				for part: Dictionary in spec.get("parts", []):           # (the parts of a linkage)
+					pictures.append(str(part.get("picture", "")))
+				for picture in pictures:
+					if picture != "" and not seen.has(picture):
+						seen[picture] = true
+						paths.append(dir + PROPS_FOLDER + "/" + picture + ".png")
+	return paths
 
 
 ## The name of a layer's picture number `variant` (0 is the plain name).
@@ -85,6 +204,7 @@ func _layer(image: String, scroll: float, z: int, tint: Color) -> Array[Sprite2D
 	p.z_index = z
 	add_child(p)
 
+	_layers[image] = p
 	var sprites: Array[Sprite2D] = []
 	for i in count:
 		var s := Sprite2D.new()

@@ -18,6 +18,9 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 import art_lib
+import hall_lib
+import hall_lib as hl
+from hall_lib import Canvas, glow_at, lerp, picture_name, rivets, shape_mask, slab, solid_part, wrap_blur
 
 W, H = 1280, 700
 SS = 2
@@ -46,109 +49,7 @@ RED = (255, 80, 70)
 HAZARD = (255, 206, 60)
 
 
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(len(a)))
-
-
-class Canvas:
-    """A picture drawn at SS times its size."""
-
-    def __init__(self, bg=(0, 0, 0, 0)):
-        self.im = Image.new("RGBA", (W * SS, H * SS), bg)
-        self.d = ImageDraw.Draw(self.im)
-
-    def box(self, x0, y0, x1, y1, fill, outline=None, r=0):
-        b = [x0 * SS, y0 * SS, x1 * SS - 1, y1 * SS - 1]
-        if r:
-            self.d.rounded_rectangle(b, radius=r * SS, fill=fill, outline=outline, width=SS if outline else 0)
-        else:
-            self.d.rectangle(b, fill=fill, outline=outline, width=SS if outline else 0)
-
-    def poly(self, pts, fill, outline=None):
-        self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=fill, outline=outline)
-
-    def line(self, pts, fill, width=1.0):
-        self.d.line([(x * SS, y * SS) for x, y in pts], fill=fill, width=max(1, int(width * SS)), joint="curve")
-
-    def disc(self, cx, cy, r, fill, outline=None):
-        self.d.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=fill, outline=outline, width=SS if outline else 0)
-
-    def oval(self, cx, cy, rx, ry, fill):
-        self.d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=fill)
-
-    def vgrad(self, x0, y0, x1, y1, top, bottom, mask=None):
-        """A vertical gradient in the rectangle (clipped to `mask`, a PIL "L" image of the whole canvas, if given)."""
-        strip = Image.new("RGBA", (max(1, round((x1 - x0) * SS)), max(1, round((y1 - y0) * SS))))
-        sd = ImageDraw.Draw(strip)
-        for y in range(strip.height):
-            sd.line([(0, y), (strip.width, y)], fill=lerp(top, bottom, y / max(1, strip.height - 1)) + (255,))
-        layer = Image.new("RGBA", self.im.size, (0, 0, 0, 0))
-        layer.paste(strip, (round(x0 * SS), round(y0 * SS)))
-        if mask is not None:
-            layer.putalpha(ImageChops.multiply(layer.getchannel("A"), mask))
-        self.im.alpha_composite(layer)
-
-    def mask(self):
-        return Image.new("L", self.im.size, 0)
-
-    def done(self):
-        return self.im.resize((W, H), Image.LANCZOS)
-
-
-def shape_mask(canvas, painter):
-    m = canvas.mask()
-    painter(ImageDraw.Draw(m))
-    return m
-
-
-def solid_part(c, x0, y0, x1, y1, top=STEEL, bottom=STEEL_LO, r=0):
-    """A steel block with a dark edge and a lit top-left lip."""
-    c.box(x0 - 1, y0 - 1, x1 + 1, y1 + 1, EDGE, r=r)
-    m = shape_mask(c, lambda d: d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS - 1, y1 * SS - 1], radius=r * SS, fill=255))
-    c.vgrad(x0, y0, x1, y1, top, bottom, m)
-    c.box(x0, y0, x1, y0 + 2, STEEL_HI, r=0)
-
-
-def rivets(c, x0, x1, y, step=14, color=(190, 170, 150)):
-    x = x0
-    while x <= x1:
-        c.disc(x, y, 1.5, EDGE)
-        c.disc(x, y, 1.0, color)
-        x += step
-
-
-def wrap_blur(im, radius):
-    """A blur that wraps on X (the layer still tiles) and does not leave dark fringes round transparent parts."""
-    if radius <= 0:
-        return im
-    arr = np.asarray(im.convert("RGBA"), np.float32)
-    arr[..., :3] *= arr[..., 3:4] / 255.0
-    tiled = np.concatenate([arr, arr, arr], axis=1)
-    pre = Image.fromarray(tiled.astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(radius))
-    out = np.asarray(pre, np.float32)[:, W:2 * W]
-    a = out[..., 3:4]
-    rgb = np.where(a > 0, out[..., :3] * 255.0 / np.maximum(a, 1.0), 0)
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA")
-
-
-def glow_at(c, x, y, rx, ry, color, strength=1.0, hot=None):
-    """A soft glow (and a hot core) for the LED layers."""
-    for k, (sx, sy, a) in enumerate(((1.0, 1.0, 0.22), (0.62, 0.62, 0.38), (0.32, 0.32, 0.7))):
-        layer = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
-        ImageDraw.Draw(layer).ellipse([(x - rx * sx) * SS, (y - ry * sy) * SS, (x + rx * sx) * SS, (y + ry * sy) * SS], fill=color + (int(255 * a * strength),))
-        c.im.alpha_composite(layer.filter(ImageFilter.GaussianBlur(max(2, rx * sx * 0.35) * SS)))
-    if hot:
-        c.oval(x, y, rx * 0.22, ry * 0.22, hot + (255,))
-
-
-def slab(c, floor_y, bottom=H):
-    """The floor slab seen edge-on, with a row of amber lights along it (like the other levels' halls)."""
-    c.vgrad(0, floor_y, W, bottom, (70, 58, 56), (22, 18, 20))
-    c.box(0, floor_y, W, floor_y + 3, (150, 124, 110))
-    c.box(0, floor_y + 3, W, floor_y + 5, EDGE)
-    for x in range(40, W, 80):
-        c.box(x, floor_y + 12, x + 12, floor_y + 18, (255, 168, 60))
-        c.box(x - 18, floor_y + 34, x + 30, floor_y + 38, (40, 32, 34))
+hall_lib.use_palette(EDGE, STEEL_HI, STEEL, STEEL_LO, DARK)
 
 
 # ---------------------------------------------------------------------------------------------------------------- mid layers
@@ -201,8 +102,29 @@ def blast_furnace(c, cx, floor):
     c.box(cx - 40, floor - 104, cx + 40, floor - 98, STEEL_HI)
 
 
-def conveyor(c, x0, x1, y, floor):
-    """A belt on legs with cross braces, rollers, and wafers and chips travelling along it."""
+# BELT_HOOD: the width of the housing at an end of the belt that the wafers go into and come out of (so they never end in thin air).
+BELT_HOOD = 30
+# ARM_SPAN: how far (left, right) of the robot arm's base the arm reaches over the belt as it swings from side to side. The wafers do not ride there (the arm picks them up and puts them down).
+ARM_SPAN = (-130, 130)
+
+
+def belt_pieces(lay):
+    """The stretches of the belt the wafers ride on, as (x0, x1) pairs: the belt between its two housings, less whatever is in front of it (the robot arm, the wafer store, an induction furnace), because a prop is
+    drawn over the still picture: it must stop where something covers the belt, so that the wafers look to go behind it. Also returns which ends have a housing (False where the belt ends under something)."""
+    x0, x1 = lay["belt"]
+    covers = [(lay["arm"] + ARM_SPAN[0], lay["arm"] + ARM_SPAN[1])]
+    if lay["store"] is not None:
+        covers.append((lay["store"], lay["store"] + 128))
+    covers += [(ix - 96, ix + 96) for ix in lay["inductions"]]
+    hoods = [not any(a <= x0 + BELT_HOOD and b >= x0 for a, b in covers), not any(a <= x1 and b >= x1 - BELT_HOOD for a, b in covers)]
+    pieces = [(x0 + (BELT_HOOD if hoods[0] else 0), x1 - (BELT_HOOD if hoods[1] else 0))]
+    for a, b in sorted(covers):
+        pieces = [seg for (s, e) in pieces for seg in ((s, min(e, a)), (max(s, b), e)) if seg[1] - seg[0] > 8]
+    return pieces, hoods
+
+
+def conveyor(c, x0, x1, y, floor, hoods=(True, True)):
+    """A belt on legs with cross braces and rollers (what rides on it is a prop: belt_items())."""
     for x in range(x0 + 20, x1, 90):
         solid_part(c, x, y + 14, x + 12, floor, STEEL, STEEL_LO)
         c.line([(x + 6, y + 30), (x + 96, floor - 4)], (60, 48, 48), 3)
@@ -211,27 +133,48 @@ def conveyor(c, x0, x1, y, floor):
     c.box(x0 + 4, y + 1, x1 - 4, y + 4, (150, 124, 110))
     for x in range(x0 + 14, x1 - 8, 22):                          # rollers under the belt
         c.disc(x, y + 11, 4, (30, 24, 26), outline=EDGE)
-    rng = random.Random(3)
-    x = x0 + 24
-    while x < x1 - 30:
-        kind = rng.choice(["wafer", "wafer", "chip", "tray"])
-        if kind == "wafer":
-            c.oval(x, y - 3, 22, 4.5, EDGE)
-            c.oval(x, y - 4, 20, 3.4, (200, 190, 200))
-            c.oval(x - 5, y - 5, 8, 1.4, (250, 244, 250))
-            x += 56
-        elif kind == "chip":
-            for k in range(3):
-                c.box(x + k * 16, y - 12, x + k * 16 + 12, y, EDGE)
-                c.box(x + k * 16 + 1, y - 11, x + k * 16 + 11, y - 1, (50, 52, 68))
-                for p in range(3):
-                    c.box(x + k * 16 + 2 + p * 4, y - 14, x + k * 16 + 4 + p * 4, y - 11, (190, 170, 150))
-            x += 66
-        else:
-            solid_part(c, x, y - 12, x + 40, y, (110, 92, 86), (64, 52, 50))
-            for k in range(4):
-                c.box(x + 4 + k * 9, y - 9, x + 9 + k * 9, y - 3, (190, 200, 210))
-            x += 62
+    for side, has in zip((0, 1), hoods):                          # the housings at the ends, with a slot at the belt
+        if has:
+            hx = x0 - 2 if side == 0 else x1 - BELT_HOOD + 2
+            solid_part(c, hx, y - 38, hx + BELT_HOOD, y + 4, (118, 98, 92), (64, 52, 50), r=3)
+            c.box(hx + (BELT_HOOD - 6 if side == 0 else 0), y - 18, hx + (BELT_HOOD if side == 0 else 6), y - 1, EDGE)
+            rivets(c, hx + 6, hx + BELT_HOOD - 6, y - 30, 12)
+
+
+# BELT_PERIOD: the width of the strip of wafers, chips and trays that rides the conveyor (a prop, see make_props): it repeats, so the belt never runs empty.
+BELT_PERIOD = 360
+BELT_PICTURE_H = 30         # its height; the belt's top is BELT_BASE px from the top of the strip
+BELT_BASE = 26
+
+
+def belt_items():
+    """The wafers, chips and trays on the belt, one period of them (they stay inside it, so the strip repeats without a join)."""
+    c = Canvas(size=(BELT_PERIOD, BELT_PICTURE_H))
+    y = BELT_BASE
+
+    def wafer(x):
+        c.oval(x, y - 3, 22, 4.5, EDGE)
+        c.oval(x, y - 4, 20, 3.4, (200, 190, 200))
+        c.oval(x - 5, y - 5, 8, 1.4, (250, 244, 250))
+
+    def chips(x):
+        for k in range(3):
+            c.box(x + k * 16, y - 12, x + k * 16 + 12, y, EDGE)
+            c.box(x + k * 16 + 1, y - 11, x + k * 16 + 11, y - 1, (50, 52, 68))
+            for p in range(3):
+                c.box(x + k * 16 + 2 + p * 4, y - 14, x + k * 16 + 4 + p * 4, y - 11, (190, 170, 150))
+
+    def tray(x):
+        solid_part(c, x, y - 12, x + 40, y, (110, 92, 86), (64, 52, 50))
+        for k in range(4):
+            c.box(x + 4 + k * 9, y - 9, x + 9 + k * 9, y - 3, (190, 200, 210))
+
+    wafer(32)
+    chips(78)
+    tray(150)
+    wafer(238)
+    wafer(292)
+    return c
 
 
 def lithography(c, x0, floor):
@@ -247,21 +190,68 @@ def lithography(c, x0, floor):
         c.box(x0 + 52, 305 + k * 10, x0 + 72, 311 + k * 10, col)
 
 
-def robot_arm(c, bx, floor, belt_y):
-    """A two-jointed arm on a base, with a gripper reaching down to the belt."""
+def robot_base(c, bx, floor, belt_y):
+    """The pedestal of the robot arm, with its hazard stripe. (The arm itself turns on it: it is a prop made of parts, see arm_parts().)"""
     solid_part(c, bx - 34, belt_y - 36, bx + 34, floor, STEEL, STEEL_LO)
     c.box(bx - 30, belt_y - 24, bx + 30, belt_y - 20, HAZARD)
-    c.line([(bx, belt_y - 36), (bx + 46, 392)], EDGE, 22)
-    c.line([(bx, belt_y - 36), (bx + 46, 392)], (130, 108, 98), 17)
-    c.line([(bx + 46, 392), (bx + 112, 430)], EDGE, 18)
-    c.line([(bx + 46, 392), (bx + 112, 430)], (150, 124, 112), 13)
-    for jx, jy in ((bx, belt_y - 36), (bx + 46, 392), (bx + 112, 430)):
-        c.disc(jx, jy, 12, EDGE)
-        c.disc(jx, jy, 9, (176, 150, 134))
-        c.disc(jx, jy, 4, (60, 48, 48))
-    c.box(bx + 108, 430, bx + 116, belt_y - 8, EDGE)
-    c.box(bx + 109, 430, bx + 115, belt_y - 9, (130, 108, 98))
-    c.poly([(bx + 100, belt_y - 12), (bx + 124, belt_y - 12), (bx + 120, belt_y - 3), (bx + 104, belt_y - 3)], (90, 74, 70), outline=EDGE)
+
+
+# ARM_JOINTS: the joints of the robot arm with it pointing right, as (right, up) px from its base joint: the base, the elbow and the wrist. The arm is a `linkage` prop made of parts (see arm_parts()):
+# two links, three joints, the gripper's rod and its plate, so that turning it round its base never makes it paper thin (a link gets shorter, not thinner).
+ARM_JOINTS = [(0, 0), (46, 80), (112, 42)]
+ARM_LINKS = [((130, 108, 98), 17, 22), ((150, 124, 112), 13, 18)]       # the colour, the width and the width with its outline of each link
+ARM_ROD = 70                # the length of the gripper's rod, down from the wrist
+
+
+def link_picture(index):
+    """One link of the arm: a rod as long as the link at full reach with a dark outline and a light stripe along it (the arm stretches it between two joints)."""
+    color, width, outer = ARM_LINKS[index]
+    (ax, ay), (bx, by) = ARM_JOINTS[index], ARM_JOINTS[index + 1]
+    length = round(math.hypot(bx - ax, by - ay))
+    c = Canvas(size=(length, outer))
+    c.box(0, 0, length, outer, EDGE)
+    c.box(0, (outer - width) / 2, length, (outer + width) / 2, color)
+    c.box(0, (outer - width) / 2, length, (outer - width) / 2 + 3, lerp(color, (255, 240, 225), 0.35))
+    return c, length
+
+
+def joint_picture(lamp=False):
+    """A joint of the arm: a round hub with a dark ring (the elbow has a red lamp on it)."""
+    c = Canvas(size=(26, 26))
+    c.disc(13, 13, 12, EDGE)
+    c.disc(13, 13, 9, (176, 150, 134))
+    c.disc(13, 13, 4, (60, 48, 48))
+    if lamp:
+        c.disc(17, 9, 3.2, (255, 90, 80))
+        c.disc(17, 9, 1.6, (255, 200, 190))
+    return c
+
+
+def rod_picture():
+    c = Canvas(size=(8, ARM_ROD))
+    c.box(0, 0, 8, ARM_ROD, EDGE)
+    c.box(1, 0, 7, ARM_ROD - 1, (130, 108, 98))
+    return c
+
+
+def plate_picture():
+    c = Canvas(size=(24, 10))
+    c.poly([(0, 0), (24, 0), (20, 9), (4, 9)], (90, 74, 70), outline=EDGE)
+    return c
+
+
+def arm_parts(sheet):
+    """Draw the pictures of the arm's parts into the prop sheet and return the parts in the order they are drawn (see BackgroundProp, kind linkage)."""
+    parts = []
+    for index in range(2):
+        picture, length = link_picture(index)
+        parts.append({"link": [index, index + 1], "length": length, "picture": sheet.save_picture("arm_link_%d" % (index + 1), picture)})
+    hub, elbow_hub = sheet.save_picture("arm_joint", joint_picture()), sheet.save_picture("arm_joint_lamp", joint_picture(True))
+    for joint in range(3):
+        parts.append({"joint": joint, "picture": elbow_hub if joint == 1 else hub})
+    parts.append({"joint": 2, "offset": [0, ARM_ROD / 2], "picture": sheet.save_picture("arm_rod", rod_picture())})
+    parts.append({"joint": 2, "offset": [0, ARM_ROD + 0.5], "picture": sheet.save_picture("arm_plate", plate_picture())})
+    return parts
 
 
 def wafer_store(c, x0, floor):
@@ -286,8 +276,13 @@ def induction(c, cx, floor):
     c.poly([(x - (2 if x < cx else -2), y) for x, y in hopper], EDGE)
     m = shape_mask(c, lambda d: d.polygon([(x * SS, y * SS) for x, y in hopper], fill=255))
     c.vgrad(cx - 94, 250, cx + 94, 336, (150, 124, 112), (84, 66, 62), m)
-    c.box(cx - 96, 246, cx + 96, 258, STEEL_HI)
-    c.box(cx - 96, 258, cx + 96, 262, EDGE)
+    c.box(cx - 96, 252, cx + 96, 262, STEEL)                         # the front lip of the hopper; its round mouth is drawn over it (we look a little down into it)
+    c.box(cx - 96, 252, cx + 96, 255, STEEL_HI)
+    c.oval(cx, 250, 99, 13, EDGE)
+    c.oval(cx, 249, 96, 11, STEEL_HI)
+    c.oval(cx, 250, 88, 8, (28, 14, 10))                              # the inside, and the molten metal filling it (the glow layer and the props make it shine)
+    c.oval(cx, 251, 82, 6, (176, 74, 22))
+    c.oval(cx - 14, 250, 44, 3, (255, 166, 64))
     solid_part(c, cx - 34, 334, cx + 34, 372, STEEL, STEEL_LO)
     solid_part(c, cx - 76, 370, cx + 76, floor - 30, STEEL, STEEL_LO, r=10)
     for y in range(386, floor - 50, 44):
@@ -302,6 +297,7 @@ def induction(c, cx, floor):
             c.box(x, floor - 22 - k * 20, x + 38, floor - 4 - k * 20, EDGE)
             c.box(x + 2, floor - 20 - k * 20, x + 36, floor - 6 - k * 20, (170, 120, 90))
             c.box(x + 2, floor - 20 - k * 20, x + 36, floor - 16 - k * 20, (222, 170, 130))
+    c.box(cx + 120, floor - 22, cx + 154, floor - 18, (255, 150, 60))      # the ingot the stream falls on is hot
 
 
 def make_mid_base(variant=0):
@@ -312,8 +308,8 @@ def make_mid_base(variant=0):
     if lay["lith"] is not None:
         lithography(c, lay["lith"], MID_FLOOR)
     if lay["belt"]:
-        conveyor(c, lay["belt"][0], lay["belt"][1], BELT_Y, MID_FLOOR)
-        robot_arm(c, lay["arm"], MID_FLOOR, BELT_Y)
+        conveyor(c, lay["belt"][0], lay["belt"][1], BELT_Y, MID_FLOOR, belt_pieces(lay)[1])
+        robot_base(c, lay["arm"], MID_FLOOR, BELT_Y)
     if lay["store"] is not None:
         wafer_store(c, lay["store"], MID_FLOOR)
     for ix in lay["inductions"]:
@@ -332,8 +328,9 @@ def make_leds(which, variant=0):
             for py in PORT_YS:
                 glow_at(c, lay["furnace"], py, 22, 22, MOLTEN, 0.9, HOT)
         for ix in lay["inductions"]:
-            glow_at(c, ix, 290, 80, 36, MOLTEN, 0.8, HOT)
-            glow_at(c, ix + 112, 460, 34, 22, MOLTEN, 0.9, HOT)
+            glow_at(c, ix, 250, 96, 14, MOLTEN, 0.9, HOT)                                    # the molten metal in the hopper's mouth
+            glow_at(c, ix + 124, 460, 26, 18, MOLTEN, 0.9, HOT)                              # the spout's tip
+            glow_at(c, ix + 138, MID_FLOOR - 24, 30, 12, MOLTEN, 0.9, HOT)                   # the ingot the stream falls on
             for k in range(3):
                 for j in range(3 - k):
                     x = ix + 118 + k * 20 + j * 40
@@ -363,7 +360,6 @@ def make_leds(which, variant=0):
         if lay["belt"]:
             for x in range(lay["belt"][0] + 30, lay["belt"][1] - 20, 46):
                 c.box(x, BELT_Y + 5, x + 6, BELT_Y + 9, GREEN + (255,))
-            glow_at(c, lay["arm"] + 66, 392, 12, 12, RED, 0.9, None)
     return wrap_blur(c.done(), BLUR_LEDS if which == "a" else 1.6)
 
 
@@ -374,6 +370,44 @@ CEILINGS = [
     dict(loops=(60, 460, 800), lamps=(560, 1000), columns=(400, 900)),
     dict(loops=(200, 640, 980), lamps=(120, 760), columns=(300, 1150)),
 ]
+
+
+def lamp_picture():
+    """A lamp on its stem (the picture's top is where it hangs from): a prop that sways a little."""
+    c = Canvas(size=(80, 110))
+    c.box(38, 2, 42, 78, EDGE)
+    c.poly([(6, 98), (74, 98), (58, 76), (22, 76)], (150, 120, 100), outline=EDGE)
+    c.box(12, 96, 68, 102, (255, 214, 150))
+    return c
+
+
+def ladle_picture():
+    """The crane's trolley, its chain and the ladle of molten metal under it (the picture's top is the trolley's wheels): a prop that rides the rail."""
+    c = Canvas(size=(130, 224))
+    tx = 65
+
+    def y(v):
+        return v - 184
+    solid_part(c, tx - 42, y(188), tx + 42, y(226), STEEL, STEEL_LO, r=3)
+    for wx in (tx - 30, tx + 30):
+        c.disc(wx, y(188), 8, EDGE)
+        c.disc(wx, y(188), 5, STEEL_HI)
+    for k in range(10):
+        c.box(tx - 3, y(228 + k * 9), tx + 3, y(234 + k * 9), EDGE)
+        c.box(tx - 2, y(229 + k * 9), tx + 2, y(233 + k * 9), (176, 150, 134))
+    c.box(tx - 40, y(318), tx + 40, y(328), EDGE)
+    c.poly([(tx - 56, y(328)), (tx + 56, y(328)), (tx + 42, y(392)), (tx - 42, y(392))], EDGE)
+    c.poly([(tx - 52, y(330)), (tx + 52, y(330)), (tx + 39, y(389)), (tx - 39, y(389))], (92, 76, 72))
+    c.box(tx - 52, y(330), tx + 52, y(338), (176, 150, 134))
+    c.oval(tx, y(332), 46, 6, MOLTEN + (255,))
+    c.oval(tx, y(331), 30, 3, HOT + (255,))
+    for k in range(3):
+        c.box(tx - 38 + k * 38, y(350), tx - 34 + k * 38, y(380), (60, 48, 48))
+    return c
+
+
+LADLE_SPAN = 320            # how far the ladle rides along the rail and back
+LADLE_TOP = 184             # where the top of its picture is on the layer (y)
 
 
 def make_cables(variant=0):
@@ -392,10 +426,6 @@ def make_cables(variant=0):
             pts.append((x0 + 300 * t, 62 + 56 * math.sin(math.pi * t) ** 1.6))
         for off, col, wd in ((0, (28, 22, 24), 7), (2, (92, 76, 70), 3)):
             c.line([(x, y + off) for x, y in pts], col, wd)
-    for x in ceiling["lamps"]:                                         # lamps on stems, with a lit cone that is only shade here
-        c.box(x - 2, 54, x + 2, 130, EDGE)
-        c.poly([(x - 34, 150), (x + 34, 150), (x + 18, 128), (x - 18, 128)], (150, 120, 100), outline=EDGE)
-        c.box(x - 28, 148, x + 28, 154, (255, 214, 150))
     for x in ceiling["columns"]:                                          # support columns
         solid_part(c, x - 16, 56, x + 16, H, (118, 98, 92), (60, 50, 50))
         for y in range(120, H, 90):
@@ -405,22 +435,6 @@ def make_cables(variant=0):
     c.box(0, 196, W, 202, EDGE)
     for x in range(30, W, 60):
         c.line([(x, 198), (x + 30, 226), (x + 60, 198)], (70, 58, 56), 3)
-    tx = MID_LAYOUTS[variant]["ladle"]                                  # the trolley, a chain and the ladle
-    solid_part(c, tx - 42, 188, tx + 42, 226, STEEL, STEEL_LO, r=3)
-    for wx in (tx - 30, tx + 30):
-        c.disc(wx, 188, 8, EDGE)
-        c.disc(wx, 188, 5, STEEL_HI)
-    for k in range(10):
-        c.box(tx - 3, 228 + k * 9, tx + 3, 234 + k * 9, EDGE)
-        c.box(tx - 2, 229 + k * 9, tx + 2, 233 + k * 9, (176, 150, 134))
-    c.box(tx - 40, 318, tx + 40, 328, EDGE)
-    c.poly([(tx - 56, 328), (tx + 56, 328), (tx + 42, 392), (tx - 42, 392)], EDGE)
-    c.poly([(tx - 52, 330), (tx + 52, 330), (tx + 39, 389), (tx - 39, 389)], (92, 76, 72))
-    c.box(tx - 52, 330, tx + 52, 338, (176, 150, 134))
-    c.oval(tx, 332, 46, 6, MOLTEN + (255,))
-    c.oval(tx, 331, 30, 3, HOT + (255,))
-    for k in range(3):
-        c.box(tx - 38 + k * 38, 350, tx - 34 + k * 38, 380, (60, 48, 48))
     return wrap_blur(c.done(), BLUR_NEAR)
 
 
@@ -477,23 +491,78 @@ def make_far(variant=0):
     return wrap_blur(c.done(), BLUR_FAR)
 
 
-def picture_name(layer, variant):
-    """The file name of a layer's picture number `variant` (0 is the plain name; see LevelBackground.image_name())."""
-    return "%s.png" % layer if variant == 0 else "%s_%d.png" % (layer, variant + 1)
+# STREAM_SIZE: the size (px) of one picture of the stream of molten metal that pours from the induction furnace's spout, and STREAM_FRAMES how many there are (they run in a loop).
+STREAM_SIZE = (26, 118)
+STREAM_FRAMES = 8
 
 
-def preview(layers):
-    """The layers of each variant stacked and tinted the way scripts/level/background.gd does it, the variants side by side, for looking at only."""
-    tints = {"far": (0.50, 0.56, 0.74), "mid_base": (0.40, 0.45, 0.62), "mid_leds_a": (0.52, 0.58, 0.78), "mid_leds_b": (0.52, 0.58, 0.78), "cables": (0.46, 0.50, 0.64)}
-    out = Image.new("RGB", (W * VARIANTS, H))
-    for variant in range(VARIANTS):
-        stack = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-        for name in ("far", "mid_base", "mid_leds_a", "mid_leds_b", "cables"):
-            a = np.asarray(layers[variant][name].convert("RGBA"), np.float32)
-            a[..., :3] *= np.array(tints[name], np.float32)
-            stack.alpha_composite(Image.fromarray(a.astype(np.uint8), "RGBA"))
-        out.paste(stack.convert("RGB"), (W * variant, 0))
-    out.save(art_lib.preview_path("foundry_background.png"))
+def stream_frames():
+    """A stream of molten metal falling, as pictures that loop: a white-hot core with an orange edge, bright bands running down it, a little thicker at the bottom where it speeds up and a wobble
+    from one picture to the next. Drawn as light."""
+    w, h = STREAM_SIZE
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    frames = []
+    for n in range(STREAM_FRAMES):
+        phase = n / STREAM_FRAMES
+        sway = 0.9 * np.sin(yy / h * 5.0 + phase * 2 * np.pi)
+        half = 4.6 + 3.4 * (yy / h) ** 1.3                                       # the stream is thinner at the top (the spout) and thickens as it falls
+        across = np.clip(1.0 - np.abs(xx - w / 2.0 - sway) / (half * 1.5), 0, 1)
+        core = np.clip(1.0 - np.abs(xx - w / 2.0 - sway) / (half * 0.6), 0, 1) ** 1.2
+        bands = 0.72 + 0.28 * np.sin((yy / h * 4.0 - phase) * 2 * np.pi)       # bright bands that move down it, and repeat after STREAM_FRAMES pictures
+        fade_in = np.clip(yy / 6.0, 0, 1)                                         # (it leaves the spout without a hard edge)
+        a = np.clip(across * bands * fade_in, 0, 1)
+        r = np.full_like(a, 255)
+        g = 150 + 100 * core
+        b = 40 + 150 * core ** 2
+        rgba = np.dstack([r, g, b, a * 240]).astype(np.uint8)
+        frames.append(Image.fromarray(rgba, "RGBA"))
+    return frames
+
+
+def make_props():
+    """Everything that moves in this hall: the ladle on its crane (dripping), the lamps that sway, the wafers on the belt, smoke from the chimneys, embers at the furnaces."""
+    sheet = hl.PropSheet(OUT)
+    lamp = lamp_picture()
+    ladle = ladle_picture()
+    items = belt_items()
+    for v in range(VARIANTS):
+        lay = MID_LAYOUTS[v]
+        lx = lay["ladle"]
+        sheet.add("ladle_%d" % v, "cables", v, (lx - LADLE_SPAN / 2, LADLE_TOP + 112), "slide", ladle, by=[LADLE_SPAN, 0], period=26.0, phase=v * 4.0)
+        sheet.add("ladle_drip_%d" % v, "cables", v, (lx - LADLE_SPAN / 2, LADLE_TOP + 214), "rise", None, additive=True, by=[LADLE_SPAN, 0], period=26.0, phase=v * 4.0, amount=4, lifetime=1.0,
+                  speed=[4, 14], direction=[0, 1], spread=8, scale=[0.12, 0.22], gravity=[0, 520], width=60, tint=[1.0, 0.62, 0.2, 0.9])
+        for i, x in enumerate(CEILINGS[v]["lamps"]):
+            sheet.add("lamp_%d_%d" % (v, i), "cables", v, (x, 107), "sway", lamp, angle=3.0, period=6.5 + i, pivot=[0, -53], phase=i * 1.7)
+        if lay["belt"]:
+            sheet.add("arm_%d" % v, "mid", v, (lay["arm"], BELT_Y - 36), "linkage", None, joints=[list(j) for j in ARM_JOINTS], parts=arm_parts(sheet), range=[0, 160], period=9.0, phase=v * 2.0)
+            for i, (px0, px1) in enumerate(belt_pieces(lay)[0]):
+                sheet.add("belt_%d_%d" % (v, i), "mid", v, ((px0 + px1) / 2, BELT_Y - BELT_BASE + BELT_PICTURE_H / 2), "scroll", items, width=px1 - px0, speed=34.0, offset=px0 - lay["belt"][0])
+        if lay["furnace"] is not None:
+            fx = lay["furnace"]
+            sheet.add("tap_embers_%d" % v, "mid", v, (fx, 548), "rise", None, additive=True, amount=7, lifetime=1.4, speed=[24, 60], direction=[0, -1], spread=32, scale=[0.1, 0.2], gravity=[0, -16],
+                      width=44, tint=[1.0, 0.66, 0.24, 0.9])
+            sheet.add("stack_smoke_%d" % v, "mid", v, (fx, 26), "rise", None, additive=True, amount=6, lifetime=3.6, speed=[16, 30], direction=[0, -1], spread=16, scale=[0.9, 1.7], gravity=[8, -4],
+                      width=60, tint=[0.95, 0.56, 0.3, 0.12])
+        for i, ix in enumerate(lay["inductions"]):
+            pool = hl.glow_picture(120, MOLTEN).resize((190, 26))
+            sheet.add("pool_%d_%d" % (v, i), "mid", v, (ix, 250), "pulse", pool, additive=True, low=0.45, high=1.0, period=2.4 + 0.5 * i, grow=0.04, phase=i * 1.1)
+            sheet.add("pool_fumes_%d_%d" % (v, i), "mid", v, (ix, 240), "rise", None, additive=True, amount=7, lifetime=2.6, speed=[14, 32], direction=[0, -1], spread=18, scale=[0.6, 1.2], gravity=[0, -6],
+                      width=120, tint=[1.0, 0.6, 0.3, 0.13], phase=i * 0.6)
+            sheet.add("pool_sparks_%d_%d" % (v, i), "mid", v, (ix, 246), "rise", None, additive=True, texture="spark", amount=5, lifetime=1.2, explosiveness=0.4, speed=[30, 80], direction=[0, -1],
+                      spread=40, scale=[0.12, 0.26], gravity=[0, 140], width=110, tint=[1.0, 0.7, 0.3, 1.0], phase=i * 0.9)
+            stream = stream_frames()
+            sx, sy = ix + 130, 462                                                                 # the molten metal pouring from the spout's tip onto the ingot
+            sheet.add("stream_%d_%d" % (v, i), "mid", v, (sx, sy + STREAM_SIZE[1] / 2), "frames", hl.frame_strip(stream), additive=True, frames=len(stream), fps=16.0, phase=i * 0.3, blur_radius=0.9)
+            sheet.add("stream_glow_%d_%d" % (v, i), "mid", v, (ix + 138, MID_FLOOR - 22), "pulse", hl.glow_picture(70, MOLTEN).resize((90, 30)), additive=True, low=0.5, high=1.0, period=0.7, grow=0.1)
+            sheet.add("stream_splash_%d_%d" % (v, i), "mid", v, (sx, MID_FLOOR - 24), "rise", None, additive=True, texture="spark", amount=8, lifetime=0.6, explosiveness=0.3, speed=[50, 130],
+                      direction=[0, -1], spread=70, scale=[0.1, 0.22], gravity=[0, 520], width=10, tint=[1.0, 0.75, 0.35, 1.0])
+            sheet.add("spout_drip_%d_%d" % (v, i), "mid", v, (ix + 112, 458), "rise", None, additive=True, texture="spark", amount=2, lifetime=0.7, speed=[4, 14], direction=[0, 1], spread=10,
+                      scale=[0.1, 0.16], gravity=[0, 420], width=14, tint=[1.0, 0.7, 0.3, 1.0])
+        for i, x in enumerate(DISTANT_HALLS[v]["chimneys"]):
+            sheet.add("chimney_%d_%d" % (v, i), "far", v, (x + 11, 198), "rise", None, additive=True, amount=5, lifetime=4.5, speed=[10, 22], direction=[0, -1], spread=14, scale=[0.8, 1.5],
+                      gravity=[6, -3], width=14, tint=[0.95, 0.56, 0.3, 0.14])
+    sheet.save()
+    return sheet
 
 
 def main():
@@ -504,7 +573,8 @@ def main():
         for name, im in layers.items():
             (im.convert("RGB") if name == "far" else im).save(os.path.join(OUT, picture_name(name, variant)))
         all_layers.append(layers)
-    preview(all_layers)
+    sheet = make_props()
+    hl.preview(all_layers, sheet, "foundry_background.png")
     print("done")
 
 
