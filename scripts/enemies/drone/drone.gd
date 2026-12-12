@@ -12,8 +12,8 @@ extends CharacterBody2D
 signal defeated
 signal fired
 
-# HEALTH: the drone's health in hit points: half an AI Bro's (20), so one thrown object destroys it (an absolute number, not a share: change it here and in the registry).
-const HEALTH := 10
+# HEALTH: the drone's health in hit points: 15, three quarters of an AI Bro's (20): a thrown object (10) leaves it hanging on, a second destroys it (an absolute number, not a share: change it here and in the registry).
+const HEALTH := 15
 
 # LASER_DAMAGE: the hit points one laser hit takes. Higher: it hurts more.
 const LASER_DAMAGE := 10

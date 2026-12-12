@@ -664,7 +664,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 10,
+          "default": 15,
           "min": 1,
           "max": 500
         },
@@ -747,7 +747,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 10,
+          "default": 15,
           "min": 1,
           "max": 500
         },
@@ -830,7 +830,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 10,
+          "default": 15,
           "min": 1,
           "max": 500
         },
@@ -913,7 +913,7 @@
           "key": "health",
           "label": "Health (hit points)",
           "type": "int",
-          "default": 10,
+          "default": 15,
           "min": 1,
           "max": 500
         },
