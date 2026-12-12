@@ -11,5 +11,6 @@ const LANDED_PROJECTILES := &"landed_projectiles"
 const BOSS_BULLETS := &"boss_bullets"
 const POWERUP_BOXES := &"powerup_boxes"
 const TOKENS := &"tokens"                  # Tokens lying in the level (see Token)
+const QUALITY_AWARE := &"quality_aware"    # what changes with the graphics quality tier: it has apply_quality(), called when the tier changes (see QualityTiers)
 const HEALTH_PICKUPS := &"health_pickups"  # the health pickups lying in the level (see HealthPickup)
 const SCORE_POPUPS := &"score_popups"    # the "+100" texts floating up

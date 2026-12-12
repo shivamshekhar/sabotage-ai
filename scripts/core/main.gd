@@ -40,10 +40,13 @@ const STEP_WEIGHTS := {
 static var load_in_frames := false
 
 var _loading: LoadSequence
+var _watchdog: FrameWatchdog
 
 
 func _ready() -> void:
 	InputSetup.register()
+	_watchdog = FrameWatchdog.new()                                 # (lowers the graphics quality if the game runs slowly on this device)
+	add_child(_watchdog)
 	_level_id = _chosen_level_id()
 	var boss_name := BossFight.boss_of(_level_id)
 	MusicPlayer.ensure_playing(get_tree(), MusicPlayer.BOSS_TRACK if boss_name != "" else MusicPlayer.TRACK)
@@ -82,6 +85,7 @@ func _ready() -> void:
 
 ## The game is made: let it go (the loading screen clears away).
 func _on_loaded(screen: LoadingScreen) -> void:
+	_watchdog.settle()                                              # (the first seconds of a level are slow on every device: they do not count)
 	if screen != null:
 		get_tree().paused = false
 		screen.fade_out()

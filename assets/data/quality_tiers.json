@@ -1,0 +1,10 @@
+{
+  "doc": "The graphics quality tiers, lowest to highest (see QualityTiers). Ultra is the full look; each lower tier takes some of the cost off the frame. prop_share: the share of a background's moving props that run (0 to 1; the others stand away). led_pulse: the LED layers of the racks pulse. background_variants: how many different pictures of each background layer take turns along a level (fewer cost less graphics memory). particle_scale: the share of the particles of every effect that is made (at least one).",
+  "order": ["low", "medium", "high", "ultra"],
+  "tiers": {
+    "low": { "label": "LOW", "prop_share": 0.0, "led_pulse": false, "background_variants": 1, "particle_scale": 0.35 },
+    "medium": { "label": "MEDIUM", "prop_share": 0.4, "led_pulse": false, "background_variants": 2, "particle_scale": 0.6 },
+    "high": { "label": "HIGH", "prop_share": 0.75, "led_pulse": true, "background_variants": 3, "particle_scale": 0.85 },
+    "ultra": { "label": "ULTRA", "prop_share": 1.0, "led_pulse": true, "background_variants": 3, "particle_scale": 1.0 }
+  }
+}

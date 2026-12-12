@@ -23,6 +23,23 @@ How the game is kept smooth, what was measured, and how to measure it again. The
 
 `WarmUp` is the shared tool: it does a list of jobs a few a frame (3 ms of each frame at most, and at least one job) and removes itself. A new thing that costs a stutter the first time can be made ready the same way.
 
+## Graphics quality tiers
+
+The game has four graphics tiers, **ULTRA** (the full look), **HIGH**, **MEDIUM** and **LOW** (`assets/data/quality_tiers.json`, read by `QualityTiers`). A lower tier takes cost off every frame:
+
+| Tier   | Background props that run | LEDs pulse | Pictures per background layer | Particles made |
+| ------ | ------------------------- | ---------- | ----------------------------- | -------------- |
+| ULTRA  | all                       | yes        | 3                             | all            |
+| HIGH   | 75%                       | yes        | 3                             | 85%            |
+| MEDIUM | 40%                       | no         | 2                             | 60%            |
+| LOW    | none                      | no         | 1                             | 35%            |
+
+- **Which tier is used:** Settings > GRAPHICS > QUALITY: AUTO (the default) or a tier. On AUTO the game picks from the device on the first start (`DeviceProfile`: processor cores, memory, kind of graphics card, minus a point for a browser or a phone; a browser reports at most 8 GB and hides the graphics card, so it is guessed) and remembers the result. A headless run (the tests) is always ULTRA.
+- **It lowers itself:** `FrameWatchdog` (in `Main`) gives every frame's length to `FrameJudge`; when a fifth of the frames in a 6-second window took longer than 24 ms (the first 4 seconds of a level and hiccups over 250 ms do not count) it goes one tier down, saves that for the next start and never goes below LOW. A tier the player chose is never changed.
+- **What follows at once and what later:** the props and the LED pulse of the background and the particles of new effects follow the tier at once; the number of pictures per layer is fixed when a level is built, so it follows at the next level.
+- **Adding something that scales:** add a key to every tier in the file, read it with `QualityTiers.value("key")` where the thing is made, and, if it is already on screen when the tier changes, give the node `apply_quality()` and put it in `Groups.QUALITY_AWARE`. `quality_test.gd` checks that no tier costs more than the one above it.
+- **Measured:** on level 1-3 (native, the web-style renderer) the draw calls of an idle frame go from 110 (ULTRA) to 84 (LOW), on 1-2 from 96 to 84. On a PC the frame times are too short to tell apart, and in the browser with the processor slowed 4 times the difference between ULTRA and LOW did not stand out of the noise of the runs: the web build's time is mostly in the game's own code (about 1,300 to 1,900 nodes), not in what these levers remove. Finding the biggest costs there (a profile in Chrome) is the next step for the tiers to matter on a weak device.
+
 ## Frame rate on Android
 
 Capped at 60 (`application/run/max_fps.android`), with Godot's frame pacing (Swappy) off (`display/window/frame_pacing/android/enable_frame_pacing=false`). With it on, the game was held at 45

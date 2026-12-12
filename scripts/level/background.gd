@@ -62,6 +62,15 @@ const PROPS_FILE := "props.json"
 const PROP_CHECK_INTERVAL := 0.25
 const PROP_MARGIN := 160.0
 
+# PULSE_REST_ALPHA: how bright the LED layers stand (0 to 1) when they do not pulse (the graphics quality tier has switched the pulse off): between the dim and the bright of the pulse.
+const PULSE_REST_ALPHA := 0.7
+
+# PULSE_LOW_ALPHA / PULSE_TIME: how dim (0 to 1) an LED layer gets in its pulse, and the seconds it takes to go down and the same to come up again. PULSE_DELAY_META: where a sprite keeps the delay of
+# its pulse (the two LED layers pulse in opposite phase).
+const PULSE_LOW_ALPHA := 0.25
+const PULSE_TIME := 0.9
+const PULSE_DELAY_META := &"pulse_delay"
+
 
 ## The folder (ending in "/") the layer images come from. Set before adding the node to the tree; Level sets it from
 ## LevelData.background_dir().
@@ -69,22 +78,43 @@ var dir := LevelData.art_dir(LevelData.DEFAULT_ID) + LevelData.BACKGROUND_FOLDER
 
 var _layers := {}                       # layer name ("far", "mid", "cables") -> its Parallax2D
 var _prop_layers := {}                  # the same names -> the Parallax2D (that does not repeat) the props of that layer are in
+var _all_props: Array[BackgroundProp] = []      # every prop of the background; _props is the ones the graphics quality tier lets run
 var _props: Array[BackgroundProp] = []
+var _variants := 1                      # how many pictures of a layer take turns (the tier's number, or fewer if the folder has fewer): fixed when the layers are made
+var _pulsing: Array[Sprite2D] = []      # the sprites of the LED layers, with the delay of their pulse in their meta (see _set_pulsing())
+var _pulses: Array[Tween] = []
 var _clock := 0.0
 
 
 func _ready() -> void:
+	add_to_group(Groups.QUALITY_AWARE)
+	_variants = variants_in(dir)
 	_layer("far", FAR_SCROLL, -30, FAR_TINT)
 	_layer("mid_base", MID_SCROLL, -28, MID_TINT)
 	# Two LED layers pulse in opposite phase so the racks look alive.
 	for s in _layer("mid_leds_a", MID_SCROLL, -27, MID_LEDS_TINT):
-		_pulse(s, 0.0)
+		_add_pulsing(s, 0.0)
 	for s in _layer("mid_leds_b", MID_SCROLL, -27, MID_LEDS_TINT):
-		_pulse(s, 0.9)
+		_add_pulsing(s, 0.9)
 	_layer("cables", CABLES_SCROLL, -26, CABLES_TINT)
 	_layers = {"far": _layers.get("far"), "mid": _layers.get("mid_base"), "cables": _layers.get("cables")}
 	_make_props()
+	apply_quality()
+
+
+## Follow the graphics quality tier (QualityTiers): run only its share of the props, and pulse the LEDs or not. (The number of pictures of a layer is fixed when the background is made.)
+func apply_quality() -> void:
+	var share := float(QualityTiers.value("prop_share"))
+	_props.clear()
+	for i in _all_props.size():
+		if floori((i + 1) * share) > floori(i * share):
+			_props.append(_all_props[i])
+		else:
+			_all_props[i].set_awake(false)
 	set_process(not _props.is_empty())
+	if not _props.is_empty() and is_inside_tree():
+		check_props()
+	_set_pulsing(bool(QualityTiers.value("led_pulse")))
 
 
 ## Wake the props near the screen and put the others to sleep, every PROP_CHECK_INTERVAL seconds (and at once at the start).
@@ -100,7 +130,7 @@ func check_props() -> void:
 	if get_viewport() == null:
 		return
 	var view := get_viewport().get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
-	var repeat := Vector2(TILE_W * variants_in(dir), TILE_H)
+	var repeat := Vector2(TILE_W * _variants, TILE_H)
 	for prop in _props:
 		# (a Parallax2D moves its content by (1 - scroll_scale) times the top-left corner of the view, so that is where the middle of the view is on the layer)
 		var scroll: float = (_layers[prop.layer] as Parallax2D).scroll_scale.x
@@ -129,6 +159,11 @@ func prop_count() -> int:
 	return _props.size()
 
 
+## Whether the LED layers are pulsing (the graphics quality tier switches it off).
+func led_pulse_running() -> bool:
+	return not _pulses.is_empty()
+
+
 func awake_prop_count() -> int:
 	var count := 0
 	for prop in _props:
@@ -146,7 +181,7 @@ func _make_props() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("LevelBackground: %s is not a JSON object" % path)
 		return
-	var count := variants_in(dir)
+	var count := _variants
 	for spec: Dictionary in (parsed as Dictionary).get("props", []):
 		if int(spec.get("variant", 0)) >= count or not _layers.has(str(spec.get("layer", "mid"))):
 			continue                    # (a folder with fewer pictures than the file was written for)
@@ -154,7 +189,7 @@ func _make_props() -> void:
 		if prop.setup(spec, dir + PROPS_FOLDER + "/"):
 			prop.modulate = MID_LEDS_TINT if bool(spec.get("additive", false)) else PROP_TINTS[prop.layer]        # (as dim and cool as the pictures round it; a light as bright as the LEDs)
 			_prop_layer(prop.layer).add_child(prop)
-			_props.append(prop)
+			_all_props.append(prop)
 		else:
 			prop.free()
 
@@ -186,17 +221,17 @@ static func image_name(layer: String, variant: int) -> String:
 	return layer if variant == 0 else "%s_%d" % [layer, variant + 1]
 
 
-## How many different pictures of a layer the folder `dir` holds (at least 1; at most MAX_VARIANTS).
+## How many different pictures of a layer the folder `dir` holds (at least 1; at most MAX_VARIANTS, and at most what the graphics quality tier allows).
 static func variants_in(dir: String) -> int:
 	var n := 1
 	while n < MAX_VARIANTS and ResourceLoader.exists(dir + image_name(LAYERS[0], n) + ".png"):
 		n += 1
-	return n
+	return mini(n, maxi(1, int(QualityTiers.value("background_variants"))))
 
 
 ## One layer: its pictures side by side (one after the other, the first again after the last), repeated along the level and up and down. Returns the sprites.
 func _layer(image: String, scroll: float, z: int, tint: Color) -> Array[Sprite2D]:
-	var count := variants_in(dir)
+	var count := _variants
 	var p := Parallax2D.new()
 	p.scroll_scale = Vector2(scroll, scroll)
 	p.repeat_size = Vector2(TILE_W * count, TILE_H)
@@ -217,9 +252,26 @@ func _layer(image: String, scroll: float, z: int, tint: Color) -> Array[Sprite2D
 	return sprites
 
 
-func _pulse(s: Sprite2D, delay: float) -> void:
-	var tw := create_tween().set_loops()
-	tw.tween_interval(delay)
-	tw.tween_property(s, "modulate:a", 0.25, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(s, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.9 - delay)
+func _add_pulsing(s: Sprite2D, delay: float) -> void:
+	s.set_meta(PULSE_DELAY_META, delay)
+	_pulsing.append(s)
+
+
+## Start the pulse of the LED layers (each sprite fades down and up again, after the delay it was given), or stop it and leave them at PULSE_REST_ALPHA.
+func _set_pulsing(on: bool) -> void:
+	if on == (not _pulses.is_empty()):
+		return
+	for tw in _pulses:
+		tw.kill()
+	_pulses.clear()
+	for s in _pulsing:
+		if not on:
+			s.modulate.a = PULSE_REST_ALPHA
+			continue
+		var delay: float = s.get_meta(PULSE_DELAY_META)
+		var tw := create_tween().set_loops()
+		tw.tween_interval(delay)
+		tw.tween_property(s, "modulate:a", PULSE_LOW_ALPHA, PULSE_TIME).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(s, "modulate:a", 1.0, PULSE_TIME).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(PULSE_TIME - delay)
+		_pulses.append(tw)
