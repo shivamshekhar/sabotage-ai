@@ -92,6 +92,12 @@ var _rng := RandomNumberGenerator.new()
 var _flinch_tween: Tween
 var _lying := false        # shown lying on the ground (dead): see lie_down()
 var _stars: DizzyStars     # the stars going round the head while lying (see lie_down())
+var _fall_tween: Tween     # the fall of a dying hero (see lie_down())
+var _fall_facing := 1      # the way the hero faced when it fell (1 right, -1 left)
+var _heel_x := 0.0         # where the heels and the back edge of the figure are on the floor (x, from the feet): what it tilts about as it falls
+var _back_x := 0.0
+var _centre_y := 0.0       # where the middle of the figure is while it stands in the fall (the feet on the floor)
+var _landed := false       # the falling body has hit the floor
 var _blink_tween: Tween
 
 
@@ -220,32 +226,98 @@ func flinch(facing: int) -> void:
 	_flinch_tween.tween_property(self, "self_modulate", Color.WHITE, FLINCH_TIME * 0.75)
 
 
-# LYING_LIFT: how high (px) the middle of the figure is above the ground when it lies down (about half the figure's thickness). LYING_SHIFT: how far (px) behind where it stood the middle of the
-# lying figure is (it falls backwards). DEAD_TINT: the colour it is shaded with, a little grey.
-const LYING_LIFT := 24.0
-const LYING_SHIFT := 36.0
+# DEAD_TINT: the colour the hero is shaded with once down, a little grey.
 const DEAD_TINT := Color(0.8, 0.8, 0.86)
 
+# The fall, in three parts (see lie_down()). STAGGER_LEAN: how far (radians) the hero rocks back on their heels first, and STAGGER_TIME: the seconds that takes. TOPPLE_TIME: the seconds the
+# fall from there to the ground takes (it speeds up all the way, like a falling thing). REBOUND_ANGLE: how far (radians) the body bounces up off the ground on landing, REBOUND_UP_TIME and
+# REBOUND_DOWN_TIME: the seconds it takes to go up and to come down again. Longer times: a slower, heavier fall; a bigger rebound: a lighter, bouncier one.
+const STAGGER_LEAN := 0.35
+const STAGGER_TIME := 0.16
+const TOPPLE_TIME := 0.3
+const REBOUND_ANGLE := 0.2
+const REBOUND_UP_TIME := 0.09
+const REBOUND_DOWN_TIME := 0.1
+
+# HEEL_ROWS: the lowest part (a fraction of the figure's height) that counts as the feet, which the figure first rocks back on.
+const HEEL_ROWS := 0.1
+
 # DEAD_HEAD: where the face is in the dead picture, from the middle of the picture (picture px): the stars go round above it. STARS_LIFT: how far (px of the world) above that they go round.
-const DEAD_HEAD := Vector2(4.7, -9.8)
-const STARS_LIFT := 70.0
+const DEAD_HEAD := Vector2(2.0, 0.0)
+const STARS_LIFT := 48.0
 
 
-## Lie on the ground, on the back, head away from the way it faced (`facing` 1 right, -1 left): the picture of a hit, turned onto its back and a little grey. See stand_up().
+## Fall over backwards and lie on the ground, head away from the way the hero faced (`facing` 1 right, -1 left). It is a fall, not a swap of pictures: the hero reels back in the hit
+## picture, topples about the back edge of the figure (so the back is what meets the floor, and the whole body ends up resting on it), bounces a little and lies still in the dead picture,
+## a little grey, with a puff of dust and the stars going round the head (see _land()). See stand_up().
 func lie_down(facing: int) -> void:
 	if _flinch_tween != null:
 		_flinch_tween.kill()
 	if _blink_tween != null:
 		_blink_tween.kill()
 	_lying = true
+	_fall_facing = facing
 	flip_h = facing < 0
-	_set_pose(CharacterPoses.DEAD_POSE if CharacterPoses.table(character).has(&"dead") else CharacterPoses.HURT_POSE)
+	_set_pose(CharacterPoses.HURT_POSE)
 	scale = Vector2(_base_scale, _base_scale)
-	rotation = -float(facing) * PI / 2.0
-	position = Vector2(-float(facing) * LYING_SHIFT, -LYING_LIFT)
-	self_modulate = DEAD_TINT
+	self_modulate = Color.WHITE
 	modulate.a = 1.0
-	_circle_stars_over_head()
+	_heel_x = -float(facing) * _behind(CharacterPoses.HURT_POSE, facing, HEEL_ROWS)
+	_back_x = -float(facing) * _behind(_resting_pose(), facing, 1.0)
+	_centre_y = _rest_y + _floor_gap(CharacterPoses.HURT_POSE)
+	_landed = false
+	_tilt_to(0.0)
+	if _fall_tween != null:
+		_fall_tween.kill()
+	_fall_tween = create_tween()
+	_fall_tween.tween_method(_tilt_to, 0.0, STAGGER_LEAN, STAGGER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_fall_tween.tween_method(_tilt_to, STAGGER_LEAN, PI / 2.0, TOPPLE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_fall_tween.tween_callback(_land)
+	_fall_tween.tween_method(_tilt_to, PI / 2.0, PI / 2.0 - REBOUND_ANGLE, REBOUND_UP_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_fall_tween.tween_method(_tilt_to, PI / 2.0 - REBOUND_ANGLE, PI / 2.0, REBOUND_DOWN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_fall_tween.tween_callback(_circle_stars_over_head)
+
+
+## The picture the hero lies in at the end: the dead one if the character has it, else the hit one.
+func _resting_pose() -> String:
+	return CharacterPoses.DEAD_POSE if CharacterPoses.table(character).has(&"dead") else CharacterPoses.HURT_POSE
+
+
+## How far (px of the world) behind the middle of the picture `pose`, turned to face `facing`, the back of what is drawn is: the back-most drawn pixel in the lowest `rows` (a fraction 0 to 1) of the figure.
+func _behind(pose: String, facing: int, rows: float) -> float:
+	var tex := SpriteLibrary.character_pose(character, pose)
+	var image := tex.get_image()
+	var used := ImageBounds.solid_rect(image)
+	var height := maxi(1, int(float(used.size.y) * rows))
+	var band := Rect2i(used.position.x, used.end.y - height, used.size.x, height)
+	var drawn := ImageBounds.solid_rect(image.get_region(band))
+	var half := float(tex.get_width()) / 2.0
+	var left := float(band.position.x + drawn.position.x)
+	var right := float(band.position.x + drawn.end.x)
+	return (half - left if facing > 0 else right - half) * base_scale(tex)
+
+
+## How far (px of the world) the lowest drawn pixel of the picture `pose` is above the bottom edge of the picture (the hit picture has the feet raised): the falling figure is lowered by it, so its feet are on the floor.
+func _floor_gap(pose: String) -> float:
+	var tex := SpriteLibrary.character_pose(character, pose)
+	return float(tex.get_height() - ImageBounds.solid_rect(tex.get_image()).end.y) * base_scale(tex)
+
+
+## Tilt the figure back by `angle` radians (0 upright, PI / 2 lying) about a point on the floor: the heels while it reels (the feet stay planted), moving to the back edge as it topples, and the
+## back edge once it has landed. That point stays where it is on the floor and the middle of the picture swings round it, so no part of the body ever goes into the floor.
+func _tilt_to(angle: float) -> void:
+	rotation = -float(_fall_facing) * angle
+	var blend := 1.0 if _landed else clampf((angle - STAGGER_LEAN) / (PI / 2.0 - STAGGER_LEAN), 0.0, 1.0)
+	var pivot := Vector2(lerpf(_heel_x, _back_x, blend), 0.0)
+	position = pivot + (Vector2(0.0, _centre_y) - pivot).rotated(rotation)
+
+
+## The body hits the floor: the dead face and grey shade, and a puff of dust where it lands.
+func _land() -> void:
+	_landed = true
+	_set_pose(_resting_pose())
+	self_modulate = DEAD_TINT
+	DustPuff.at(get_parent(), get_parent().to_global(Vector2(position.x, 0.0)))
 
 
 ## Stars go round above the head of the one lying there: a child that is turned back (and not scaled) against this picture's turn, so the circle stays flat on screen.
@@ -263,6 +335,8 @@ func _circle_stars_over_head() -> void:
 ## Stand up again (after lie_down()).
 func stand_up() -> void:
 	_lying = false
+	if _fall_tween != null:
+		_fall_tween.kill()
 	if _stars != null:
 		_stars.queue_free()
 		_stars = null

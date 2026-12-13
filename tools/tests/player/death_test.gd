@@ -78,8 +78,12 @@ func _lying_where_it_fell() -> void:
 	player.take_damage(player.max_health + 50)
 	_check("a hit that takes the last health kills: lying there, a life less", player.is_dead() and GameStats.lives == GameStats.START_LIVES - 1 and player.health == 0, "lives %d" % GameStats.lives)
 	_check("the lying hero is seen (not a pit death)", player.visuals().visible)
-	_check("it wears its own dead face (not the hurt picture)", player.visuals().texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.DEAD_POSE) and player.visuals().texture != SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.HURT_POSE))
-	_check("and stars go round above its head", _stars().size() == 1, str(_stars().size()))
+	var visuals := player.visuals()
+	_check("it does not drop into place: it reels in the hit picture first, still upright", visuals.texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.HURT_POSE) and absf(visuals.rotation) < 0.1 and _stars().is_empty())
+	await _until(func() -> bool: return _stars().size() == 1)
+	_check("it ends in its own dead face (not the hit picture)", visuals.texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.DEAD_POSE) and visuals.texture != SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.HURT_POSE))
+	_check("turned onto the back, with stars going round above its head", absf(absf(visuals.rotation) - PI / 2.0) < 0.05 and _stars().size() == 1, "rotation %.2f" % visuals.rotation)
+	_check("resting on the floor: the lowest drawn point is at the feet's level, not above it and not sunk into it", absf(_lowest_point(visuals) - spot.y) < 1.5, "%.1f vs %.1f" % [_lowest_point(visuals), spot.y])
 	await _until(func() -> bool: return _loading_screens() > 0)
 	_check("after a moment a small loading screen covers it and the game waits", _loading_screens() == 1 and paused)
 	await _until(func() -> bool: return not player.is_dead())
@@ -90,14 +94,23 @@ func _lying_where_it_fell() -> void:
 	_check("and the stars are gone with it", _stars().is_empty())
 
 
+## The lowest point (world y) of what the sprite draws: its solid pixels' box, turned and moved as the sprite is.
+func _lowest_point(sprite: PlayerSprite) -> float:
+	var used := ImageBounds.solid_rect(sprite.texture.get_image())
+	var half := Vector2(sprite.texture.get_size()) / 2.0
+	var low := -INF
+	for corner in [Vector2(used.position), Vector2(used.end.x, used.position.y), Vector2(used.end), Vector2(used.position.x, used.end.y)]:
+		low = maxf(low, sprite.to_global(Vector2(corner) - half).y)
+	return low
+
+
 ## Spikes hurt in the hero's own physics step, so the death happens in the middle of it: the rest of that step must not stand the hero up again in the picture.
 func _killed_by_spikes() -> void:
 	await _until(func() -> bool: return not player.is_dead() and player.is_on_floor())
 	player.health = 5
 	player.hazard_count = 1                       # (standing in spikes)
 	await _until(func() -> bool: return player.is_dead())
-	for i in 5:
-		await physics_frame
+	await _until(func() -> bool: return _stars().size() == 1)
 	player.hazard_count = 0
 	var lying := absf(absf(player.visuals().rotation) - PI / 2.0) < 0.05
 	_check("killed by spikes the hero lies there too (turned onto the back, the dead face)", lying and player.visuals().texture == SpriteLibrary.character_pose(PlayerSprite.CHARACTER, CharacterPoses.DEAD_POSE), "rotation %.2f" % player.visuals().rotation)

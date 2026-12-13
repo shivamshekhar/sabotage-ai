@@ -18,11 +18,11 @@ scripts/                    CODE
   common/                   Reusable pieces any feature can use (belongs to no kind of thing)
     constants/              Groups, InputActions, PhysicsLayers, AssetPaths: the names, layers and paths (no other script writes them as strings)
     audio/                  AudioBuses (the Music and SFX buses), Sfx (one-shot sound effects)
-    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, Spinner, GlowLine, LaserShot, LaserImpact, EffectWarmUp: anything that makes a visual effect
+    effects/                Explosion, Debris, HeldEffect (ElectricArc, EnergyBeam), ParticlePreset, FrameAnimation, ChargeEffect, GlowPulse, WhiteFlash, GroundShadow, DustPuff, DizzyStars, Spinner, GlowLine, LaserShot, LaserImpact, EffectWarmUp: anything that makes a visual effect
     quality/                QualityTiers (the graphics quality tiers, from assets/data/quality_tiers.json), DeviceProfile (a device's specs as a tier), FrameJudge + FrameWatchdog (lower the tier when the game is slow)
     combat/                 Projectile (a thrown object's arc: the player, enemies, the boss and the mech all use it), DamageOverTime (poison, burning)
     ui/                     HealthBar, ScorePopups, Vignette, HazardStrip, Scanlines, SegmentedMeter, ScreenFlash: generic interface pieces
-    util/                   SpriteLibrary (how a tile / machine / pose / projectile name becomes a file), Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator: small helpers
+    util/                   SpriteLibrary (how a tile / machine / pose / projectile name becomes a file), Sprites, Blend, Geom, Energy, Homing, WarmUp, SpriteBatch, OffscreenSleeper, FlatShapes, PointAccumulator, ImageBounds: small helpers
   core/                     The program itself: main.gd (starts a level: builds it in steps behind the loading screen, then wires level, player, camera, touch UI), load_sequence.gd (those steps and the loading bar's progress), input_setup.gd, game_stats.gd (score, what is carried on), music_player.gd, game_exit.gd, profanity_filter.gd, debug_mode.gd + debug_options.gd (the debug build)
   save/                     Everything remembered between runs (files in user://): Wallet (tokens, purchases), Progress (cleared levels), PlayerProfile (the hero's name), Settings + KeyBindings, Wardrobe (the outfit worn), Loadout (the equipped light attack)
   player/                   The hero
