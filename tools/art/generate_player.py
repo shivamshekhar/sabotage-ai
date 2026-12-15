@@ -76,6 +76,15 @@ DEAD_LEFT_EYE, DEAD_RIGHT_EYE, DEAD_MOUTH = (55.1, 52.4), (77.0, 52.2), (66.2, 5
 DEAD_ERASE = ((55.1, 52.5, 5.0, 5.6), (77.0, 52.6, 5.0, 5.8), (65.5, 59.0, 8.0, 3.6))
 CROSS_HALF, CROSS_WIDTH = 3.3, 1.6
 MOUTH_DARK, TONGUE_PINK, TONGUE_DARK = (70, 30, 36), (236, 96, 112), (190, 60, 84)
+# GLOVE_SLIVER: the box (x0, y0, x1, y1, px) behind the head where the hurt pose's raised arm shows as a stray bit of grey glove beside the face; it is cut out of the arm and glove pictures of the hurt pose.
+GLOVE_SLIVER = (40, 28, 58, 62)
+# The hurt pose's head is the standing head (its shape, jaw, neck and hair), moved to where the hurt frame has its head, with the hurt frame's face (eyes, brows and mouth) put on it: the original
+# hurt frame has a smaller, turned head with a squarer jaw and a hair strand that does not meet the face, which no longer matched the standing one.
+# STANDING_FACE_BOX: the box (x0, y0, x1, y1; px of the standing frame) over its face that is painted over with skin first, taking away its eyes, brows and mouth (it stays inside the head).
+# HURT_FACE_BOX: the box (x0, y0, x1, y1; px of the hurt frame) the hurt face's features are taken from, FEATURE_TOLERANCE: how far (colour distance) a pixel in it must be from skin to count as a feature.
+STANDING_FACE_BOX = (47, 40, 87, 66)
+HURT_FACE_BOX = (50, 35, 89, 59)
+FEATURE_TOLERANCE = 45
 OUTLINE = (50, 34, 40)
 SOLE = (126, 84, 46)
 
@@ -822,9 +831,47 @@ def dead_face(head):
     put(head, lip, MOUTH_DARK)
 
 
-def build(up, stern=True, gun=None, blink=False, dead=False):
+def erase_box(img, box):
+    """`img` with everything inside the box (x0, y0, x1, y1 in px of the picture) made empty."""
+    out = img.copy()
+    x0, y0, x1, y1 = box
+    out.paste(Image.new("RGBA", ((x1 - x0) * S, (y1 - y0) * S), (0, 0, 0, 0)), (x0 * S, y0 * S))
+    return out
+
+
+def moved(img, dx, dy):
+    """`img` moved by (dx, dy) big-picture px (what moves out of the picture is lost)."""
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (int(round(dx)), int(round(dy))))
+    return out
+
+
+def graft_standing_head(content, others, standing):
+    """Gives the hurt pose the standing pose's head and hair (`standing` is its build(): parts, content, others), moved to where the hurt head is, with the hurt face's features on it."""
+    hurt_head = content["head"]
+    hb, sb = hurt_head.getchannel("A").getbbox(), standing[1]["head"].getchannel("A").getbbox()
+    dx, dy = (hb[0] + hb[2]) / 2.0 - (sb[0] + sb[2]) / 2.0, hb[3] - sb[3]
+    head = standing[1]["head"].copy()
+    face = mk(W, H)
+    poly(face, [(STANDING_FACE_BOX[0], STANDING_FACE_BOX[1]), (STANDING_FACE_BOX[2], STANDING_FACE_BOX[1]), (STANDING_FACE_BOX[2], STANDING_FACE_BOX[3]), (STANDING_FACE_BOX[0], STANDING_FACE_BOX[3])])
+    put(head, face, SKIN, clip=head.getchannel("A"))
+    head = moved(head, dx, dy)
+    box = tuple(int(v * S) for v in HURT_FACE_BOX)
+    feature = np.asarray(hurt_head).copy()
+    skin_distance = np.abs(feature[:, :, :3].astype(int) - np.array(SKIN)).sum(2)
+    keep = (feature[:, :, 3] > 200) & (skin_distance > FEATURE_TOLERANCE)
+    zone = np.zeros_like(keep)
+    zone[box[1]:box[3], box[0]:box[2]] = True
+    feature[~(keep & zone)] = 0
+    head.alpha_composite(Image.fromarray(feature))
+    content["head"] = head
+    content["hair"] = moved(standing[1]["hair"], dx, dy)
+    others["hair"] = {style: moved(picture, dx, dy) for style, picture in standing[2]["hair"].items()}
+
+
+def build(up, stern=True, gun=None, blink=False, dead=False, sliver=False, standing=None):
     """The frame `up` (the original's pixels at the big size, the eyes open) as its layers. Returns (the parts found, {part: picture}, {part: {style: picture}}): the first is
-    the original look of every part, the second the other styles of the parts that have any; `blink` shuts the eyes; `dead` gives the dead face; `gun` is "emp" (the EMP gun in the fist), "toy" (the toy bubble gun, in the throwing poses) or "wave" (the martial-arts
+    the original look of every part, the second the other styles of the parts that have any; `blink` shuts the eyes; `dead` gives the dead face; `sliver` takes the stray bit of glove away from beside the face and `standing` (the build() of the standing pose) gives it that pose's head and hair with this frame's face (the hurt pose); `gun` is "emp" (the EMP gun in the fist), "toy" (the toy bubble gun, in the throwing poses) or "wave" (the martial-arts
     pose: a ball of energy in both hands) in the shooting poses and None in the others."""
     p = Parts(up)
     masks = partition(p)
@@ -890,6 +937,13 @@ def build(up, stern=True, gun=None, blink=False, dead=False):
                 styles[style] = cut(styles[style], np.asarray(keep) > 127)
         if wave_hands is not None:
             content["gun"] = wave_hands
+    if standing is not None:
+        graft_standing_head(content, others, standing)
+    if sliver:                                                        # (the raised arm of the hurt pose is behind the head: only a stray bit of glove shows beside the face)
+        for part in ("arms", "gloves"):
+            content[part] = erase_box(content[part], GLOVE_SLIVER)
+            for style in others.get(part, {}):
+                others[part][style] = erase_box(others[part][style], GLOVE_SLIVER)
     return p, content, others
 
 
@@ -983,8 +1037,8 @@ def eyes_look(up, dx, dy):
 
 
 # Frame: what to draw for one pose. `up` the original's pixels at the big size, `stern` firm calm brows (else the original's), `gun` the EMP gun in the fist, `blink` the
-# eyes shut, `base` for a pose that only has its own head: the pose whose other parts it shares (else None).
-Frame = namedtuple("Frame", "up stern gun blink base dead", defaults=(False,))
+# eyes shut, `base` for a pose that only has its own head: the pose whose other parts it shares (else None), `sliver` the stray glove beside the face taken away, `standing` the pose whose head and hair it takes.
+Frame = namedtuple("Frame", "up stern gun blink base dead sliver standing", defaults=(False, False, None))
 
 
 def frames():
@@ -997,8 +1051,9 @@ def frames():
         out["blink%d" % (k + 1)] = Frame(base, True, False, True, "idle%d" % (k + 1))
     out["look"] = Frame(eyes_look(stretch_upper(idle, 90, 1.015), -1.0, -1.2), True, False, False, "idle2")
     out["walk1"], out["walk2"] = Frame(walk1, True, False, False, None), Frame(walk2, True, False, False, None)
-    for name in ("jump", "fall", "hurt", "climb1", "climb2"):
+    for name in ("jump", "fall", "climb1", "climb2"):
         out[name] = Frame(widen(source(name)), False, False, False, None)
+    out["hurt"] = Frame(widen(source("hurt")), False, False, False, None, False, True, "idle1")
     out["dead"] = Frame(stretch_upper(idle, 90, 1.0), False, False, False, None, True)
     for name in ("action1", "action2"):                 # (the throwing poses: the toy bubble gun is in the fist, drawn into the gun part, which only the outfit that blows bubbles shows)
         out[name] = Frame(widen(source(name)), False, "toy", False, None)
@@ -1075,8 +1130,10 @@ def main():
     manifest = load_manifest()
     written, kept = {}, []
     layered = {}
+    built = {}
     for name, frame in frames().items():
-        p, content, others = build(frame.up, frame.stern, frame.gun, frame.blink, frame.dead)
+        built[name] = build(frame.up, frame.stern, frame.gun, frame.blink, frame.dead, frame.sliver, built.get(frame.standing))
+        p, content, others = built[name]
         layered[name] = outlined(p, content, others, frame.gun == "toy")
         for (part, style), picture in layered[name].items():
             if frame.base is None or (part == "head" and style is None):
