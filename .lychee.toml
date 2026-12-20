@@ -1,0 +1,17 @@
+# Settings of the link check (lychee) of the docs: .github/workflows/ci.yml checks the links to files and headings of this repository on every pull request, and links.yml checks the links
+# to other sites once a week. See docs/ci.md.
+
+# Folders that are not the project's docs.
+exclude_path = ["node_modules", "tmp", "build", "_unused_assets", ".godot"]
+
+# Check that the heading a link points to is in the page.
+include_fragments = true
+
+# A site that answers "too many requests" is up.
+accept = ["100..=103", "200..=299", "429"]
+
+# Links that are only valid on GitHub itself and need a login or point to pull requests that come and go.
+exclude = ["^https://github.com/shivamshekhar/sabotage-ai/(pull|issues|actions)"]
+
+max_retries = 2
+timeout = 20

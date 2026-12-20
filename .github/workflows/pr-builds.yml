@@ -1,0 +1,196 @@
+# Builds for a pull request, asked for with labels (see docs/ci.md):
+#   preview-web     the web version, put on its own address on Netlify (https://pr-<number>--<site>.netlify.app)
+#   build-apk       the Android APK          (signed with a throw-away key: it cannot update a released app)
+#   build-windows   the Windows build        build-linux   the Linux build        build-all   all four
+# They are made from the pull request as it would be merged (its changes on top of main), and made again on every push to the branch while the label is on. The downloads are artifacts of the run
+# (kept 7 days); one comment on the pull request lists them, and the web address. When the pull request is closed the web preview is taken down.
+# Pull requests from forks are skipped: they cannot see the secrets, and must not be able to ask for builds with them.
+# Setup, once: a Netlify site, and the repository secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (docs/ci.md). Without them the web version is still built and offered as a download.
+name: PR builds
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, closed]
+
+# One run per pull request: a new push or label replaces the one that is going on.
+concurrency:
+  group: pr-builds-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  # How long the downloads stay (days). Keep in step with ARTIFACT_DAYS in tools/ci/pr_comment.py.
+  RETENTION_DAYS: 7
+
+jobs:
+  plan:
+    name: Which builds
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.plan.outputs.web }}
+      apk: ${{ steps.plan.outputs.apk }}
+      windows: ${{ steps.plan.outputs.windows }}
+      linux: ${{ steps.plan.outputs.linux }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - name: Read the labels
+        id: plan
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          has() { echo "$LABELS" | jq -e --arg l "$1" 'index($l) != null' > /dev/null && echo true || echo false; }
+          all=$(has build-all)
+          web=$(has preview-web); apk=$(has build-apk); windows=$(has build-windows); linux=$(has build-linux)
+          [ "$all" = true ] && { web=true; apk=true; windows=true; linux=true; }
+          any=false
+          for v in "$web" "$apk" "$windows" "$linux"; do [ "$v" = true ] && any=true; done
+          { echo "web=$web"; echo "apk=$apk"; echo "windows=$windows"; echo "linux=$linux"; echo "any=$any"; } | tee -a "$GITHUB_OUTPUT"
+
+  web:
+    name: Web preview
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.netlify.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - name: "Make sure this is a production build (no debug options)"
+        run: |
+          if [ -e debug_build.json ]; then echo "debug_build.json must not exist in a build"; exit 1; fi
+      - name: Build the web version
+        run: GODOT=godot tools/build_all.sh Web
+      - name: Keep it as a download too
+        uses: actions/upload-artifact@v4
+        with:
+          name: sabotage-ai-pr${{ github.event.pull_request.number }}-web
+          path: build/web/
+          retention-days: ${{ env.RETENTION_DAYS }}
+      - name: Put it on Netlify, at the address of this pull request
+        id: netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::warning::NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID are not set (docs/ci.md): the web version is built and kept as a download, but not put on a web address."
+            exit 0
+          fi
+          # (--alias gives the deploy the stable address pr-<number>--<site>.netlify.app; a deploy with an alias is never the live site)
+          npx --yes netlify-cli@17 deploy --dir build/web --alias "pr-$PR" --message "PR #$PR at ${SHA::7}" --json > deploy.json
+          url=$(jq -r '.deploy_url' deploy.json)
+          echo "Preview: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+  apk:
+    name: Android APK
+    needs: plan
+    if: needs.plan.outputs.apk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+        with:
+          android: "true"
+      - name: Build the APK
+        run: GODOT=godot tools/build_all.sh Android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabotage-ai-pr${{ github.event.pull_request.number }}-apk
+          path: build/sabotage.apk
+          retention-days: ${{ env.RETENTION_DAYS }}
+
+  windows:
+    name: Windows build
+    needs: plan
+    if: needs.plan.outputs.windows == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - name: Build the Windows version
+        run: GODOT=godot tools/build_all.sh Windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabotage-ai-pr${{ github.event.pull_request.number }}-windows
+          path: build/desktop/windows/sabotage-ai.exe
+          retention-days: ${{ env.RETENTION_DAYS }}
+
+  linux:
+    name: Linux build
+    needs: plan
+    if: needs.plan.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - name: Build the Linux version
+        run: GODOT=godot tools/build_all.sh Linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabotage-ai-pr${{ github.event.pull_request.number }}-linux
+          path: build/desktop/linux/sabotage-ai.x86_64
+          retention-days: ${{ env.RETENTION_DAYS }}
+
+  report:
+    name: Comment on the pull request
+    needs: [plan, web, apk, windows, linux]
+    if: always() && needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          WEB_URL: ${{ needs.web.outputs.url }}
+          RESULT_WEB: ${{ needs.web.result }}
+          RESULT_APK: ${{ needs.apk.result }}
+          RESULT_WINDOWS: ${{ needs.windows.result }}
+          RESULT_LINUX: ${{ needs.linux.result }}
+        run: python tools/ci/pr_comment.py
+
+  close:
+    name: Take the preview down
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete the deploys of this pull request on Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then echo "No Netlify secrets: nothing to take down."; exit 0; fi
+          # (the deploys whose address starts with pr-<number>--)
+          npx --yes netlify-cli@17 api listSiteDeploys --data "{\"site_id\": \"$NETLIFY_SITE_ID\"}" \
+            | jq -r --arg prefix "https://pr-$PR--" '.[] | select((.deploy_ssl_url // .deploy_url // "") | startswith($prefix)) | .id' \
+            | while read -r id; do
+                echo "Deleting deploy $id"
+                npx --yes netlify-cli@17 api deleteDeploy --data "{\"deploy_id\": \"$id\"}" > /dev/null || true
+              done
+      - name: Say so on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CLOSED: "1"
+        run: |
+          # (only if there is a comment to update: a pull request that never asked for a build gets none)
+          if gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[].body' | grep -q "<!-- pr-builds -->"; then python tools/ci/pr_comment.py; fi

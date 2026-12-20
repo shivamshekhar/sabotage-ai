@@ -31,6 +31,7 @@ Keyboard (change it in SETTINGS): arrows move, Space jumps, E uses computers, Q 
 | [Art](docs/art.md)                         | regenerating the art, asset layout                    |
 | [Player sprites](docs/player-sprites.md)   | the hero's part folders, style folders and file names |
 | [Tests](docs/testing.md)                   | `tools/run_tests.sh` and the headless tests           |
+| [CI](docs/ci.md)                           | the GitHub checks, PR previews and label builds       |
 | [Project layout](docs/project-layout.md)   | what lives where                                      |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes                             |
 
